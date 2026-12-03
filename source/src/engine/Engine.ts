@@ -19,7 +19,7 @@ import { GAME_VERSION, SAVE_FORMAT, WORLD_HEIGHT } from '../world/constants';
 import { seedFromString } from '../core/rng';
 import type { Difficulty, GameMode } from '../player/Player';
 import * as B from '../world/BlockRegistry';
-import { biomeName, GEN_VERSION } from '../world/TerrainGenerator';
+import { biomeName, GEN_VERSION, type WorldType } from '../world/TerrainGenerator';
 import { setTouchBridge, wantsTouch } from './touch';
 
 export interface NewWorldSettings {
@@ -30,6 +30,8 @@ export interface NewWorldSettings {
   structures: boolean;
   bonusChest: boolean;
   rules: GameRules;
+  /** 2.19: Flat or Islands (omitted = the usual landscape). */
+  worldType?: WorldType;
 }
 
 export const BENCH_WORLD = 'Benchmark (temporary)';
@@ -84,7 +86,7 @@ export class Engine implements EngineServices {
   private busy = false;
 
   init(container: HTMLElement): void {
-    this.renderer = new Renderer(container);
+    this.renderer = new Renderer(container, this.options.antialias);
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2) * this.options.renderScale);
     this.input = new InputManager(this.renderer.canvas);
     this.pool = new WorkerPool();
@@ -286,6 +288,7 @@ export class Engine implements EngineServices {
       stats: {},
       advancements: [],
     };
+    if (set.worldType && set.worldType !== 'default') rec.worldType = set.worldType;
     await this.saves.putWorld(rec);
     await this.playWorld(rec.id);
   }

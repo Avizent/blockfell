@@ -31,8 +31,8 @@ export class Renderer {
   lastDrawCalls = 0;
   lastTriangles = 0;
 
-  constructor(container: HTMLElement) {
-    this.gl = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance', alpha: false, stencil: false });
+  constructor(container: HTMLElement, antialias = false) {
+    this.gl = new THREE.WebGLRenderer({ antialias, powerPreference: 'high-performance', alpha: false, stencil: false });
     this.gl.outputColorSpace = THREE.LinearSRGBColorSpace;
     this.gl.autoClear = false;
     this.gl.info.autoReset = false;
@@ -43,6 +43,8 @@ export class Renderer {
     this.camera = new THREE.PerspectiveCamera(70, 1, 0.05, 1000);
     this.overlayCamera = new THREE.PerspectiveCamera(70, 1, 0.01, 10);
     this.atlas = new TextureAtlas();
+    // sharpen the block textures seen at a shallow angle (the GPU's best anisotropic filtering)
+    this.atlas.array.anisotropy = this.gl.capabilities.getMaxAnisotropy();
     this.uniforms = createWorldUniforms();
     this.uniforms.uAtlas.value = this.atlas.array;
     this.materials = createChunkMaterials(this.uniforms);
