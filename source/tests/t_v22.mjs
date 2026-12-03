@@ -19,7 +19,7 @@ const run = (n) => only.includes(n);
 const results = [];
 const check = (name, ok, info = '') => { const s = typeof info === 'string' ? info : JSON.stringify(info); results.push([ok ? 'PASS' : 'FAIL', name, s]); console.log(ok ? 'PASS' : 'FAIL', name, ok ? '' : s.slice(0, 700)); };
 const b = await chromium.launch({
-  executablePath: process.env.CHROME_PATH || '/opt/pw-browsers/chromium-1194/chrome-linux/chrome',
+  executablePath: process.env.CHROME_PATH || '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome',
   args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--mute-audio'],
 });
 const VW = 1280, VH = 720, CX = VW / 2, CY = VH / 2;
@@ -528,7 +528,7 @@ if (run('save')) {
   check('save: reopening a world left in the Starhollow puts you back up there, with what you built and its Hollowdrake state', lt && again.dim === 'starhollow' && again.block === 'starstone_bricks' && JSON.stringify(again.star?.dragon) === JSON.stringify(st0.star?.dragon), { lt, again, st0 });
   const old = await ev(async () => {
     const G = await import('/src/world/generators.ts');
-    return { need: G.needsNewerGenerator({ genVersion: 6, dims: { cinderdeep: { genVersion: 2 }, starhollow: { genVersion: 1 } }, player: { dim: 'starhollow' } }), needV2: G.needsNewerGenerator({ genVersion: 6, dims: { starhollow: { genVersion: 2 } } }) };
+    return { need: G.needsNewerGenerator({ genVersion: 6, dims: { cinderdeep: { genVersion: 2 }, starhollow: { genVersion: 1 } }, player: { dim: 'starhollow' } }), needV2: G.needsNewerGenerator({ genVersion: 6, dims: { starhollow: { genVersion: 3 } } }) };
   });
   check('save: 2.2 opens Starhollow worlds; a newer Starhollow generator would need a newer Blockfell', !old.need && old.needV2, old);
 }
