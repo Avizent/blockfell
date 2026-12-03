@@ -821,6 +821,7 @@ export const EGG_COLORS: Record<string, [RGBA, RGBA]> = {
   cow: [[84, 62, 44], [220, 220, 214]],
   sheep: [[232, 232, 228], [250, 196, 180]],
   chicken: [[240, 240, 236], [214, 60, 50]],
+  parrot: [[214, 54, 46], [47, 111, 208]],
   shambler: [[70, 110, 90], [120, 90, 70]],
   skeleton: [[196, 196, 190], [90, 90, 90]],
   goat: [[226, 220, 204], [120, 110, 96]],
@@ -848,6 +849,9 @@ export const EGG_COLORS: Record<string, [RGBA, RGBA]> = {
   emberling: [[201, 88, 42], [255, 178, 58]],
   mossback: [[109, 90, 60], [78, 138, 58]],
   stormkit: [[91, 111, 156], [255, 226, 74]],
+  shellsnap: [[201, 104, 74], [241, 220, 184]],
+  pinecub: [[138, 106, 72], [79, 122, 60]],
+  lanternling: [[95, 143, 134], [216, 255, 230]],
 };
 for (const [mob, [a, s]] of Object.entries(EGG_COLORS)) {
   const L: RGBA = [Math.min(255, a[0] + 30), Math.min(255, a[1] + 30), Math.min(255, a[2] + 30)];
