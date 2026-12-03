@@ -8,6 +8,7 @@ import type { WorldRecord, GameRules, WorldArchive } from '../systems/SaveManage
 import { DEFAULT_RULES } from '../systems/SaveManager';
 import type { Difficulty, GameMode } from '../player/Player';
 import { GAME_VERSION } from '../world/constants';
+import { type WorldType, WORLD_TYPES, WORLD_TYPE_NAMES, WORLD_TYPE_DESC } from '../world/TerrainGenerator';
 import { restartForUpdate, checkForUpdate, BUILD_CODE } from '../engine/offline';
 import { CloudSync } from '../systems/CloudSync';
 import {
@@ -199,7 +200,7 @@ export function WorldSelect() {
             <div className="meta">
               <div>{w.name}</div>
               <div className="gray">{formatDate(w.lastPlayed)}</div>
-              <div className="gray">{w.gameMode === 'creative' ? 'Creative' : 'Survival'} Mode, {cap(w.difficulty)}, v{w.version}</div>
+              <div className="gray">{w.gameMode === 'creative' ? 'Creative' : 'Survival'} Mode, {cap(w.difficulty)}{w.worldType && w.worldType !== 'default' ? `, ${WORLD_TYPE_NAMES[w.worldType]}` : ''}, v{w.version}</div>
               {cloud.worlds[w.id] && (
                 <div className={'cloud-line ' + (cloud.worlds[w.id].warn ? 'warn' : cloud.worlds[w.id].kind)} data-testid="cloud-status">{cloud.worlds[w.id].text}</div>
               )}
@@ -443,6 +444,7 @@ export function CreateWorld() {
   const [structures, setStructures] = useState(src?.structures ?? true);
   const [bonus, setBonus] = useState(src?.bonusChest ?? false);
   const [rules, setRules] = useState<GameRules>({ ...DEFAULT_RULES, ...(src?.rules ?? {}) });
+  const [wtype, setWtype] = useState<WorldType>(src?.worldType ?? 'default');
   const [showRules, setShowRules] = useState(false);
   useEffect(() => () => { recreateFrom = null; }, []);
 
@@ -480,6 +482,8 @@ export function CreateWorld() {
         </div>
         <Button testId="btn-gamemode" onClick={() => setMode(mode === 'survival' ? 'creative' : 'survival')}>Game Mode: {cap(mode)}</Button>
         <div className="gray" style={{ textAlign: 'center', width: '380rem' }}>{MODE_DESC[mode]}</div>
+        <Button testId="btn-worldtype" onClick={() => setWtype(WORLD_TYPES[(WORLD_TYPES.indexOf(wtype) + 1) % WORLD_TYPES.length])}>World Type: {WORLD_TYPE_NAMES[wtype]}</Button>
+        <div className="gray" style={{ textAlign: 'center', width: '380rem' }}>{WORLD_TYPE_DESC[wtype]}</div>
         <Button testId="btn-difficulty" onClick={() => setDiff(DIFFS[(DIFFS.indexOf(diff) + 1) % 4])}>Difficulty: {cap(diff)}</Button>
         <div className="col" style={{ gap: '2rem', alignItems: 'flex-start' }}>
           <span className="shadow gray">Seed for the World Generator</span>
@@ -494,7 +498,7 @@ export function CreateWorld() {
       <div className="menu-footer">
         <div className="row">
           <Button size="small" testId="btn-create-world" onClick={() => void engine.createWorld({
-            name, seedText: seed, gameMode: mode, difficulty: diff, structures, bonusChest: bonus, rules,
+            name, seedText: seed, gameMode: mode, difficulty: diff, structures, bonusChest: bonus, rules, worldType: wtype,
           })}>Create New World</Button>
           <Button size="small" onClick={() => ui.set({ screen: 'worlds' })}>Cancel</Button>
         </div>

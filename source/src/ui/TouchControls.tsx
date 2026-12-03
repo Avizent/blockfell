@@ -86,6 +86,7 @@ function GameControls() {
   const hotbarTimer = useRef(0);
   const hotbarTouch = useRef<{ id: number; x0: number; y0: number; slot: number; ts0: number; dropped: ReturnType<Game['dropOne']> } | null>(null);
   const jumpFingers = useRef(new Set<number>());
+  const rclickFinger = useRef<number | null>(null);
   const [sneak, setSneak] = useState(input.sneakLatch);
   const [jump, setJump] = useState(false);
 
@@ -205,6 +206,12 @@ function GameControls() {
     setJump(false);
   };
 
+  const rclickUp = (id: number) => {
+    if (rclickFinger.current !== id) return;
+    rclickFinger.current = null;
+    input.virtualMouse(2, false);
+  };
+
   const button = (handler: () => void) => ({
     onPointerDown: (e: React.PointerEvent) => { e.stopPropagation(); handler(); },
   });
@@ -266,6 +273,18 @@ function GameControls() {
           if (g?.riding) { g.dismount(); setSneak(false); return; }
           input.sneakLatch = !input.sneakLatch; setSneak(input.sneakLatch);
         })}><Icon kind="sneak" /></div>
+      {/* R: holds the right mouse button (use, eat, draw, trade with a villager you are aiming at) */}
+      <div className="tc-btn tc-rclick" data-testid="touch-rclick" aria-label="Right click"
+        onPointerDown={(e) => {
+          e.stopPropagation();
+          capture(e);
+          if (rclickFinger.current !== null) return;
+          rclickFinger.current = e.pointerId;
+          input.virtualMouse(2, true);
+        }}
+        onPointerUp={(e) => { e.stopPropagation(); rclickUp(e.pointerId); }}
+        onPointerCancel={(e) => rclickUp(e.pointerId)}
+        onLostPointerCapture={(e) => { e.stopPropagation(); rclickUp(e.pointerId); }}>R</div>
       <div className={'tc-btn tc-jump' + (jump ? ' on' : '')} data-testid="touch-jump"
         onPointerDown={(e) => {
           e.stopPropagation();

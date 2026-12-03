@@ -70,6 +70,7 @@ export function OptionsScreen() {
         <Button size="small" onClick={() => set('viewBobbing', !o.viewBobbing)}>View Bobbing: {onOff(o.viewBobbing)}</Button>
         <Button size="small" onClick={() => set('clouds', !o.clouds)}>Clouds: {onOff(o.clouds)}</Button>
         <Slider value={o.renderScale} min={0.5} max={1} step={0.05} onChange={(v) => set('renderScale', v)} label={`Render Scale: ${Math.round(o.renderScale * 100)}%`} />
+        <Button size="small" testId="btn-antialias" title="Smooths block edges. Uses more graphics power. Takes effect when Blockfell next opens" onClick={() => set('antialias', !o.antialias)}>Smooth Edges: {onOff(o.antialias)} (restart)</Button>
         <Button size="small" onClick={() => set('invertY', !o.invertY)}>Invert Mouse: {onOff(o.invertY)}</Button>
         <Button size="small" testId="btn-sound" title="Switch all sound on or off (M in a world)" onClick={() => engine.toggleSound()}>Sound: {onOff(o.sound)}</Button>
         <Button size="small" testId="btn-music" title="Switch the music on or off; sound effects carry on" onClick={() => set('music', !o.music)}>Music: {onOff(o.music)}</Button>

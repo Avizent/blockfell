@@ -483,6 +483,7 @@ html, body { overscroll-behavior: none; -webkit-tap-highlight-color: transparent
 .tc-sneak.on { background: rgba(255, 224, 122, 0.45); border-color: #ffe07a; }
 .tc-jump { width: 74px; height: 74px; border-radius: 16px; right: calc(22px + env(safe-area-inset-right)); bottom: calc(30px + env(safe-area-inset-bottom)); }
 .tc-sneak { right: calc(108px + env(safe-area-inset-right)); bottom: calc(22px + env(safe-area-inset-bottom)); }
+.tc-rclick { right: calc(108px + env(safe-area-inset-right)); bottom: calc(118px + env(safe-area-inset-bottom)); color: #fff; font: 700 22px/1 system-ui, sans-serif; text-shadow: 0 1px 0 rgba(0, 0, 0, 0.6); }
 .tc-inv { right: calc(30px + env(safe-area-inset-right)); bottom: calc(118px + env(safe-area-inset-bottom)); }
 .tc-view { width: 44px; height: 44px; border-radius: 10px; left: calc(10px + env(safe-area-inset-left)); top: calc(60px + env(safe-area-inset-top)); font-size: 22px; line-height: 44px; text-align: center; }
 .tc-pause { width: 44px; height: 44px; border-radius: 10px; left: calc(10px + env(safe-area-inset-left)); top: calc(8px + env(safe-area-inset-top)); }

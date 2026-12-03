@@ -283,7 +283,7 @@ function PlayerPreview({ x, y, w, h, mouse }: { x: number; y: number; w: number;
   useEffect(() => {
     if (!previewRenderer || !previewScene || !previewCam || !previewModel || !host.current) return;
     const r = host.current.getBoundingClientRect();
-    previewRenderer.setPixelRatio(1);
+    previewRenderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     previewRenderer.setSize(Math.round(w * gui), Math.round(h * gui), false);
     const cx = r.left + r.width / 2, cy = r.top + r.height * 0.25;
     const yaw = Math.atan((mouse.x - cx) / (40 * gui)) * 0.9;
