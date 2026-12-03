@@ -11,6 +11,8 @@ export interface Options {
   viewBobbing: boolean;
   clouds: boolean;
   renderScale: number;      // fraction of device pixel ratio
+  /** Smooth the edges of blocks (multisampling). Takes effect when Blockfell next opens. */
+  antialias: boolean;
   masterVolume: number;
   musicVolume: number;
   soundVolume: number;
@@ -37,6 +39,7 @@ export const DEFAULT_OPTIONS: Options = {
   viewBobbing: true,
   clouds: true,
   renderScale: 1,
+  antialias: false,
   masterVolume: 0.8,
   musicVolume: 0.5,
   soundVolume: 1,
@@ -49,7 +52,7 @@ export const DEFAULT_OPTIONS: Options = {
 };
 
 /** Lighter first-run settings for phones and tablets. */
-const TOUCH_DEFAULTS: Partial<Options> = { renderDistance: 5, simulationDistance: 4, renderScale: 0.75 };
+const TOUCH_DEFAULTS: Partial<Options> = { renderDistance: 5, simulationDistance: 4, renderScale: 1 };
 
 const KEY = 'blockfell.options.v1';
 
