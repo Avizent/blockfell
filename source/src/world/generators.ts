@@ -1,4 +1,5 @@
 import { TerrainGenerator, GEN_VERSION, type ColumnInfo, type GeneratedChunk, type GenOptions } from './TerrainGenerator';
+export { type WorldType, WORLD_TYPES, WORLD_TYPE_NAMES, WORLD_TYPE_DESC, isWorldType } from './TerrainGenerator';
 import type { VillagePlanner } from './Villages';
 import { type DimId, OVERWORLD } from './dims';
 import { CinderGenerator, CINDER_GEN_VERSION } from './Cinderdeep';

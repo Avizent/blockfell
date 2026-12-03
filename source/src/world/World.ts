@@ -1,7 +1,7 @@
 import { Chunk } from './Chunk';
 import { CHUNK_MASK, CHUNK_SHIFT, WORLD_HEIGHT, chunkKey, chunkKeyNum, localIndex } from './constants';
 import { AIR, CHEST, getBlock } from './BlockRegistry';
-import { GEN_VERSION, TerrainGenerator } from './TerrainGenerator';
+import { GEN_VERSION, TerrainGenerator, type WorldType } from './TerrainGenerator';
 import { createGenerator, type DimensionGenerator } from './generators';
 import { type DimId, OVERWORLD } from './dims';
 import { Emitter } from '../core/Emitter';
@@ -77,13 +77,16 @@ export class World {
   readonly events = new Emitter<WorldEvents>();
 
   readonly genVersion: number;
+  /** 2.19: Flat or Islands (overworld only). */
+  readonly worldType: WorldType;
 
-  constructor(seed: number, structures: boolean, genVersion = GEN_VERSION, dim: DimId = OVERWORLD) {
+  constructor(seed: number, structures: boolean, genVersion = GEN_VERSION, dim: DimId = OVERWORLD, worldType: WorldType = 'default') {
     this.seed = seed;
     this.structures = structures;
     this.genVersion = genVersion;
     this.dim = dim;
-    this.generator = createGenerator(dim, seed, { structures, version: genVersion });
+    this.worldType = dim === OVERWORLD ? worldType : 'default';
+    this.generator = createGenerator(dim, seed, { structures, version: genVersion, worldType: this.worldType });
   }
 
   /** The overworld generator (villages, maps, ruins), or null in other dimensions. */

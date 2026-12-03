@@ -19,7 +19,7 @@ import type { DimensionGenerator } from './generators';
  *
  * Every chunk is a pure function of (seed, chunk), like the other landscapes.
  */
-export const STAR_GEN_VERSION = 1;
+export const STAR_GEN_VERSION = 2;
 /** Height of the main island's flat middle (the Roost platform is at this height). */
 export const ISLAND_TOP = 64;
 /** The Roost stone (the middle of the Hollowdrake's gate ring). */
@@ -87,7 +87,7 @@ export class StarGenerator implements DimensionGenerator {
   }
 
   /** An outer island in grid cell (ci, cj), or null (cells inside OUTER have none). */
-  private outerIsland(ci: number, cj: number): { x: number; z: number; r: number; y: number; shrine: boolean } | null {
+  private outerIsland(ci: number, cj: number): { x: number; z: number; r: number; y: number; shrine: boolean; ruin: boolean } | null {
     const cx = (ci + 0.5) * CELL, cz = (cj + 0.5) * CELL;
     if (Math.hypot(cx, cz) < OUTER + 10) return null;
     if (hashFloat(this.seed, ci, 77, cj) > 0.62) return null;
@@ -95,7 +95,10 @@ export class StarGenerator implements DimensionGenerator {
     const z = Math.floor(cz + (hashFloat(this.seed, ci, 79, cj) - 0.5) * CELL * 0.5);
     const r = 7 + Math.floor(hashFloat(this.seed, ci, 80, cj) * 11);
     const y = 48 + Math.floor(hashFloat(this.seed, ci, 81, cj) * 34);
-    return { x, z, r, y, shrine: r >= 12 && hashFloat(this.seed, ci, 82, cj) < 0.45 };
+    const shrine = r >= 12 && hashFloat(this.seed, ci, 82, cj) < 0.45;
+    // a Starfall ruin (v2): a walled, two-room hall on a big island that has no shrine
+    const ruin = !shrine && r >= 16 && hashFloat(this.seed, ci, 83, cj) < 0.4;
+    return { x, z, r, y, shrine, ruin };
   }
 
   generateChunk(cx: number, cz: number): GeneratedChunk {
@@ -145,6 +148,7 @@ export class StarGenerator implements DimensionGenerator {
         if (hashFloat(this.seed, wx, 6, wz) < 0.09 && !(isl.shrine && d < 5)) set(wx, top + 1, wz, B.STARBLOOM);
       }
       if (isl.shrine) this.stampShrine(isl, set, get, containers, X, Z);
+      if (isl.ruin && this.version >= 2) this.stampRuin(isl, set, containers, X, Z);
     }
     return { blocks, containers, spawners };
   }
@@ -198,6 +202,38 @@ export class StarGenerator implements DimensionGenerator {
     for (let y = y0 + 1; y <= top; y++) set(lx, y, p.z, B.LADDERS[face]);
     set(lx, top + 1, p.z, B.AIR);
     set(p.x, top + 1, p.z, B.STORM_BELL);
+  }
+
+  /**
+   * A Starfall ruin (v2) on a large outer island: a 13x13 hall of Starstone Bricks, four
+   * high, with a doorway in the south wall and a partition wall making two rooms. Glimmerstone
+   * lamps stand in the corners. The west room holds the Starfall cache (a Star Lens and Star
+   * Scales, always); the east room holds an ordinary Starfall chest. Walls and floor are
+   * filled down to the island's base so nothing hangs off the edge.
+   */
+  private stampRuin(isl: { x: number; z: number; y: number }, set: (x: number, y: number, z: number, b: number) => void,
+    containers: GeneratedContainer[], X: number, Z: number): void {
+    const y0 = isl.y, H = 6;
+    for (let dx = -H; dx <= H; dx++) for (let dz = -H; dz <= H; dz++) {
+      const wx = isl.x + dx, wz = isl.z + dz;
+      const edge = Math.abs(dx) === H || Math.abs(dz) === H;
+      for (let y = y0 - 3; y <= y0; y++) set(wx, y, wz, B.STARSTONE_BRICKS);   // floor and base
+      for (let y = y0 + 1; y <= y0 + 4; y++) set(wx, y, wz, edge ? B.STARSTONE_BRICKS : B.AIR);
+    }
+    // the south doorway (three high, lintel above)
+    for (let dx = -1; dx <= 1; dx++) for (let y = y0 + 1; y <= y0 + 3; y++) set(isl.x + dx, y, isl.z + H, B.AIR);
+    // the partition, with a gap in the middle
+    for (let dz = -H + 1; dz <= H - 1; dz++) {
+      if (dz >= -1 && dz <= 1) continue;
+      for (let y = y0 + 1; y <= y0 + 3; y++) set(isl.x, y, isl.z + dz, B.STARSTONE_BRICKS);
+    }
+    for (const [dx, dz] of [[-5, -5], [5, -5], [-5, 5], [5, 5]]) set(isl.x + dx, y0 + 1, isl.z + dz, B.GLIMMERSTONE);
+    // the two chests, on the floor
+    const west = { x: isl.x - 3, y: y0 + 1, z: isl.z - 2 }, east = { x: isl.x + 3, y: y0 + 1, z: isl.z + 2 };
+    for (const c of [west, east]) {
+      set(c.x, c.y, c.z, B.CHEST[0]);
+      if (c.x >= X && c.x < X + 16 && c.z >= Z && c.z < Z + 16) containers.push({ x: c.x, y: c.y, z: c.z, loot: c === west ? 'ruin_star' : 'starfall' });
+    }
   }
 
   /** A Starfall shrine on a large outer island: a broken ring of brick pillars round a chest. */

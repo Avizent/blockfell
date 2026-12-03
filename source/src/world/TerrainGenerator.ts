@@ -15,8 +15,23 @@ import {
 /** (5 = 1.7 lava and dungeons; 6 = 1.8 a Village Bell on the well and a Mapmaker in new villages.) */
 export const GEN_VERSION = 11;   // 11 = 2.16 mine pit-heads (ladder shafts to the surface); 10 = 2.15 mineshafts; 9 = 2.14 Powder Snow pits; 8 = 2.11 buried treasure
 
+/** 2.19: the shape of an overworld: the usual one, a Flat plain, or an archipelago of Islands. */
+export type WorldType = 'default' | 'flat' | 'islands';
+export const WORLD_TYPES: readonly WorldType[] = ['default', 'flat', 'islands'];
+export const WORLD_TYPE_NAMES: Record<WorldType, string> = { default: 'Default', flat: 'Flat', islands: 'Islands' };
+export const WORLD_TYPE_DESC: Record<WorldType, string> = {
+  default: 'Continents, oceans, mountains, caves and villages',
+  flat: 'A level grassy plain: easy to build on. Villages if Structures is ON',
+  islands: 'A sea dotted with islands of every size: forests, deserts, snow and caves',
+};
+/** The height of the grass on a Flat world. */
+export const FLAT_TOP = 64;
+export function isWorldType(v: unknown): v is WorldType { return v === 'default' || v === 'flat' || v === 'islands'; }
+
 export interface GenOptions {
   structures: boolean;
+  /** 2.19: Flat or Islands (anything else is the usual landscape). */
+  worldType?: WorldType;
   /**
    * 1 = the original 1.0 landscape; 2 adds Birch Forest, Taiga, Badlands, cacti, spruce and birch trees;
    * 3 adds villages; 4 wild Skybells and Moon Daisies; 5 lava (caves below height 11, buried lava lakes) and dungeons.
@@ -34,7 +49,7 @@ export interface ColumnInfo {
 /** A generated structure that owns a container (chest) whose loot is created lazily. */
 export interface GeneratedContainer {
   x: number; y: number; z: number;
-  loot: 'ruin' | 'village' | 'dungeon' | 'shrine' | 'starfall' | 'treasure' | 'mine';
+  loot: 'ruin' | 'village' | 'dungeon' | 'shrine' | 'starfall' | 'ruin_star' | 'treasure' | 'mine';
 }
 
 /** A Monster Cage placed by generation and the creature it makes. */
@@ -78,6 +93,7 @@ export class TerrainGenerator implements DimensionGenerator {
   private surfaceNoise: Noise;
 
   readonly version: number;
+  readonly worldType: WorldType;
   /** Village plans (terrain version 3+, with structures on). */
   readonly villages: VillagePlanner | null;
 
@@ -85,7 +101,8 @@ export class TerrainGenerator implements DimensionGenerator {
     this.seed = seed | 0;
     this.opts = opts;
     this.version = opts.version ?? GEN_VERSION;
-    this.villages = this.version >= 3 && opts.structures ? new VillagePlanner(this.seed, this) : null;
+    this.worldType = opts.worldType ?? 'default';
+    this.villages = this.version >= 3 && opts.structures ? new VillagePlanner(this.seed, this, this.worldType === 'flat' ? 0.12 : 0.6) : null;
     const s = this.seed;
     this.continent = new Noise(s ^ 0x1234567);
     this.erosion = new Noise(s ^ 0x2345678);
@@ -107,6 +124,7 @@ export class TerrainGenerator implements DimensionGenerator {
 
   /** The Spore Isle (if any) whose cell holds this column: a centre far out in deep ocean, with open sea all round. */
   private isleFor(wx: number, wz: number): { x: number; z: number; r: number } | null {
+    if (this.worldType !== 'default') return null;   // Flat and Islands worlds have no Spore Isles
     const S = TerrainGenerator.ISLE_CELL;
     const gx = Math.floor(wx / S), gz = Math.floor(wz / S);
     const key = gx * 73856093 ^ gz * 19349663;
@@ -153,8 +171,33 @@ export class TerrainGenerator implements DimensionGenerator {
 
   // ------------------------------------------------------------------ heights
 
+  /** 2.19 Islands: 0 in open sea up to 1 at the middle of an island (cells of 176 blocks, most with an island, some big). */
+  private islandField(wx: number, wz: number): number {
+    const S = 176;
+    const gx = Math.floor(wx / S), gz = Math.floor(wz / S);
+    const warp = 1 + 0.3 * this.detail.fbm2(wx / 38, wz / 38, 2);
+    let best = 0;
+    for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
+      const cx = gx + dx, cz = gz + dz;
+      const h = hash4(this.seed, cx, cz, 0x15a1);
+      if ((h & 0xff) >= 192) continue;
+      const big = ((h >>> 8) & 7) === 0;
+      const r = 56 + ((h >>> 11) & 31) + (big ? 40 : 0);
+      const ix = cx * S + 24 + ((h >>> 16) & 0xff) / 255 * (S - 48);
+      const iz = cz * S + 24 + (hash4(this.seed, cx, cz, 0x15a2) & 0xff) / 255 * (S - 48);
+      const t = 1 - Math.hypot(wx - ix, wz - iz) * warp / r;
+      if (t > best) best = t;
+    }
+    return clamp01(best);
+  }
+
   column(wx: number, wz: number, out: ColumnInfo = { height: 0, biome: 0, mountain: 0, river: 0 }): ColumnInfo {
-    const c = this.continent.fbm2(wx / 720, wz / 720, 4);
+    if (this.worldType === 'flat') {
+      out.height = FLAT_TOP; out.biome = BIOME_PLAINS; out.mountain = 0; out.river = 0;
+      return out;
+    }
+    const islands = this.worldType === 'islands';
+    const c = islands ? -0.62 + 0.97 * smoothstep(0, 0.6, this.islandField(wx, wz)) : this.continent.fbm2(wx / 720, wz / 720, 4);
     const e = this.erosion.fbm2(wx / 340, wz / 340, 3);
     const d = this.detail.fbm2(wx / 96, wz / 96, 4);
 
@@ -171,7 +214,7 @@ export class TerrainGenerator implements DimensionGenerator {
     let h = base + d * hillAmp;
 
     const mm = this.mountainMask.fbm2(wx / 560, wz / 560, 2);
-    const mountain = smoothstep(0.12, 0.42, mm) * land;
+    const mountain = smoothstep(0.12, 0.42, mm) * land * (islands ? 0.55 : 1);
     if (mountain > 0) {
       const r = this.ridges.ridged2(wx / 240, wz / 240, 4);
       h += mountain * (r * r * 58 + 6);
@@ -181,6 +224,7 @@ export class TerrainGenerator implements DimensionGenerator {
     const rv = Math.abs(this.rivers.fbm2(wx / 460, wz / 460, 3));
     let river = (1 - smoothstep(0.012, 0.055, rv)) * land;
     river *= 1 - mountain * 0.6;
+    if (islands) river = 0;
     if (river > 0 && h > SEA_LEVEL - 3) {
       const bed = SEA_LEVEL - 2 - river * 2;
       h = h + (bed - h) * river;
@@ -505,7 +549,29 @@ export class TerrainGenerator implements DimensionGenerator {
   }
 
   // ------------------------------------------------------------------ chunk
+  /** 2.19 Flat: bedrock, stone, dirt and a grass top with a few flowers and tufts; villages if structures are on. */
+  private generateFlat(cx: number, cz: number): GeneratedChunk {
+    const blocks = new Uint16Array(CHUNK_VOLUME);
+    const containers: GeneratedContainer[] = [];
+    const x0 = cx * CHUNK_SIZE, z0 = cz * CHUNK_SIZE;
+    const plains = BIOMES[BIOME_PLAINS];
+    for (let lz = 0; lz < 16; lz++) for (let lx = 0; lx < 16; lx++) {
+      for (let y = 0; y <= FLAT_TOP; y++) {
+        blocks[localIndex(lx, y, lz)] = y === 0 ? B.BEDROCK : y === FLAT_TOP ? B.GRASS : y >= FLAT_TOP - 3 ? B.DIRT : B.STONE;
+      }
+      const r = hashFloat(this.seed, x0 + lx, z0 + lz, 0x91a);
+      const i = localIndex(lx, FLAT_TOP + 1, lz);
+      if (r < plains.flowerChance) {
+        const cluster = this.surfaceNoise.noise2((x0 + lx) / 24, (z0 + lz) / 24);
+        blocks[i] = cluster > 0 ? B.FLOWER_RED : B.FLOWER_YELLOW;
+      } else if (r < plains.flowerChance + plains.grassChance * 0.6) blocks[i] = B.TALL_GRASS;
+    }
+    if (this.villages) this.villages.stampChunk(cx, cz, blocks, containers);
+    return { blocks, containers, spawners: [] };
+  }
+
   generateChunk(cx: number, cz: number): GeneratedChunk {
+    if (this.worldType === 'flat') return this.generateFlat(cx, cz);
     const blocks = new Uint16Array(CHUNK_VOLUME);
     const containers: GeneratedContainer[] = [];
     const spawners: GeneratedSpawner[] = [];
@@ -724,6 +790,7 @@ export class TerrainGenerator implements DimensionGenerator {
 
   /** Could this chunk hold a ruin? (The cheap first test of placeRuin: 1 chunk in 42.) */
   ruinCandidate(cx: number, cz: number): boolean {
+    if (this.worldType === 'flat') return false;
     return this.opts.structures && hashFloat(this.seed, cx, cz, 0x5a1) < 1 / 42;
   }
 
@@ -732,6 +799,7 @@ export class TerrainGenerator implements DimensionGenerator {
    * Pure function of the seed: the Mapmaker's Treasure Map finds these without generating the chunk.
    */
   treasureAt(cx: number, cz: number): { x: number; y: number; z: number } | null {
+    if (this.worldType === 'flat') return null;
     if (this.version < 8 || !this.opts.structures || hashFloat(this.seed, cx, cz, 0x7c3) >= 1 / 50) return null;
     const lx = 4 + (hash4(this.seed, cx, cz, 0x7c4) % 8), lz = 4 + (hash4(this.seed, cx, cz, 0x7c5) % 8);
     const x = cx * 16 + lx, z = cz * 16 + lz;
@@ -795,6 +863,7 @@ export class TerrainGenerator implements DimensionGenerator {
           const col = this.column(Math.floor(x), Math.floor(z), tmp);
           if (col.height > SEA_LEVEL && col.biome !== BIOME_RIVER && col.biome !== BIOME_OCEAN && col.biome !== BIOME_MOUNTAINS && col.biome !== BIOME_SNOWY) {
             if (this.isCave(Math.floor(x), col.height, Math.floor(z))) continue;
+            if (this.worldType !== 'default' && this.villages?.inVillage(Math.floor(x), Math.floor(z), 6)) continue;
             return { x, y: col.height + 1, z };
           }
         }
