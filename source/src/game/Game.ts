@@ -19,13 +19,13 @@ import type { MobType } from '../entities/mobModels';
 import { DayNightSystem } from '../systems/DayNightSystem';
 import { Progress } from '../systems/Progress';
 import { PotionEffects } from '../systems/PotionEffects';
-import { EFFECT_BY_ID, effectOfItem, brewResult, BREW_FUEL_CHARGES, BREW_TICKS, SPLASH_RADIUS } from '../inventory/potions';
+import { type EffectId, EFFECT_BY_ID, effectOfItem, brewResult, BREW_FUEL_CHARGES, BREW_TICKS, SPLASH_RADIUS } from '../inventory/potions';
 import type { WorldRecord, WorldExtra, GameRules } from '../systems/SaveManager';
 import { DEFAULT_RULES } from '../systems/SaveManager';
 import { type DimId, type Arrival, OVERWORLD } from '../world/dims';
 import { LAVA_SEA } from '../world/Cinderdeep';
 import { BIOME_CINDERDEEP, BIOME_STARHOLLOW, BIOME_SPORE, BIOME_TAIGA } from '../world/BiomeSystem';
-import { newestGenVersion } from '../world/generators';
+import { newestGenVersion, isWorldType } from '../world/generators';
 import { WeatherSystem, WeatherKind } from '../systems/WeatherSystem';
 import { Precipitation, PrecipSource, PRECIP_NONE, PRECIP_RAIN, PRECIP_SNOW } from '../render/Precipitation';
 import { BIOME_DESERT, BIOME_BADLANDS, BIOME_SNOWY, BIOME_MOUNTAINS } from '../world/BiomeSystem';
@@ -230,7 +230,7 @@ export class Game implements EntityHost, PrecipSource {
     this.rules = { ...DEFAULT_RULES, ...record.rules };
     this.weather.load(record.weather);
     const r = engine.renderer;
-    this.world = new World(record.seed, record.structures, dim === OVERWORLD ? record.genVersion ?? 1 : record.dims?.[dim]?.genVersion ?? newestGenVersion(dim), dim);
+    this.world = new World(record.seed, record.structures, dim === OVERWORLD ? record.genVersion ?? 1 : record.dims?.[dim]?.genVersion ?? newestGenVersion(dim), dim, isWorldType(record.worldType) ? record.worldType : 'default');
     for (const [k, v] of deltas) this.world.deltas.set(k, v);
     if (extra) {
       for (const [k, v] of extra.blockEntities) {
@@ -467,6 +467,11 @@ export class Game implements EntityHost, PrecipSource {
     if (WILD_KINDS.every((q) => (this.progress.stats[`caught_${q}`] ?? 0) > 0)) this.progress.grant('ledger_full');
   }
 
+  companionBoon(effectId: string, ticks: number): void {
+    if (this.player.dead || !EFFECT_BY_ID[effectId]) return;
+    this.potions.add(effectId as EffectId, ticks);
+  }
+
   orbFailed(m: Mob): void {
     pushChat(`The ${m.spec.name} wriggled free of the orb! It works better on a creature that is hurt, or one you creep up on.`);
   }
@@ -485,8 +490,8 @@ export class Game implements EntityHost, PrecipSource {
   }
 
   hootletWarn(owl: Mob, danger: Mob): void {
-    const who = owl.nameTag ?? 'Your Hootlet';
-    pushChat(`${who} hoots: danger nearby! (${danger.spec.name})`);
+    const who = owl.nameTag ?? `Your ${owl.spec.name}`;
+    pushChat(`${who} ${owl.mobType === 'parrot' ? 'squawks' : 'hoots'}: danger nearby! (${danger.spec.name})`);
   }
 
   foxGift(fox: Mob, item: string): void {
@@ -1032,6 +1037,7 @@ export class Game implements EntityHost, PrecipSource {
     if (be.loot === 'dungeon') { this.fillDungeonLoot(be, rng); return; }
     if (be.loot === 'shrine') { this.fillShrineLoot(be, rng); return; }
     if (be.loot === 'starfall') { this.fillStarfallLoot(be, rng); return; }
+    if (be.loot === 'ruin_star') { this.fillRuinStarLoot(be, rng); return; }
     if (be.loot === 'treasure') { this.fillTreasureLoot(be, rng); return; }
     if (be.loot === 'mine') { this.fillMineLoot(be, rng); return; }
     const table: [string, number, number, number][] = be.loot === 'village' ? [
@@ -2179,6 +2185,16 @@ export class Game implements EntityHost, PrecipSource {
     }
   }
 
+  /** Starfall ruin cache (v2): always a Star Lens and one or two Star Scales, with Glimmer Dust and Drift Silk. */
+  private fillRuinStarLoot(be: ChestEntity, rng: () => number): void {
+    const free = () => { for (let t = 0; t < 40; t++) { const i = Math.floor(rng() * 27); if (!be.items[i]) return i; } return be.items.indexOf(null); };
+    const put = (id: string, n: number) => { const i = free(); if (i >= 0) be.items[i] = makeStack(id, n); };
+    put('star_lens', 1);
+    put('star_scale', 1 + Math.floor(rng() * 2));
+    put('glimmer_dust', 4 + Math.floor(rng() * 5));
+    if (rng() < 0.7) put('drift_silk', 1 + Math.floor(rng() * 3));
+  }
+
   /** Ember Shrine chests: embers and Fire Opal, iron, rune shards, amber - and now and then a Cinder Charm. */
   private fillShrineLoot(be: ChestEntity, rng: () => number): void {
     const table: [string, number, number, number][] = [
@@ -2532,9 +2548,8 @@ export class Game implements EntityHost, PrecipSource {
       const r = food ? m.feed(this, food) : 'no';
       if ((r === 'tamed' || r === 'failed' || r === 'healed') && !p.creative) this.consume(slot);
       if (r === 'tamed') {
-        this.progress.grant('hootlet');
-        this.progress.add('hootlets_tamed');
-        pushChat('The Hootlet is your companion now! It will warn you of danger and perch on your shoulder when you stand still. Right-click it to make it stay or follow.');
+        if (m.mobType === 'hootlet') { this.progress.grant('hootlet'); this.progress.add('hootlets_tamed'); }
+        pushChat(`The ${m.spec.name} is your companion now! It will warn you of danger and perch on your shoulder when you stand still. Right-click it to make it stay or follow.`);
       } else if (m.tamed && (r === 'no' || r === 'full')) {
         m.toggleSit(this);
         pushChat(m.sitting ? `${who} stays here.` : `${who} flutters after you.`);
