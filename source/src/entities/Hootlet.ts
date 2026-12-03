@@ -1,6 +1,6 @@
 import { Mob } from './Mob';
 import type { EntityHost } from './Entity';
-import { hootletModel } from './mobModels';
+import { hootletModel, parrotModel } from './mobModels';
 
 /** Seeds a wild Hootlet will take from your hand (one try in three); any seeds mend a tamed one. */
 export const HOOTLET_FOOD = ['wheat_seeds'];
@@ -36,8 +36,9 @@ export class Hootlet extends Mob {
   private warnCooldown = 0;
   private hoot = 300 + Math.floor(Math.random() * 600);
 
-  constructor(host?: EntityHost) {
-    super('hootlet', host);
+  /** 2.19.1: the same perching companion also serves the Parrot (it sits on the left shoulder). */
+  constructor(host?: EntityHost, type: 'hootlet' | 'parrot' = 'hootlet') {
+    super(type, host);
     this.knockbackTaken = 0.6;
   }
 
@@ -50,7 +51,7 @@ export class Hootlet extends Mob {
     this.panic = 0;
     this.health = TAMED_HEALTH;
     this.sitting = false;
-    this.setModel(hootletModel(true));
+    this.setModel(this.mobType === 'parrot' ? parrotModel(true) : hootletModel(true));
   }
 
   feed(host: EntityHost, item: string): HootletFeed {
@@ -60,7 +61,7 @@ export class Hootlet extends Mob {
       if (Math.random() < 1 / 3) {
         this.tame();
         host.effect('heart', this.x, this.y + 0.6, this.z, 6);
-        host.sound('hootlet', this.x, this.y + 0.3, this.z, 0.8, 1.1);
+        host.sound(this.mobType, this.x, this.y + 0.3, this.z, 0.8, 1.1);
         return 'tamed';
       }
       host.effect('smoke', this.x, this.y + 0.5, this.z, 3);
@@ -76,7 +77,7 @@ export class Hootlet extends Mob {
   toggleSit(host: EntityHost): void {
     this.sitting = !this.sitting;
     this.perched = false;
-    host.sound('hootlet', this.x, this.y + 0.3, this.z, 0.5, this.sitting ? 0.9 : 1.2);
+    host.sound(this.mobType, this.x, this.y + 0.3, this.z, 0.5, this.sitting ? 0.9 : 1.2);
   }
 
   protected onHurt(): void {
@@ -124,7 +125,7 @@ export class Hootlet extends Mob {
         for (const m of host.entities.mobsNear(p.x, p.y, p.z, 14)) {
           if (m.spec.hostile && m.alive && !m.removed) {
             this.warnCooldown = 600;
-            host.sound('hootlet', this.x, this.y + 0.3, this.z, 0.9, 0.85);
+            host.sound(this.mobType, this.x, this.y + 0.3, this.z, 0.9, 0.85);
             host.effect('crit', this.x, this.y + 0.7, this.z, 8);
             host.hootletWarn?.(this, m);
             break;
@@ -138,7 +139,7 @@ export class Hootlet extends Mob {
         for (const [g, w] of GIFTS) { r -= w; if (r <= 0) { id = g; break; } }
         host.spawnItem({ id, count: 1 }, this.x, this.y + 0.3, this.z, [0, 0.12, 0]);
         host.effect('heart', this.x, this.y + 0.6, this.z, 3);
-        host.sound('hootlet', this.x, this.y + 0.3, this.z, 0.6, 1.3);
+        host.sound(this.mobType, this.x, this.y + 0.3, this.z, 0.6, 1.3);
         host.foxGift?.(this, id);
       }
       const moved = Math.hypot(p.x - this.lastPx, p.z - this.lastPz);
@@ -157,7 +158,8 @@ export class Hootlet extends Mob {
         if (!this.perched && this.stillTicks > 60 && dP < 4) this.perched = true;
         if (this.perched) {
           // on the shoulder
-          const rx = Math.cos(p.yaw), rz = -Math.sin(p.yaw);
+          const side = this.mobType === 'parrot' ? -1 : 1;
+          const rx = Math.cos(p.yaw) * side, rz = -Math.sin(p.yaw) * side;
           const px = p.x + rx * 0.42, pz = p.z + rz * 0.42, py = p.y + 1.25;
           this.setPos(this.x + (px - this.x) * 0.35, this.y + (py - this.y) * 0.35, this.z + (pz - this.z) * 0.35);
           this.vx = this.vy = this.vz = 0;
@@ -190,7 +192,7 @@ export class Hootlet extends Mob {
     this.animateLimbs();
     if (!this.tamed && --this.hoot <= 0) {
       this.hoot = 500 + Math.floor(Math.random() * 900);
-      if (dP < 18) host.sound('hootlet', this.x, this.y + 0.3, this.z, 0.4, 1 + Math.random() * 0.2);
+      if (dP < 18) host.sound(this.mobType, this.x, this.y + 0.3, this.z, 0.4, 1 + Math.random() * 0.2);
     }
   }
 

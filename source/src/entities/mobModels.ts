@@ -8,7 +8,7 @@ import { DYE_RGB, type DyeColor } from '../world/dyes';
  * feet centre is the origin and it faces +Z.
  */
 export type MobType = 'pig' | 'cow' | 'sheep' | 'chicken' | 'shambler' | 'skeleton' | 'goat' | 'rabbit' | 'crawler' | 'dustwalker' | 'villager' | 'sentinel' | 'hound'
-  | 'cinderling' | 'smoulderer' | 'ashboar' | 'hollowdrake' | 'drifter' | 'fox' | 'snowpal' | 'horse' | 'lavastrider' | 'sporecap' | 'powderbug' | 'gloommoth' | 'hootlet' | 'trader' | 'axolotl' | 'squid' | 'guardian' | 'emberling' | 'mossback' | 'stormkit';
+  | 'cinderling' | 'smoulderer' | 'ashboar' | 'hollowdrake' | 'drifter' | 'fox' | 'snowpal' | 'horse' | 'lavastrider' | 'sporecap' | 'powderbug' | 'gloommoth' | 'hootlet' | 'trader' | 'axolotl' | 'squid' | 'guardian' | 'emberling' | 'mossback' | 'stormkit' | 'shellsnap' | 'pinecub' | 'lanternling' | 'parrot';
 export type VillagerLook = 'none' | 'farmer' | 'smith' | 'mason' | 'scribe' | 'fletcher' | 'mapmaker' | 'trader';
 
 const quad = (name: string, x: number, z: number, h: number, w: number, base: string, paint?: PartDef['paint']): PartDef => ({
@@ -867,6 +867,77 @@ function stormkit(): PartDef[] {
   ];
 }
 
+/** 2.19.1: a bright parrot, an ORIGINAL design: red body, blue and yellow wings, a hooked beak. */
+function parrot(tamed = false): PartDef[] {
+  const red = '#d6362e', blue = '#2f6fd0', yellow = '#f2c230', beak = '#2b2b2b', pale = '#f1ece0';
+  return [
+    { name: 'body', size: [4, 5, 4], pivot: [0, 7, 0], from: [-2, 0, -2], base: red, noise: 0.08,
+      paint: (p) => { p.px('front', 1, 1, '#e9776a', 2, 3); } },
+    ...(tamed ? [{ name: 'collar', size: [4.4, 1, 4.4], pivot: [0, 0, 0], from: [-2.2, 4.3, -2.2], base: '#f2c230', parent: 'body' } as PartDef] : []),
+    { name: 'tail', size: [2, 1, 5], pivot: [0, 0, 0], from: [-1, 0.5, -7], base: blue, parent: 'body', paint: (p) => { p.px('top', 0, 3, yellow, 2, 2); } },
+    { name: 'head', size: [3, 3, 3], pivot: [0, 12, 0.5], from: [-1.5, 0, -1.5], base: red,
+      paint: (p) => { p.px('front', 0, 1, pale, 1, 1); p.px('front', 2, 1, pale, 1, 1); p.px('front', 0, 1, '#111111', 1, 1); p.px('front', 2, 1, '#111111', 1, 1); } },
+    { name: 'beak', size: [1, 2, 2], pivot: [0, 0, 0], from: [-0.5, 0.5, 1.5], base: beak, parent: 'head' },
+    { name: 'wingL', size: [1, 4, 4], pivot: [2, 11, 0], from: [0, -4, -2], base: blue, paint: (p) => { p.px('left', 0, 0, yellow, 4, 1); } },
+    { name: 'wingR', size: [1, 4, 4], pivot: [-2, 11, 0], from: [-1, -4, -2], base: blue, paint: (p) => { p.px('right', 0, 0, yellow, 4, 1); } },
+    { name: 'legL', size: [1, 3, 1], pivot: [1, 7, 0], from: [-0.5, -3, -0.5], base: '#c9a15a' },
+    { name: 'legR', size: [1, 3, 1], pivot: [-1, 7, 0], from: [-0.5, -3, -0.5], base: '#c9a15a' },
+  ];
+}
+
+export function parrotModel(tamed: boolean): BuiltModel {
+  const key = tamed ? 'parrot:tamed' : 'parrot';
+  let m = cache.get(key);
+  if (m) return m;
+  m = buildModel(parrot(tamed), 64, 64, 91);
+  cache.set(key, m);
+  return m;
+}
+
+/** 2.19: Shellsnap, a little shore crab with two big claws and eyes on stalks. ORIGINAL design. */
+function shellsnap(): PartDef[] {
+  const shell = '#c9684a', spot = '#e8a07c', claw = '#e0573b', dark = '#8e4330', belly = '#f1dcb8';
+  return [
+    { name: 'body', size: [9, 3, 7], pivot: [0, 3, 0], from: [-4.5, 0, -3.5], base: shell, noise: 0.1,
+      paint: (p) => { p.fill('bottom', belly, 0.04, 3); p.px('top', 2, 2, spot, 2, 1); p.px('top', 6, 4, spot, 1, 2); p.px('top', 4, 1, spot, 1, 1); p.px('top', 3, 5, dark, 3, 1); } },
+    { name: 'head', size: [5, 2, 2], pivot: [0, 5, 3.5], from: [-2.5, 0, 0], base: shell,
+      paint: (p) => { p.px('front', 0, 0, '#111111', 1, 1); p.px('front', 4, 0, '#111111', 1, 1); p.px('front', 1, 1, '#ffffff', 1, 1); p.px('front', 3, 1, '#ffffff', 1, 1); } },
+    { name: 'clawL', size: [3, 2, 4], pivot: [0, 0, 0], from: [4.5, 0.5, 1], base: claw, parent: 'body', paint: (p) => { p.px('front', 0, 0, dark, 1, 1); p.px('front', 2, 0, dark, 1, 1); } },
+    { name: 'clawR', size: [3, 2, 4], pivot: [0, 0, 0], from: [-7.5, 0.5, 1], base: claw, parent: 'body', paint: (p) => { p.px('front', 0, 0, dark, 1, 1); p.px('front', 2, 0, dark, 1, 1); } },
+    quad('legFL', 4, 2, 3, 1, dark), quad('legFR', -4, 2, 3, 1, dark), quad('legBL', 4, -2, 3, 1, dark), quad('legBR', -4, -2, 3, 1, dark),
+  ];
+}
+
+/** 2.19: Pinecub, a round woodland cub with a back of pine needles. ORIGINAL design. */
+function pinecub(): PartDef[] {
+  const fur = '#8a6a48', face = '#e6d3ae', needle = '#4f7a3c', needleLt = '#7fa957', cone = '#6b4a2e', dark = '#3b2a1c';
+  return [
+    { name: 'body', size: [7, 5, 9], pivot: [0, 3, 0], from: [-3.5, 0, -4.5], base: fur, noise: 0.1, paint: (p) => { p.fill('bottom', face, 0.04, 3); } },
+    { name: 'needles', size: [7, 3, 8], pivot: [0, 0, 0], from: [-3.5, 5, -4.5], base: needle, parent: 'body', noise: 0.18,
+      paint: (p) => { for (let i = 0; i < 4; i++) { p.px('top', 1, 1 + i * 2, needleLt, 5, 1); p.px('top', 0, 2 + i * 2, cone, 1, 1); p.px('top', 6, 2 + i * 2, cone, 1, 1); } } },
+    { name: 'head', size: [5, 4, 4], pivot: [0, 5, 4.5], from: [-2.5, -1.5, 0], base: face,
+      paint: (p) => { p.px('front', 0, 1, '#161616', 1, 1); p.px('front', 4, 1, '#161616', 1, 1); p.px('front', 2, 2, dark, 1, 1); p.px('top', 0, 0, fur, 5, 2); } },
+    { name: 'earL', size: [1, 1, 1], pivot: [0, 0, 0], from: [1.5, 2.5, 1], base: fur, parent: 'head' },
+    { name: 'earR', size: [1, 1, 1], pivot: [0, 0, 0], from: [-2.5, 2.5, 1], base: fur, parent: 'head' },
+    quad('legFL', 2.5, 3, 3, 2, dark), quad('legFR', -2.5, 3, 3, 2, dark), quad('legBL', 2.5, -3, 3, 2, dark), quad('legBR', -2.5, -3, 3, 2, dark),
+  ];
+}
+
+/** 2.19: Lanternling, a small bulb-headed creature of the Spore Isle that glows softly. ORIGINAL design. */
+function lanternling(): PartDef[] {
+  const skin = '#5f8f86', lt = '#9fd6c4', glow = '#d8ffe6', dark = '#2f524c';
+  return [
+    { name: 'body', size: [5, 5, 5], pivot: [0, 3, 0], from: [-2.5, 0, -2.5], base: skin, noise: 0.1,
+      paint: (p) => { p.fill('bottom', lt, 0.05, 3); p.px('front', 1, 2, lt, 3, 1); p.px('back', 2, 1, lt, 1, 3); } },
+    { name: 'head', size: [4, 3, 4], pivot: [0, 8, 0], from: [-2, 0, -2], base: skin,
+      paint: (p) => { p.px('front', 0, 1, '#161616', 1, 1); p.px('front', 3, 1, '#161616', 1, 1); p.px('front', 1, 2, dark, 2, 1); } },
+    { name: 'stalk', size: [1, 3, 1], pivot: [0, 0, 0], from: [-0.5, 3, -0.5], base: dark, parent: 'head' },
+    { name: 'bulb', size: [4, 4, 4], pivot: [0, 0, 0], from: [-2, 6, -2], base: glow, parent: 'head', noise: 0.06,
+      paint: (p) => { p.px('front', 1, 1, '#ffffff', 2, 2); p.px('top', 1, 1, '#ffffff', 2, 2); } },
+    quad('legFL', 1.5, 1.5, 3, 1, dark), quad('legFR', -1.5, 1.5, 3, 1, dark), quad('legBL', 1.5, -1.5, 3, 1, dark), quad('legBR', -1.5, -1.5, 3, 1, dark),
+  ];
+}
+
 /** 2.10: the Hootlet, a small ORIGINAL owl; a tamed one wears a red ribbon. */
 function hootlet(tamed: boolean): PartDef[] {
   const feather = '#8a6a48', dark = '#5e4630', belly = '#eadcc0', disc = '#f2e8d2', gold = '#ffd23a', beak = '#e8902c';
@@ -1029,11 +1100,13 @@ export function mobModel(type: MobType): BuiltModel {
   if (type === 'sheep') return sheepModel('white', false);
   if (type === 'fox') return foxModel('red', false);
   if (type === 'hootlet') return hootletModel(false);
+  if (type === 'parrot') return parrotModel(false);
   if (type === 'axolotl') return axolotlModel('pink');
-  const parts = { pig, cow, chicken, shambler, skeleton, goat, rabbit, crawler, dustwalker, sentinel, cinderling, smoulderer, ashboar, drifter, snowpal, horse, lavastrider, sporecap, powderbug, gloommoth, squid, guardian, emberling, mossback, stormkit }[type as Exclude<MobType, 'villager' | 'trader' | 'hound' | 'hollowdrake' | 'sheep' | 'fox' | 'hootlet' | 'axolotl'>]();
+  const parts = { pig, cow, chicken, shambler, skeleton, goat, rabbit, crawler, dustwalker, sentinel, cinderling, smoulderer, ashboar, drifter, snowpal, horse, lavastrider, sporecap, powderbug, gloommoth, squid, guardian, emberling, mossback, stormkit, shellsnap, pinecub, lanternling }[type as Exclude<MobType, 'parrot' | 'villager' | 'trader' | 'hound' | 'hollowdrake' | 'sheep' | 'fox' | 'hootlet' | 'axolotl'>]();
   m = buildModel(parts, 64, 64, type.length * 13);
   if (type === 'ashboar' || type === 'lavastrider') glowSeams(m);
   if (type === 'gloommoth') { m.material.emissiveMap = m.texture; m.material.emissive.setRGB(1, 1, 1); m.material.emissiveIntensity = 0.25; }
+  if (type === 'lanternling') { m.material.emissiveMap = m.texture; m.material.emissive.setRGB(1, 1, 1); m.material.emissiveIntensity = 0.55; }
   if (type === 'emberling' || type === 'stormkit') { m.material.emissiveMap = m.texture; m.material.emissive.setRGB(1, 1, 1); m.material.emissiveIntensity = 0.3; }
   if (type === 'guardian') { m.material.emissiveMap = m.texture; m.material.emissive.setRGB(1, 1, 1); m.material.emissiveIntensity = 0.2; }
   if (type === 'drifter') { m.material.emissiveMap = m.texture; m.material.emissive.setRGB(1, 1, 1); m.material.emissiveIntensity = 0.45; }
