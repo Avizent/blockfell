@@ -7,7 +7,7 @@ import { DYE_RGB, type DyeColor } from '../world/dyes';
  * ORIGINAL cuboid creature designs. Coordinates are in model pixels; the model's
  * feet centre is the origin and it faces +Z.
  */
-export type MobType = 'pig' | 'cow' | 'sheep' | 'chicken' | 'shambler' | 'skeleton' | 'goat' | 'rabbit' | 'crawler' | 'dustwalker' | 'villager' | 'sentinel' | 'hound'
+export type MobType = 'grovebear' | 'deepwatcher' | 'gravewight' | 'pig' | 'cow' | 'sheep' | 'chicken' | 'shambler' | 'skeleton' | 'goat' | 'rabbit' | 'crawler' | 'dustwalker' | 'villager' | 'sentinel' | 'hound'
   | 'cinderling' | 'smoulderer' | 'ashboar' | 'hollowdrake' | 'drifter' | 'fox' | 'snowpal' | 'horse' | 'lavastrider' | 'sporecap' | 'powderbug' | 'gloommoth' | 'hootlet' | 'trader' | 'axolotl' | 'squid' | 'guardian' | 'emberling' | 'mossback' | 'stormkit' | 'shellsnap' | 'pinecub' | 'lanternling' | 'parrot';
 export type VillagerLook = 'none' | 'farmer' | 'smith' | 'mason' | 'scribe' | 'fletcher' | 'mapmaker' | 'trader';
 
@@ -1090,6 +1090,80 @@ function guardian(): PartDef[] {
 
 const cache = new Map<string, BuiltModel>();
 
+/**
+ * 2.20: the Grovebear - an ORIGINAL panda-like bear of the Reedwood Thicket: a round white body,
+ * black shoulders and legs, a white face with black eye patches and round black ears.
+ */
+function grovebear(): PartDef[] {
+  const white = '#f4f2ee', black = '#1f1d1c', shade = '#dcd8d0';
+  const legs = (name: string, x: number, z: number): PartDef => ({
+    name, size: [3, 4, 3], pivot: [x, 4, z], from: [-1.5, -4, -1.5], base: black, noise: 0.05,
+  });
+  return [
+    { name: 'body', size: [11, 9, 13], pivot: [0, 8, 0], from: [-5.5, 0, -6.5], base: white, noise: 0.05,
+      paint: (p) => { p.fill('bottom', shade, 0.05, 41); p.px('top', 2, 0, black, 7, 2); p.px('left', 0, 2, black, 3, 4); p.px('right', 0, 2, black, 3, 4); } },
+    { name: 'head', size: [9, 8, 8], pivot: [0, 13, 6], from: [-4.5, -3, 0], base: white, noise: 0.04,
+      paint: (p) => {
+        p.px('front', 1, 2, black, 3, 3); p.px('front', 5, 2, black, 3, 3);       // eye patches
+        p.px('front', 2, 3, '#ffffff', 1, 1); p.px('front', 6, 3, '#ffffff', 1, 1); // catchlights
+        p.px('front', 3, 0, black, 3, 2); p.fill('bottom', shade, 0.05, 42);      // nose
+      } },
+    { name: 'earL', size: [3, 3, 2], pivot: [0, 0, 0], from: [2.5, 6, 1], base: black, parent: 'head' },
+    { name: 'earR', size: [3, 3, 2], pivot: [0, 0, 0], from: [-5.5, 6, 1], base: black, parent: 'head' },
+    legs('legFL', 3.2, 4), legs('legFR', -3.2, 4), legs('legBL', 3.2, -4), legs('legBR', -3.2, -4),
+  ];
+}
+
+/**
+ * 2.20: the Deepwatcher - an ORIGINAL blind guardian of the Sunken Delve: a tall slate-dark
+ * figure with long arms, a smooth head with no eyes, and pale ridges that shiver when it hears you.
+ */
+function deepwatcher(): PartDef[] {
+  const slate = '#2e3a44', deep = '#1b232b', glow = '#5ee6d2';
+  return [
+    { name: 'body', size: [9, 14, 6], pivot: [0, 15, 0], from: [-4.5, 0, -3], base: slate, noise: 0.08,
+      paint: (p) => {
+        for (let y = 2; y < 13; y += 3) p.px('front', 2, y, glow, 5, 1);        // rune ridges that glow
+        p.fill('top', deep, 0.1, 51);
+      } },
+    { name: 'head', size: [7, 8, 7], pivot: [0, 30, 0], from: [-3.5, 0, -3.5], base: slate, noise: 0.06,
+      paint: (p) => {
+        p.px('front', 1, 3, deep, 5, 1); p.px('front', 0, 5, glow, 1, 1); p.px('front', 6, 5, glow, 1, 1);
+        p.fill('top', deep, 0.12, 52);
+      } },
+    { name: 'armL', size: [3, 14, 3], pivot: [5.5, 27, 0], from: [-1.5, -14, -1.5], base: deep, noise: 0.05 },
+    { name: 'armR', size: [3, 14, 3], pivot: [-5.5, 27, 0], from: [-1.5, -14, -1.5], base: deep, noise: 0.05 },
+    { name: 'legFL', size: [3, 14, 3], pivot: [2.2, 14, 0], from: [-1.5, -14, -1.5], base: deep, noise: 0.05 },
+    { name: 'legFR', size: [3, 14, 3], pivot: [-2.2, 14, 0], from: [-1.5, -14, -1.5], base: deep, noise: 0.05 },
+  ];
+}
+
+/**
+ * 2.20: the Gravewight - an ORIGINAL restless spirit that roams the dark overworld: a tattered
+ * grey robe over a bone-white rib cage, a skull with violet eyes and a ring of bone crown.
+ */
+function gravewight(): PartDef[] {
+  const robe = '#4c4a5a', tatter = '#33313f', bone = '#e7e2d2', violet = '#b07cf2';
+  return [
+    { name: 'robe', size: [14, 20, 10], pivot: [0, 20, 0], from: [-7, 0, -5], base: robe, noise: 0.1,
+      paint: (p) => {
+        p.fill('bottom', tatter, 0.15, 61);
+        for (let y = 2; y < 17; y += 4) p.px('front', 3, y, bone, 8, 1);           // ribs
+        p.px('front', 5, 16, tatter, 4, 3);                                          // a torn hem
+      } },
+    { name: 'head', size: [9, 9, 9], pivot: [0, 36, 0], from: [-4.5, 0, -4.5], base: bone, noise: 0.05,
+      paint: (p) => {
+        p.px('front', 1, 3, '#1d1a24', 3, 3); p.px('front', 5, 3, '#1d1a24', 3, 3);  // hollow sockets
+        p.px('front', 2, 4, violet, 1, 1); p.px('front', 6, 4, violet, 1, 1);        // violet eyes
+        p.px('front', 2, 1, '#1d1a24', 5, 1);                                         // grin
+      } },
+    { name: 'crown', size: [10, 2, 10], pivot: [0, 0, 0], from: [-5, 9, -5], base: bone, parent: 'head',
+      paint: (p) => { for (const f of ['front', 'back', 'left', 'right'] as const) p.px(f, 0, 0, '#c9c2ae', 10, 1); } },
+    { name: 'armL', size: [3, 14, 3], pivot: [7.5, 30, 0], from: [-1.5, -14, -1.5], base: tatter, noise: 0.05 },
+    { name: 'armR', size: [3, 14, 3], pivot: [-7.5, 30, 0], from: [-1.5, -14, -1.5], base: tatter, noise: 0.05 },
+  ];
+}
+
 export function mobModel(type: MobType): BuiltModel {
   let m = cache.get(type);
   if (m) return m;
@@ -1102,7 +1176,7 @@ export function mobModel(type: MobType): BuiltModel {
   if (type === 'hootlet') return hootletModel(false);
   if (type === 'parrot') return parrotModel(false);
   if (type === 'axolotl') return axolotlModel('pink');
-  const parts = { pig, cow, chicken, shambler, skeleton, goat, rabbit, crawler, dustwalker, sentinel, cinderling, smoulderer, ashboar, drifter, snowpal, horse, lavastrider, sporecap, powderbug, gloommoth, squid, guardian, emberling, mossback, stormkit, shellsnap, pinecub, lanternling }[type as Exclude<MobType, 'parrot' | 'villager' | 'trader' | 'hound' | 'hollowdrake' | 'sheep' | 'fox' | 'hootlet' | 'axolotl'>]();
+  const parts = { grovebear, deepwatcher, gravewight, pig, cow, chicken, shambler, skeleton, goat, rabbit, crawler, dustwalker, sentinel, cinderling, smoulderer, ashboar, drifter, snowpal, horse, lavastrider, sporecap, powderbug, gloommoth, squid, guardian, emberling, mossback, stormkit, shellsnap, pinecub, lanternling }[type as Exclude<MobType, 'parrot' | 'villager' | 'trader' | 'hound' | 'hollowdrake' | 'sheep' | 'fox' | 'hootlet' | 'axolotl'>]();
   m = buildModel(parts, 64, 64, type.length * 13);
   if (type === 'ashboar' || type === 'lavastrider') glowSeams(m);
   if (type === 'gloommoth') { m.material.emissiveMap = m.texture; m.material.emissive.setRGB(1, 1, 1); m.material.emissiveIntensity = 0.25; }

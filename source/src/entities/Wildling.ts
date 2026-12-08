@@ -12,17 +12,20 @@ import type { MobType } from './mobModels';
  * is, the better your chance. A caught one follows you, sits and stays on a right-click, is mended by an
  * apple or carrot, and never wanders off. Names are free: use a Name Tag.
  */
-export type WildKind = 'emberling' | 'mossback' | 'stormkit';
-export const WILD_KINDS: WildKind[] = ['emberling', 'mossback', 'stormkit'];
+export type WildKind = 'emberling' | 'mossback' | 'stormkit' | 'shellsnap' | 'pinecub' | 'lanternling';
+export const WILD_KINDS: WildKind[] = ['emberling', 'mossback', 'stormkit', 'shellsnap', 'pinecub', 'lanternling'];
 
 export const WILD_INFO: Record<WildKind, { name: string; habitat: string; power: string; hint: string }> = {
   emberling: { name: 'Emberling', habitat: 'Deserts and badlands', power: 'Sets nearby hostile creatures alight', hint: 'A glowing salamander of the hot sands.' },
   mossback: { name: 'Mossback', habitat: 'Forests and plains', power: 'Mends you slowly while you are close', hint: 'A slow tortoise with a garden on its shell.' },
   stormkit: { name: 'Stormkit', habitat: 'Hills and snowy ground', power: 'Zaps nearby hostile creatures', hint: 'A static-furred hopper with a zigzag tail.' },
+  shellsnap: { name: 'Shellsnap', habitat: 'Sandy beaches', power: 'Gathers dropped items to your side', hint: 'A shore crab with two big claws and eyes on stalks.' },
+  pinecub: { name: 'Pinecub', habitat: 'Taiga and snowy highlands', power: 'Quickens you (Swiftness) while close', hint: 'A round woodland cub with a back of pine needles.' },
+  lanternling: { name: 'Lanternling', habitat: 'Spore Isles', power: 'Lets you see in the dark (Night Eyes) while close', hint: 'A bulb-headed sprite that glows softly.' },
 };
 
 export function isWildKind(t: string): t is WildKind {
-  return t === 'emberling' || t === 'mossback' || t === 'stormkit';
+  return t === 'emberling' || t === 'mossback' || t === 'stormkit' || t === 'shellsnap' || t === 'pinecub' || t === 'lanternling';
 }
 
 /** Hearts-times-two a caught Wildling has (more than a wild one). */
@@ -139,6 +142,30 @@ export class Wildling extends Mob {
         host.effect('crit', m.x, m.y + m.height / 2, m.z, 8);
         host.sound('stormkit', this.x, this.y + 0.3, this.z, 0.8, 1.6);
         this.power = 150;
+        break;
+      }
+      case 'shellsnap': {
+        // pulls dropped items within 8 blocks towards you
+        let any = false;
+        for (const e of host.entities.itemsNear(this.x, this.y, this.z, 8)) {
+          if (e.type !== 'item' || e.removed) continue;
+          const dx = p.x - e.x, dy = p.y + 0.5 - e.y, dz = p.z - e.z;
+          const d = Math.hypot(dx, dy, dz);
+          if (d < 1.2 || d > 14) continue;
+          e.vx = dx / d * 0.22; e.vz = dz / d * 0.22; e.vy = Math.max(e.vy, 0.12 + Math.max(0, dy) * 0.05);
+          any = true;
+        }
+        this.power = any ? 12 : 30;
+        break;
+      }
+      case 'pinecub': {
+        if (this.distanceTo(p.x, p.y, p.z) <= 8) host.companionBoon?.('swiftness', 160);
+        this.power = 60;
+        break;
+      }
+      case 'lanternling': {
+        if (this.distanceTo(p.x, p.y, p.z) <= 8) host.companionBoon?.('night_eyes', 260);
+        this.power = 100;
         break;
       }
       case 'mossback': {

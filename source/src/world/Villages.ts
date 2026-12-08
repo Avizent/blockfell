@@ -127,7 +127,7 @@ export class VillagePlanner {
   private cache = new Map<string, VillagePlan | null>();
   private tmp: ColumnInfoLike = { height: 0, biome: 0, mountain: 0, river: 0 };
 
-  constructor(private seed: number, private gen: ColumnSource) {}
+  constructor(private seed: number, private gen: ColumnSource, private chance = 0.6) {}
 
   planForRegion(rx: number, rz: number): VillagePlan | null {
     const k = rx + ',' + rz;
@@ -172,7 +172,7 @@ export class VillagePlanner {
   // ------------------------------------------------------------------ planning
   private makePlan(rx: number, rz: number): VillagePlan | null {
     const rng = mulberry32(hash4(this.seed, rx, rz, 0x7a11a9e));
-    if (rng() > 0.6) return null;
+    if (rng() > this.chance) return null;
     const R = VILLAGE_REGION;
     const cx = rx * R + 80 + Math.floor(rng() * (R - 160));
     const cz = rz * R + 80 + Math.floor(rng() * (R - 160));

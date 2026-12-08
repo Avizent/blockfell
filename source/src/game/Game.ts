@@ -368,6 +368,7 @@ export class Game implements EntityHost, PrecipSource {
       if (mob) this.villages.onHostileKilled(mob.x, mob.z);   // defending a village earns standing there
     }
     if (type === 'hollowdrake') this.star?.victory();
+    if (type === 'gravewight') this.progress.grant('gravewight');
     if (mob instanceof Guardian) { this.progress.grant('guardian'); this.progress.add('guardians_defeated'); }
   }
   spawnItem(stack: ItemStack, x: number, y: number, z: number, vel?: [number, number, number]): void {
@@ -1040,6 +1041,7 @@ export class Game implements EntityHost, PrecipSource {
     if (be.loot === 'ruin_star') { this.fillRuinStarLoot(be, rng); return; }
     if (be.loot === 'treasure') { this.fillTreasureLoot(be, rng); return; }
     if (be.loot === 'mine') { this.fillMineLoot(be, rng); return; }
+    if (be.loot === 'delve') { this.fillDelveLoot(be, rng); return; }
     const table: [string, number, number, number][] = be.loot === 'village' ? [
       ['bread', 1, 4, 0.7], ['wheat', 2, 8, 0.5], ['wheat_seeds', 2, 6, 0.5], ['carrot', 1, 5, 0.5], ['apple', 1, 3, 0.4],
       ['amber', 1, 3, 0.45], ['torch', 2, 6, 0.4], ['iron_ingot', 1, 2, 0.2], ['stone_hoe', 1, 1, 0.15], ['bone_meal', 2, 6, 0.3],
@@ -2186,6 +2188,17 @@ export class Game implements EntityHost, PrecipSource {
   }
 
   /** Starfall ruin cache (v2): always a Star Lens and one or two Star Scales, with Glimmer Dust and Drift Silk. */
+  /** 2.20: Sunken Delve chests: rune shards, glimmer dust, iron and drift silk, now and then a Star Lens. */
+  private fillDelveLoot(be: ChestEntity, rng: () => number): void {
+    const free = () => { for (let t = 0; t < 40; t++) { const i = Math.floor(rng() * 27); if (!be.items[i]) return i; } return be.items.indexOf(null); };
+    const put = (id: string, n: number) => { const i = free(); if (i >= 0) be.items[i] = makeStack(id, n); };
+    put('rune_shard', 2 + Math.floor(rng() * 3));
+    put('glimmer_dust', 2 + Math.floor(rng() * 4));
+    if (rng() < 0.6) put('iron_ingot', 1 + Math.floor(rng() * 3));
+    if (rng() < 0.5) put('drift_silk', 1 + Math.floor(rng() * 2));
+    if (rng() < 0.2) put('star_lens', 1);
+  }
+
   private fillRuinStarLoot(be: ChestEntity, rng: () => number): void {
     const free = () => { for (let t = 0; t < 40; t++) { const i = Math.floor(rng() * 27); if (!be.items[i]) return i; } return be.items.indexOf(null); };
     const put = (id: string, n: number) => { const i = free(); if (i >= 0) be.items[i] = makeStack(id, n); };

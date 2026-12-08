@@ -5,15 +5,16 @@ import * as B from './BlockRegistry';
 import { VillagePlanner } from './Villages';
 import { placeDungeon, placeLavaLake } from './Dungeons';
 import { placeMine, placeMineEntrance } from './Mines';
+import { placeDelve } from './Delve';
 import type { DimensionGenerator } from './generators';
 import {
-  BIOMES, BIOME_BADLANDS, BIOME_BEACH, BIOME_BIRCH, BIOME_DESERT, BIOME_FOREST, BIOME_MOUNTAINS, BIOME_OCEAN, BIOME_PLAINS,
+  BIOMES, BIOME_BADLANDS, BIOME_BEACH, BIOME_BIRCH, BIOME_DESERT, BIOME_FOREST, BIOME_MOUNTAINS, BIOME_OCEAN, BIOME_PLAINS, BIOME_REEDWOOD,
   BIOME_RIVER, BIOME_SNOWY, BIOME_TAIGA, BIOME_SPORE,
 } from './BiomeSystem';
 
 /** Newest terrain version. Worlds remember theirs so saved landscapes never change. */
 /** (5 = 1.7 lava and dungeons; 6 = 1.8 a Village Bell on the well and a Mapmaker in new villages.) */
-export const GEN_VERSION = 11;   // 11 = 2.16 mine pit-heads (ladder shafts to the surface); 10 = 2.15 mineshafts; 9 = 2.14 Powder Snow pits; 8 = 2.11 buried treasure
+export const GEN_VERSION = 12;   // 12 = 2.20 Reedwood Thicket (bamboo) and the Sunken Delve; 11 = 2.16 mine pit-heads (ladder shafts to the surface); 10 = 2.15 mineshafts; 9 = 2.14 Powder Snow pits; 8 = 2.11 buried treasure
 
 /** 2.19: the shape of an overworld: the usual one, a Flat plain, or an archipelago of Islands. */
 export type WorldType = 'default' | 'flat' | 'islands';
@@ -49,7 +50,7 @@ export interface ColumnInfo {
 /** A generated structure that owns a container (chest) whose loot is created lazily. */
 export interface GeneratedContainer {
   x: number; y: number; z: number;
-  loot: 'ruin' | 'village' | 'dungeon' | 'shrine' | 'starfall' | 'ruin_star' | 'treasure' | 'mine';
+  loot: 'ruin' | 'village' | 'dungeon' | 'shrine' | 'starfall' | 'ruin_star' | 'treasure' | 'mine' | 'delve';
 }
 
 /** A Monster Cage placed by generation and the creature it makes. */
@@ -258,6 +259,8 @@ export class TerrainGenerator implements DimensionGenerator {
       if (t > 0.22 && hu < 0.02) biome = v2 && t > 0.3 && hu < -0.14 ? BIOME_BADLANDS : BIOME_DESERT;
       else if (hu > 0.08) biome = !v2 ? BIOME_FOREST : t < -0.12 ? BIOME_TAIGA : t > 0.1 ? BIOME_BIRCH : BIOME_FOREST;
       else biome = v2 && t < -0.3 ? BIOME_TAIGA : BIOME_PLAINS;
+      // 2.20: warm, wet forest and plains grow into the Reedwood Thicket (bamboo)
+      if (this.version >= 12 && (biome === BIOME_FOREST || biome === BIOME_PLAINS) && hu > 0.1 && t > 0.02) biome = BIOME_REEDWOOD;
       if (biome === BIOME_BADLANDS) {
         // mesas: stepped plateaus whose cliffs show the terracotta bands; they fade in
         // from the biome edge so the border has no wall
@@ -678,6 +681,7 @@ export class TerrainGenerator implements DimensionGenerator {
       placeLavaLake(this.seed, cx, cz, blocks, minSurface);
       if (this.opts.structures) placeDungeon(this.seed, cx, cz, blocks, minSurface, containers, spawners);
       if (this.opts.structures && this.version >= 10) minePlaced = placeMine(this.seed, cx, cz, blocks, minSurface, containers, spawners);
+      if (this.opts.structures && this.version >= 12) placeDelve(this.seed, cx, cz, blocks, minSurface, containers, spawners);
     }
     this.placeTrees(cx, cz, blocks);
     this.placePlants(cx, cz, blocks, cols);
@@ -773,6 +777,16 @@ export class TerrainGenerator implements DimensionGenerator {
       if (blocks[i] !== B.AIR) continue;
       const biome = BIOMES[col.biome];
       const r = hashFloat(this.seed, cx * 16 + lx, cz * 16 + lz, 0x91a);
+      if (this.version >= 12 && col.biome === BIOME_REEDWOOD && r >= 0.5 && r < 0.58) {
+        // 2.20: a stand of bamboo, 3 to 7 stalks tall
+        const hgt = 3 + Math.floor(hashFloat(this.seed, cx * 16 + lx, cz * 16 + lz, 0xba6) * 5);
+        for (let k = 0; k < hgt && y + k < WORLD_HEIGHT; k++) {
+          const j = localIndex(lx, y + k, lz);
+          if (blocks[j] !== B.AIR) break;
+          blocks[j] = B.BAMBOO;
+        }
+        continue;
+      }
       if (r < biome.flowerChance) {
         const cluster = this.surfaceNoise.noise2((cx * 16 + lx) / 24, (cz * 16 + lz) / 24);
         blocks[i] = cluster > 0 ? B.FLOWER_RED : B.FLOWER_YELLOW;

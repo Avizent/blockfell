@@ -16,6 +16,8 @@ export const BIOME_CINDERDEEP = 11;
 export const BIOME_STARHOLLOW = 12;
 /** Spore Isle (2.8): a rare island of giant mushrooms far out at sea. */
 export const BIOME_SPORE = 13;
+/** Reedwood Thicket (2.20): a warm, wet overworld biome of bamboo. */
+export const BIOME_REEDWOOD = 14;
 
 export interface BiomeInfo {
   name: string;
@@ -39,4 +41,5 @@ export const BIOMES: BiomeInfo[] = [
   { name: 'Cinderdeep', treeChance: 0, grassChance: 0, flowerChance: 0 },
   { name: 'Starhollow', treeChance: 0, grassChance: 0, flowerChance: 0 },
   { name: 'Spore Isle', treeChance: 0.17, grassChance: 0, flowerChance: 0 },
+  { name: 'Reedwood Thicket', treeChance: 0.12, grassChance: 0.2, flowerChance: 0.01 },
 ];

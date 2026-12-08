@@ -93,13 +93,16 @@ export const MOB_SPECS: Record<MobType, MobSpec> = {
   pinecub: { name: 'Pinecub', hostile: false, health: 14, speed: 0.2, width: 0.6, height: 0.55, drops: [], xp: [1, 3], sound: 'pinecub' },
   lanternling: { name: 'Lanternling', hostile: false, health: 8, speed: 0.22, width: 0.45, height: 0.65, drops: [], xp: [1, 3], sound: 'lanternling' },
   stormkit: { name: 'Stormkit', hostile: false, health: 8, speed: 0.3, width: 0.45, height: 0.5, drops: [], xp: [1, 3], sound: 'stormkit', hops: true },
-  snowpal: { name: NAMES.snowpal, hostile: false, health: 8, speed: 0.2, width: 0.7, height: 1.5, drops: [['snowball', 2, 6]], xp: [0, 0], sound: 'snowpal' },
+  snowpal: { name: NAMES.snowpal, hostile: false, health: 8, speed: 0.2, width: 0.7, height: 1.5, drops: [['snowball', 2, 6]], xp: [0, 0], sound: 'snowpal' },  // 2.20: the Reedwood Thicket and the Sunken Delve
+  grovebear: { name: 'Grovebear', hostile: false, health: 20, speed: 0.22, width: 1.0, height: 1.2, drops: [['grovebear_hide', 1, 2], ['raw_mutton', 0, 1]], xp: [1, 3], attack: 6, sound: 'grovebear' },
+  deepwatcher: { name: 'Deepwatcher', hostile: false, health: 80, speed: 0.22, width: 1.2, height: 2.6, drops: [['rune_shard', 1, 2], ['glimmer_dust', 1, 3]], xp: [6, 8], attack: 9, sound: 'deepwatcher' },
+  gravewight: { name: 'Gravewight', hostile: true, health: 260, speed: 0.28, width: 1.6, height: 2.8, drops: [['gravewight_crown', 1, 1], ['rune_shard', 2, 4]], xp: [30, 30], attack: 9, sound: 'gravewight', fireproof: true },
 };
 
 /** 2.3: the longest name a Name Tag takes. */
 export const NAME_TAG_MAX = 20;
 /** 2.3: creatures a Name Tag can't be used on (villagers already have names; the Hollowdrake is the Hollowdrake). */
-export const UNNAMEABLE = new Set<MobType>(['villager', 'sentinel', 'hollowdrake']);
+export const UNNAMEABLE = new Set<MobType>(['villager', 'sentinel', 'hollowdrake', 'deepwatcher', 'gravewight']);
 
 const plateCanvas = typeof document !== 'undefined' ? document.createElement('canvas') : null;
 /** A name tag's plate: the name in the game's font on a dark band, always facing the camera. */

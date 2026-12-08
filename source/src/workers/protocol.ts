@@ -4,7 +4,7 @@ import type { GeneratedContainer, GeneratedSpawner } from '../world/TerrainGener
 import type { DimId } from '../world/dims';
 
 export type WorkerRequest =
-  | { type: 'gen'; id: number; dim: DimId; seed: number; structures: boolean; version: number; cx: number; cz: number }
+  | { type: 'gen'; id: number; dim: DimId; seed: number; structures: boolean; version: number; worldType?: string; cx: number; cz: number }
   | {
     type: 'mesh'; id: number; cx: number; cz: number; version: number; greedy: boolean;
     chunks: Uint16Array[]; prevLight: (Uint8Array | null)[] | null;

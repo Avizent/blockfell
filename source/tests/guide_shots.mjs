@@ -5,7 +5,7 @@ import fs from 'node:fs';
 const OUT = process.env.OUT || '/tmp/guide_shots';
 fs.mkdirSync(OUT, { recursive: true });
 const b = await chromium.launch({
-  executablePath: process.env.CHROME_PATH || '/opt/pw-browsers/chromium-1194/chrome-linux/chrome',
+  executablePath: process.env.CHROME_PATH || '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome',
   args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--mute-audio'],
 });
 const page = await b.newPage({ viewport: { width: 1280, height: 720 } });

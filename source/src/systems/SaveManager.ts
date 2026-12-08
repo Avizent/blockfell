@@ -79,6 +79,8 @@ export interface WorldRecord {
   lastBackup?: number;
   /** 2.18: a small JPEG snapshot (data URL) taken when you leave the world, shown on the title screen and world list. */
   thumb?: string;
+  /** 2.19: Flat or Islands (absent = the usual landscape). */
+  worldType?: import('../world/TerrainGenerator').WorldType;
   /** Dimensions other than the overworld that exist in this world (1.10; the overworld uses genVersion). */
   dims?: Partial<Record<DimId, DimInfo>>;
   /** Other players' saved state by player id (1.10, for multiplayer; empty in single player). */

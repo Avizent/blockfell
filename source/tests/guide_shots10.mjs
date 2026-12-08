@@ -10,7 +10,7 @@ const KEY = 'testappkey123';
 fs.mkdirSync(OUT, { recursive: true });
 const mock = await startMockDropbox({ port: 8792, appKey: KEY, redirects: [new globalThis.URL(URL).origin + '/'] });
 const b = await chromium.launch({
-  executablePath: process.env.CHROME_PATH || '/opt/pw-browsers/chromium-1194/chrome-linux/chrome',
+  executablePath: process.env.CHROME_PATH || '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome',
   args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--mute-audio'],
 });
 const HOSTS = JSON.stringify({ api: mock.url, content: mock.url, www: mock.url });

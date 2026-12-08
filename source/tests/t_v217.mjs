@@ -121,7 +121,7 @@ if (run('items')) {
     };
   });
   check('items: version 2.17.0', /^2\.1[7-9]\.0$/.test(info.ver), info);
-  check('items: Capture Orb, Creature Ledger and three spawn eggs exist; the Wildlings are peaceful', info.items && info.specs.length === 3 && info.specs.every(Boolean), info);
+  check('items: Capture Orb, Creature Ledger and three spawn eggs exist; the Wildlings are peaceful', info.items && info.specs.length >= 3 && info.specs.every(Boolean), info);
   check('items: four Amber round a Tide Shard make three Capture Orbs; a stick will not do', info.orb?.id === 'capture_orb' && info.orb?.count === 3 && !info.bad, info);
   check('items: leather, feather and Amber make a Creature Ledger', info.led?.id === 'creature_ledger', info);
 }
@@ -216,7 +216,7 @@ if (run('ledger')) {
   await ev(() => { const g = window.__bf.game; g.player.gameMode = 'survival'; g.player.creative = false; Math.random = window.__realRandom ?? Math.random; });
   await pad(10); await settle();
   await ev(() => { for (const e of window.__bf.game.entities.list) if (e.type !== 'item') e.removed = true; const s = window.__bf.game.progress.stats; for (const k of Object.keys(s)) if (/^(seen|caught)_/.test(k)) delete s[k]; window.__bf.ui.set({ chat: [] }); });
-  await spawn('mossback', 6, 0); await spawn('emberling', -6, 0); await spawn('stormkit', 0, 6);
+  await spawn('mossback', 6, 0); await spawn('emberling', -6, 0); await spawn('stormkit', 0, 6); await spawn('shellsnap', 6, 6); await spawn('pinecub', -6, 6); await spawn('lanternling', 0, -6);
   await ev(() => { for (const m of window.__bf.game.entities.list) if (m.mobType) { m.hasTarget = false; m.attackCooldown = 99; } });
   await fast(60);
   check('ledger: Wildlings you see nearby are noted in the Creature Ledger', (await stat('seen_mossback')) > 0 && (await stat('seen_emberling')) > 0 && (await stat('seen_stormkit')) > 0 && /spotted a/.test(await chat()), { c: await chat() });
@@ -227,7 +227,7 @@ if (run('ledger')) {
   check('ledger: right-click with the Creature Ledger opens it', ov === 'ledger', ov);
   await wait(300);
   const dom = await page.evaluate(() => ({ t: document.querySelector('[data-testid=ledger-count]')?.textContent, m: document.querySelector('[data-testid=ledger-mossback]')?.textContent, e: document.querySelector('[data-testid=ledger-emberling]')?.textContent }));
-  check('ledger: it lists each Wildling with its status', /Seen 3 of 3/.test(dom.t ?? '') && /Mossback/.test(dom.m ?? '') && /Emberling/.test(dom.e ?? '') && /seen/.test(dom.m ?? ''), dom);
+  check('ledger: it lists each Wildling with its status', /Seen 6 of 6/.test(dom.t ?? '') && /Mossback/.test(dom.m ?? '') && /Emberling/.test(dom.e ?? '') && /seen/.test(dom.m ?? ''), dom);
   await page.screenshot({ path: `${SHOTS}/ledger217.png` });
   await ev(() => window.__bf.engine.closeOverlay());
   await ev(() => { const g = window.__bf.game; g.progress.add('caught_stormkit'); });

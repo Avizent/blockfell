@@ -76,7 +76,7 @@ const title = async () => { if ((await screen()) === 'game') { await ev(() => wi
 
 await page.goto(URL); await page.waitForSelector('[data-testid=btn-singleplayer]', { timeout: 90000 });
 await waitFor(() => ev(() => !!window.__bf), 60000);
-check('version is 2.18.x', /2\.18\.\d/.test(await ev(() => window.__bf.GAME_VERSION ?? document.querySelector('[data-testid=version-label]')?.textContent)), await ev(() => document.querySelector('[data-testid=version-label]')?.textContent));
+check('version is 2.18+', /2\.1[89]\.\d/.test(await ev(() => window.__bf.GAME_VERSION ?? document.querySelector('[data-testid=version-label]')?.textContent)), await ev(() => document.querySelector('[data-testid=version-label]')?.textContent));
 
 const idA = await newWorld('Alpha World', 'aaa');
 await title();

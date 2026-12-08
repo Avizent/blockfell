@@ -114,6 +114,8 @@ export interface EntityHost {
   wildSeen?(kind: string): void;
   orbCaught?(m: Mob): void;
   orbFailed?(m: Mob): void;
+  /** 2.19: a companion (Pinecub, Lanternling) lends the player a potion effect for a few seconds. */
+  companionBoon?(effectId: string, ticks: number): void;
 }
 
 let nextId = 1;

@@ -8,6 +8,7 @@ import { springPadTop, springPadSide, jarTex, jarLid } from './jarTextures';
 import { rodSide, rodTip, tuneBoxTop, tuneBoxSide, jukeboxTop, jukeboxSide, noteBlockTex } from './musicTextures';
 import { FISH } from '../inventory/fish';
 import { richerBlockTextures } from './textures2';
+import { bambooSide, bambooTop, delveBricks, delveGlow } from './reedDelveTextures';
 import { sporeloamTop, sporeloamSide, sporeStem, sporeStemTop, capTex, capGills, sporeTuft, sporeLamp } from './sporeTextures';
 
 /**
@@ -1683,6 +1684,11 @@ export function generateBlockTextures(): Map<string, PixelTex> {
   destroyStages().forEach((t, i) => m.set(`destroy_${i}`, t));
   // 2.16: stage 2 of the texture update: richer blocks and scenery (replaces the plainer painters above)
   richerBlockTextures(m);
+  // 2.20: bamboo and the Sunken Delve
+  m.set('bamboo_side', bambooSide(R('bamboo_side')));
+  m.set('bamboo_top', bambooTop(R('bamboo_top')));
+  m.set('delve_bricks', delveBricks(R('delve_bricks')));
+  m.set('delve_glow', delveGlow(R('delve_glow')));
   for (const n of TEXTURE_NAMES) if (!m.has(n)) m.set(n, missing());
   return m;
 }

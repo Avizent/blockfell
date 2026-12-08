@@ -1329,3 +1329,21 @@ SPRITES.creature_ledger = {
   ],
   pal: { o: [24, 46, 28], G: [54, 110, 62], L: [214, 196, 150], P: [242, 232, 206], p: [201, 88, 42], w: [120, 100, 70] },
 };
+
+// ---- 2.20: the Reedwood Thicket and the Sunken Delve
+SPRITES.grovebear_hide = {
+  map: [
+    '................', '................', '....oooooooo....', '...oKKKKKKKKo...', '..oKKWWWWWWKKo..',
+    '..oKKWWWWWWKKo..', '..oKKWWWWWWKKo..', '..oKKWWWWWWKKo..', '..oKKWWWWWWKKo..', '..oKKKKKKKKKKo..',
+    '...oKKKKKKKKo...', '....oooooooo....', '................', '................', '................', '................',
+  ],
+  pal: { o: [40, 34, 32], K: [70, 64, 62], W: [226, 222, 214] },
+};
+SPRITES.gravewight_crown = {
+  map: [
+    '................', '..o...o...o.....', '..bo..bo.bo.....', '..bbobbbobbo....', '..bbbbbbbbbo....',
+    '..bbbbbbbbbo....', '..bbbbbbbbbo....', '..bbbbbbbbbo....', '...oooooooo.....', '................',
+    '................', '................', '................', '................', '................', '................',
+  ],
+  pal: { o: [70, 66, 60], b: [231, 226, 210] },
+};

@@ -19,7 +19,7 @@ import type { DimensionGenerator } from './generators';
  *
  * Every chunk is a pure function of (seed, chunk), like the other landscapes.
  */
-export const STAR_GEN_VERSION = 2;
+export const STAR_GEN_VERSION = 3;
 /** Height of the main island's flat middle (the Roost platform is at this height). */
 export const ISLAND_TOP = 64;
 /** The Roost stone (the middle of the Hollowdrake's gate ring). */
@@ -96,7 +96,7 @@ export class StarGenerator implements DimensionGenerator {
     const r = 7 + Math.floor(hashFloat(this.seed, ci, 80, cj) * 11);
     const y = 48 + Math.floor(hashFloat(this.seed, ci, 81, cj) * 34);
     const shrine = r >= 12 && hashFloat(this.seed, ci, 82, cj) < 0.45;
-    // a Starfall ruin (v2): a walled, two-room hall on a big island that has no shrine
+    // a Starfall ruin (v2): a walled, hall on a big island that has no shrine
     const ruin = !shrine && r >= 16 && hashFloat(this.seed, ci, 83, cj) < 0.4;
     return { x, z, r, y, shrine, ruin };
   }
@@ -148,7 +148,7 @@ export class StarGenerator implements DimensionGenerator {
         if (hashFloat(this.seed, wx, 6, wz) < 0.09 && !(isl.shrine && d < 5)) set(wx, top + 1, wz, B.STARBLOOM);
       }
       if (isl.shrine) this.stampShrine(isl, set, get, containers, X, Z);
-      if (isl.ruin && this.version >= 2) this.stampRuin(isl, set, containers, X, Z);
+      if (isl.ruin && this.version >= 2) this.stampRuin(isl, set, containers, X, Z, this.version >= 3);
     }
     return { blocks, containers, spawners };
   }
@@ -212,7 +212,7 @@ export class StarGenerator implements DimensionGenerator {
    * filled down to the island's base so nothing hangs off the edge.
    */
   private stampRuin(isl: { x: number; z: number; y: number }, set: (x: number, y: number, z: number, b: number) => void,
-    containers: GeneratedContainer[], X: number, Z: number): void {
+    containers: GeneratedContainer[], X: number, Z: number, statues: boolean): void {
     const y0 = isl.y, H = 6;
     for (let dx = -H; dx <= H; dx++) for (let dz = -H; dz <= H; dz++) {
       const wx = isl.x + dx, wz = isl.z + dz;
@@ -222,12 +222,17 @@ export class StarGenerator implements DimensionGenerator {
     }
     // the south doorway (three high, lintel above)
     for (let dx = -1; dx <= 1; dx++) for (let y = y0 + 1; y <= y0 + 3; y++) set(isl.x + dx, y, isl.z + H, B.AIR);
-    // the partition, with a gap in the middle
-    for (let dz = -H + 1; dz <= H - 1; dz++) {
-      if (dz >= -1 && dz <= 1) continue;
-      for (let y = y0 + 1; y <= y0 + 3; y++) set(isl.x, y, isl.z + dz, B.STARSTONE_BRICKS);
-    }
+    // a divider wall across the north half (the south half stays open, so the doorway leads
+    // straight into the hall and both rooms can be reached from it)
+    for (let dz = -H + 1; dz <= -2; dz++) for (let y = y0 + 1; y <= y0 + 3; y++) set(isl.x, y, isl.z + dz, B.STARSTONE_BRICKS);
     for (const [dx, dz] of [[-5, -5], [5, -5], [-5, 5], [5, 5]]) set(isl.x + dx, y0 + 1, isl.z + dz, B.GLIMMERSTONE);
+    // guardian statues (v3): a Starstone figure with glowing Glimmerstone eyes, either side of the
+    // doorway and of the north wall, so anyone coming in walks between them
+    if (statues) for (const [dx, dz] of [[-2, 5], [2, 5], [-2, -5], [2, -5]]) {
+      set(isl.x + dx, y0 + 1, isl.z + dz, B.STARSTONE_BRICKS);
+      set(isl.x + dx, y0 + 2, isl.z + dz, B.STARSTONE_BRICKS);
+      set(isl.x + dx, y0 + 3, isl.z + dz, B.GLIMMERSTONE);
+    }
     // the two chests, on the floor
     const west = { x: isl.x - 3, y: y0 + 1, z: isl.z - 2 }, east = { x: isl.x + 3, y: y0 + 1, z: isl.z + 2 };
     for (const c of [west, east]) {

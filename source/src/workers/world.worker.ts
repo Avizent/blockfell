@@ -4,7 +4,7 @@
  * (rendering, input, UI) never stalls on them. Results are returned as
  * transferable typed arrays (zero-copy).
  */
-import { createGenerator, type DimensionGenerator } from '../world/generators';
+import { createGenerator, isWorldType, type DimensionGenerator } from '../world/generators';
 import { meshChunk } from '../meshing/ChunkMesher';
 import type { WorkerRequest, WorkerResponse } from './protocol';
 
@@ -17,9 +17,9 @@ self.onmessage = (ev: MessageEvent<WorkerRequest>) => {
   const msg = ev.data;
   try {
     if (msg.type === 'gen') {
-      const key = msg.dim + ':' + msg.seed + ':' + msg.structures + ':' + msg.version;
+      const key = msg.dim + ':' + msg.seed + ':' + msg.structures + ':' + msg.version + ':' + (msg.worldType ?? '');
       if (!gen || genKey !== key) {
-        gen = createGenerator(msg.dim, msg.seed, { structures: msg.structures, version: msg.version });
+        gen = createGenerator(msg.dim, msg.seed, { structures: msg.structures, version: msg.version, worldType: isWorldType(msg.worldType) ? msg.worldType : 'default' });
         genKey = key;
       }
       const t0 = performance.now();

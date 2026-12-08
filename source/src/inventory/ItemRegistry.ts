@@ -106,6 +106,7 @@ blockItem('spruce_leaves', 'natural');
 blockItem('red_sand', 'natural', { smelt: { result: 'glass', xp: 0.1 } });
 for (const k of ['terracotta', 'orange_terracotta', 'yellow_terracotta', 'brown_terracotta', 'white_terracotta']) blockItem(k, 'building');
 blockItem('cactus', 'natural', { smelt: { result: 'green_dye', xp: 0.2 } });
+blockItem('bamboo', 'natural', { fuel: 150 });
 blockItem('dead_bush', 'natural');
 blockItem('rune_ore', 'natural');
 blockItem('rune_table', 'functional');
@@ -136,6 +137,8 @@ blockItem('spawner', 'functional', { maxStack: 16 });
 // ---- 1.8 village life
 blockItem('bell', 'functional');
 blockItem('drake_trophy', 'decoration');
+blockItem('delve_bricks', 'building');
+blockItem('delve_lamp', 'decoration');
 blockItem('map_table', 'functional', { fuel: 300 });
 add({ id: 'dungeon_map', name: 'Dungeon Map', maxStack: 1, category: 'tools' });
 add({ id: 'ruin_map', name: 'Ruin Map', maxStack: 1, category: 'tools' });
@@ -166,6 +169,9 @@ add({ id: 'wheat_seeds', name: 'Wheat Seeds', category: 'ingredients', block: B.
 add({ id: 'wheat', name: 'Wheat', category: 'ingredients' });
 add({ id: 'bone_meal', name: 'Bone Meal', category: 'ingredients' });
 add({ id: 'amber', name: 'Amber', category: 'ingredients' });
+// 2.20
+add({ id: 'grovebear_hide', name: 'Grovebear Hide', category: 'ingredients' });
+add({ id: 'gravewight_crown', name: 'Gravewight Crown', category: 'ingredients', maxStack: 1 });
 // ---- 1.4 dyes
 for (const c of DYE_COLORS) add({ id: `${c}_dye`, name: `${DYE_NAMES[c]} Dye`, category: 'ingredients' });
 
@@ -328,6 +334,7 @@ const MOBS: [string, string][] = [
   ['pig', 'Pig'], ['cow', 'Cow'], ['sheep', 'Sheep'], ['chicken', 'Chicken'], ['shambler', 'Shambler'], ['skeleton', 'Bone Archer'],
   ['goat', 'Goat'], ['rabbit', 'Rabbit'], ['crawler', 'Crawler'], ['dustwalker', 'Dustwalker'],
   ['villager', 'Villager'], ['sentinel', 'Sentinel'], ['hound', 'Fellhound'],
+  ['grovebear', 'Grovebear'], ['deepwatcher', 'Deepwatcher'], ['gravewight', 'Gravewight'],
   ['cinderling', 'Cinderling'], ['smoulderer', 'Smoulderer'], ['ashboar', 'Ashboar'], ['drifter', 'Drifter'],
   ['fox', NAMES.fox], ['snowpal', NAMES.snowpal], ['horse', 'Horse'], ['lavastrider', 'Lavastrider'], ['sporecap', 'Sporecap'],
   ['emberling', 'Emberling'], ['mossback', 'Mossback'], ['stormkit', 'Stormkit'], ['shellsnap', 'Shellsnap'], ['pinecub', 'Pinecub'], ['lanternling', 'Lanternling'], ['parrot', 'Parrot'], ['powderbug', 'Powderbug'], ['gloommoth', 'Gloommoth'], ['hootlet', 'Hootlet'], ['axolotl', 'Axolotl'], ['squid', 'Squid'], ['guardian', 'Guardian'],

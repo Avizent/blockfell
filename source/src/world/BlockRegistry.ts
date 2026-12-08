@@ -1002,6 +1002,19 @@ for (const c of DYE_COLORS) {
     }).id;
   }
 }
+/**
+ * 2.20: the Reedwood Thicket and the Sunken Delve (registered last, so no saved block id moves).
+ * Bamboo is a thin green culm you can walk around and chop with an axe. Delve Bricks are the dark
+ * slate of the Sunken Delve; Delve Lamps are rune-carved blocks that glow teal.
+ */
+export const BAMBOO = reg('bamboo', 'Bamboo', {
+  side: 'bamboo_side', top: 'bamboo_top', bottom: 'bamboo_top', render: RENDER_MODEL, opaque: false, cutout: true,
+  lightOpacity: 0, hardness: 0.5, tool: 'axe', sound: 'wood', model: [6, 0, 6, 10, 16, 10], collision: [6, 0, 6, 10, 16, 10],
+  drops: [{ item: 'bamboo', min: 1, max: 1 }], item: 'bamboo',
+}).id;
+export const DELVE_BRICKS = reg('delve_bricks', 'Delve Bricks', { tex: 'delve_bricks', hardness: 2.5, tool: 'pickaxe', requiresTool: true, sound: 'stone' }).id;
+export const DELVE_LAMP = reg('delve_lamp', 'Delve Lamp', { tex: 'delve_glow', hardness: 1.5, tool: 'pickaxe', requiresTool: true, lightEmission: 12, sound: 'stone' }).id;
+
 export const GATE_RING = [CINDERSTONE, CINDERSTONE_BRICKS];
 /** 2.2: a Stargate's ring is eight Glimmerstone. */
 export const STAR_RING = [GLIMMERSTONE];

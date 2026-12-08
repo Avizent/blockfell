@@ -528,7 +528,7 @@ if (run('save')) {
   check('save: reopening a world left in the Starhollow puts you back up there, with what you built and its Hollowdrake state', lt && again.dim === 'starhollow' && again.block === 'starstone_bricks' && JSON.stringify(again.star?.dragon) === JSON.stringify(st0.star?.dragon), { lt, again, st0 });
   const old = await ev(async () => {
     const G = await import('/src/world/generators.ts');
-    return { need: G.needsNewerGenerator({ genVersion: 6, dims: { cinderdeep: { genVersion: 2 }, starhollow: { genVersion: 1 } }, player: { dim: 'starhollow' } }), needV2: G.needsNewerGenerator({ genVersion: 6, dims: { starhollow: { genVersion: 3 } } }) };
+    return { need: G.needsNewerGenerator({ genVersion: 6, dims: { cinderdeep: { genVersion: 2 }, starhollow: { genVersion: 1 } }, player: { dim: 'starhollow' } }), needV2: G.needsNewerGenerator({ genVersion: 6, dims: { starhollow: { genVersion: 4 } } }) };
   });
   check('save: 2.2 opens Starhollow worlds; a newer Starhollow generator would need a newer Blockfell', !old.need && old.needV2, old);
 }

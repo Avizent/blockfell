@@ -5,7 +5,7 @@ import path from 'node:path';
 const scriptPath = path.resolve(process.argv[2]);
 const url = process.argv[3] ?? 'http://localhost:5173/';
 const browser = await chromium.launch({
-  executablePath: process.env.CHROME_PATH || '/opt/pw-browsers/chromium-1194/chrome-linux/chrome',
+  executablePath: process.env.CHROME_PATH || '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome',
   args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'],
 });
 const vw = Number(process.env.VW ?? 1280), vh = Number(process.env.VH ?? 720);

@@ -65,6 +65,8 @@ const base = [
   'powder_snow',
   // 2.15: Cobweb (added last)
   'cobweb',
+  // 2.20: the Reedwood Thicket and the Sunken Delve (added last)
+  'bamboo_side', 'bamboo_top', 'delve_bricks', 'delve_glow',
 ];
 
 export const TEXTURE_NAMES: string[] = [

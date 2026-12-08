@@ -357,6 +357,24 @@ export class AudioManager {
         if (hurt || death) { this.noiseBurst(dest, t, death ? 0.5 : 0.18, 2200 * p, 0.6, 'lowpass', 0.5); this.tone(dest, t, death ? 0.6 : 0.2, 300 * p, 180 * p, 'sine', 0.1); }
         else { this.tone(dest, t, 0.35, 330 * p, 392 * p, 'sine', 0.1, 0.05); this.noiseBurst(dest, t, 0.12, 2400 * p, 0.6, 'lowpass', 0.2); }
         break;
+      // 2.20: the Reedwood Thicket and the Sunken Delve
+      case 'grovebear':
+        // a low, soft grumble; a short cough when hurt
+        if (hurt) this.noiseBurst(dest, t, 0.14, 500 * p, 1, 'lowpass', 0.35);
+        else if (death) this.tone(dest, t, 0.7, 150 * p, 70 * p, 'sawtooth', 0.14);
+        else { this.tone(dest, t, 0.5, 110 * p, 84 * p, 'sawtooth', 0.09); this.noiseBurst(dest, t, 0.4, 400 * p, 0.7, 'lowpass', 0.12); }
+        break;
+      case 'deepwatcher':
+        // a creak and a shiver of stone: it has heard you
+        this.noiseBurst(dest, t, hurt || death ? 0.3 : 0.6, 1800 * p, 2, 'bandpass', hurt || death ? 0.4 : 0.14);
+        this.tone(dest, t, death ? 0.8 : 0.4, 92 * p, 60 * p, 'sawtooth', 0.1);
+        break;
+      case 'gravewight':
+        // an eerie, falling wail
+        if (death) this.tone(dest, t, 1.4, 420 * p, 90 * p, 'sine', 0.2);
+        else if (hurt) this.tone(dest, t, 0.3, 700 * p, 500 * p, 'sine', 0.2);
+        else { this.tone(dest, t, 1.1, 330 * p, 260 * p, 'sine', 0.1, 0.25); this.tone(dest, t + 0.5, 0.9, 300 * p, 230 * p, 'sine', 0.08, 0.2); }
+        break;
       default: this.tone(dest, t, 0.1, 440, 440, 'sine', 0.1);
     }
   }

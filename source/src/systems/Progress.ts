@@ -60,6 +60,8 @@ export const ADVANCEMENTS: AdvancementDef[] = [
   { id: 'storm_bells', title: 'Silence the Bells', description: 'Ring all four Storm Bells', icon: 'starstone_bricks', parent: 'stargate' },
   { id: 'hollowdrake', title: 'Free the Stars', description: 'Defeat the Hollowdrake', icon: 'star_scale', parent: 'storm_bells' },
   { id: 'glide', title: 'Take Wing', description: 'Glide on Starwings', icon: 'star_wings', parent: 'hollowdrake' },
+  // 2.20: the Sunken Delve
+  { id: 'gravewight', title: 'Lay It to Rest', description: 'Defeat a Gravewight', icon: 'gravewight_crown', parent: 'hollowdrake' },
   // 2.3: snow day, pets and farm animals
   { id: 'snowball', title: 'Snowball Fight!', description: 'Throw a snowball', icon: 'snowball' },
   { id: 'snowpal', title: 'A Frosty Friend', description: `Build a ${NAMES.snowpal}`, icon: 'snow', parent: 'snowball' },

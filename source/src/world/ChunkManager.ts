@@ -151,7 +151,7 @@ export class ChunkManager {
     const world = this.world;
     this.pool.submit({
       type: 'gen',
-      build: () => ({ req: { type: 'gen', dim: world.dim, seed: world.seed, structures: world.structures, version: world.genVersion, cx, cz } }),
+      build: () => ({ req: { type: 'gen', dim: world.dim, seed: world.seed, structures: world.structures, version: world.genVersion, worldType: world.worldType, cx, cz } }),
       priority: () => this.dist2(cx, cz),
       valid: () => !this.disposed && this.dist2(cx, cz) <= dataR2,
       onDrop: () => this.generating.delete(key),
