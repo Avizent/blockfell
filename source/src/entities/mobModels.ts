@@ -9,7 +9,8 @@ import { DYE_RGB, type DyeColor } from '../world/dyes';
  */
 export type MobType = 'grovebear' | 'deepwatcher' | 'gravewight' | 'pig' | 'cow' | 'sheep' | 'chicken' | 'shambler' | 'skeleton' | 'goat' | 'rabbit' | 'crawler' | 'dustwalker' | 'villager' | 'sentinel' | 'hound'
   | 'cinderling' | 'smoulderer' | 'ashboar' | 'hollowdrake' | 'drifter' | 'fox' | 'snowpal' | 'horse' | 'lavastrider' | 'sporecap' | 'powderbug' | 'gloommoth' | 'hootlet' | 'trader' | 'axolotl' | 'squid' | 'guardian' | 'emberling' | 'mossback' | 'stormkit' | 'shellsnap' | 'pinecub' | 'lanternling' | 'parrot';
-export type VillagerLook = 'none' | 'farmer' | 'smith' | 'mason' | 'scribe' | 'fletcher' | 'mapmaker' | 'trader';
+/** 2.21: jungle, swamp, desert and zombie are biome and undead looks (a villager keeps its job, and trades as usual). */
+export type VillagerLook = 'none' | 'farmer' | 'smith' | 'mason' | 'scribe' | 'fletcher' | 'mapmaker' | 'trader' | 'jungle' | 'swamp' | 'desert' | 'zombie';
 
 const quad = (name: string, x: number, z: number, h: number, w: number, base: string, paint?: PartDef['paint']): PartDef => ({
   name, size: [w, h, w], pivot: [x, h, z], from: [-w / 2, -h, -w / 2], base, paint,
@@ -403,6 +404,10 @@ function villager(look: VillagerLook): PartDef[] {
     fletcher: { skin: '#d7a27a', tunic: '#7a5a3a', trim: '#3f6b3a', pants: '#4a4034', hair: '#a0522d' },
     mapmaker: { skin: '#e0b090', tunic: '#2f6670', trim: '#d8c48a', pants: '#3a3f48', hair: '#6a4a2a' },
     trader: { skin: '#cf9a74', tunic: '#b4561e', trim: '#e8c24a', pants: '#3a3430', hair: '#e2dccb' },
+    jungle: { skin: '#d4a27a', tunic: '#3f7a3a', trim: '#8a5a2a', pants: '#5a4a2a', hair: '#1e1a10' },
+    swamp: { skin: '#b6a072', tunic: '#4d5a3a', trim: '#2f3a26', pants: '#3a3a2a', hair: '#3a2e1e' },
+    desert: { skin: '#d9a878', tunic: '#d8b46a', trim: '#a8402a', pants: '#c9a062', hair: '#2a1c12' },
+    zombie: { skin: '#7aa36a', tunic: '#4f6b4a', trim: '#2e3f2c', pants: '#2f3a4a', hair: '#2a2a20' },
   };
   const o = outfit[look];
   const extra: PartDef[] = [];

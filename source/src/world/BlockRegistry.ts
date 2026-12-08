@@ -1213,6 +1213,36 @@ export function collisionAt(get: (x: number, y: number, z: number) => number, id
   return COLLISION[id];
 }
 
+// ---- 2.21: more ores (tiered), and the stone variants. Appended, so no saved id moves.
+export const GOLD_ORE = reg('gold_ore', 'Gold Ore', {
+  tex: 'gold_ore', hardness: 3, tool: 'pickaxe', requiresTool: true, minTier: 2,
+  drops: [{ item: 'raw_gold', min: 1, max: 1 }], xp: [0, 3],
+}).id;
+export const REDSTONE_ORE = reg('redstone_ore', 'Redstone Ore', {
+  tex: 'redstone_ore', hardness: 3, tool: 'pickaxe', requiresTool: true, minTier: 2,
+  drops: [{ item: 'redstone', min: 4, max: 5 }], xp: [1, 5],
+}).id;
+export const LAPIS_ORE = reg('lapis_ore', 'Lapis Lazuli Ore', {
+  tex: 'lapis_ore', hardness: 3, tool: 'pickaxe', requiresTool: true, minTier: 1,
+  drops: [{ item: 'lapis_lazuli', min: 4, max: 8 }], xp: [2, 5],
+}).id;
+export const DIAMOND_ORE = reg('diamond_ore', 'Diamond Ore', {
+  tex: 'diamond_ore', hardness: 4, tool: 'pickaxe', requiresTool: true, minTier: 2,
+  drops: [{ item: 'diamond', min: 1, max: 1 }], xp: [3, 7],
+}).id;
+export const GRANITE = reg('granite', 'Granite', {
+  tex: 'granite', hardness: 1.5, tool: 'pickaxe', requiresTool: true,
+  drops: [{ item: 'granite', min: 1, max: 1 }],
+}).id;
+export const DIORITE = reg('diorite', 'Diorite', {
+  tex: 'diorite', hardness: 1.5, tool: 'pickaxe', requiresTool: true,
+  drops: [{ item: 'diorite', min: 1, max: 1 }],
+}).id;
+export const ANDESITE = reg('andesite', 'Andesite', {
+  tex: 'andesite', hardness: 1.5, tool: 'pickaxe', requiresTool: true,
+  drops: [{ item: 'andesite', min: 1, max: 1 }],
+}).id;
+
 // unknown ids (and UNLOADED) behave like opaque stone so corrupt data never produces holes
 for (let i = 0; i < BLOCK_LIMIT; i++) {
   if (byId[i]) continue;

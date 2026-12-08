@@ -14,7 +14,7 @@ import {
 
 /** Newest terrain version. Worlds remember theirs so saved landscapes never change. */
 /** (5 = 1.7 lava and dungeons; 6 = 1.8 a Village Bell on the well and a Mapmaker in new villages.) */
-export const GEN_VERSION = 12;   // 12 = 2.20 Reedwood Thicket (bamboo) and the Sunken Delve; 11 = 2.16 mine pit-heads (ladder shafts to the surface); 10 = 2.15 mineshafts; 9 = 2.14 Powder Snow pits; 8 = 2.11 buried treasure
+export const GEN_VERSION = 14;   // 14 = 2.21 villages in the Reedwood Thicket and the spore swamp (jungle and swamp villagers); 13 = 2.21 gold, redstone, lapis and diamond ore, and granite/diorite/andesite; 12 = 2.20 Reedwood Thicket (bamboo) and the Sunken Delve; 11 = 2.16 mine pit-heads (ladder shafts to the surface); 10 = 2.15 mineshafts; 9 = 2.14 Powder Snow pits; 8 = 2.11 buried treasure
 
 /** 2.19: the shape of an overworld: the usual one, a Flat plain, or an archipelago of Islands. */
 export type WorldType = 'default' | 'flat' | 'islands';
@@ -103,7 +103,7 @@ export class TerrainGenerator implements DimensionGenerator {
     this.opts = opts;
     this.version = opts.version ?? GEN_VERSION;
     this.worldType = opts.worldType ?? 'default';
-    this.villages = this.version >= 3 && opts.structures ? new VillagePlanner(this.seed, this, this.worldType === 'flat' ? 0.12 : 0.6) : null;
+    this.villages = this.version >= 3 && opts.structures ? new VillagePlanner(this.seed, this, this.worldType === 'flat' ? 0.12 : 0.6, this.version >= 14) : null;
     const s = this.seed;
     this.continent = new Noise(s ^ 0x1234567);
     this.erosion = new Noise(s ^ 0x2345678);
@@ -714,6 +714,16 @@ export class TerrainGenerator implements DimensionGenerator {
     const stone = [B.STONE];
     for (let n = 0; n < 20; n++) this.blob(blocks, rng, randInt(rng, 0, 15), randInt(rng, 6, 110), randInt(rng, 0, 15), randInt(rng, 4, 12), B.COAL_ORE, stone);
     for (let n = 0; n < 12; n++) this.blob(blocks, rng, randInt(rng, 0, 15), randInt(rng, 5, 64), randInt(rng, 0, 15), randInt(rng, 3, 7), B.IRON_ORE, stone);
+    // 2.21: gold, redstone, lapis and diamond, and the stone variants (generator 13+ only: old chunks keep their ores)
+    if (this.version >= 13) {
+      for (let n = 0; n < 6; n++) this.blob(blocks, rng, randInt(rng, 0, 15), randInt(rng, 5, 30), randInt(rng, 0, 15), randInt(rng, 3, 6), B.GOLD_ORE, stone);
+      for (let n = 0; n < 6; n++) this.blob(blocks, rng, randInt(rng, 0, 15), randInt(rng, 3, 16), randInt(rng, 0, 15), randInt(rng, 3, 6), B.REDSTONE_ORE, stone);
+      for (let n = 0; n < 6; n++) this.blob(blocks, rng, randInt(rng, 0, 15), randInt(rng, 5, 30), randInt(rng, 0, 15), randInt(rng, 3, 6), B.LAPIS_ORE, stone);
+      for (let n = 0; n < 3; n++) this.blob(blocks, rng, randInt(rng, 0, 15), randInt(rng, 3, 14), randInt(rng, 0, 15), randInt(rng, 2, 4), B.DIAMOND_ORE, stone);
+      for (let n = 0; n < 8; n++) this.blob(blocks, rng, randInt(rng, 0, 15), randInt(rng, 6, 60), randInt(rng, 0, 15), randInt(rng, 6, 12), B.GRANITE, stone);
+      for (let n = 0; n < 8; n++) this.blob(blocks, rng, randInt(rng, 0, 15), randInt(rng, 6, 60), randInt(rng, 0, 15), randInt(rng, 6, 12), B.DIORITE, stone);
+      for (let n = 0; n < 8; n++) this.blob(blocks, rng, randInt(rng, 0, 15), randInt(rng, 6, 60), randInt(rng, 0, 15), randInt(rng, 6, 12), B.ANDESITE, stone);
+    }
     for (let n = 0; n < 4; n++) this.blob(blocks, rng, randInt(rng, 0, 15), randInt(rng, 5, 70), randInt(rng, 0, 15), randInt(rng, 10, 24), B.GRAVEL, stone);
     for (let n = 0; n < 4; n++) this.blob(blocks, rng, randInt(rng, 0, 15), randInt(rng, 5, 80), randInt(rng, 0, 15), randInt(rng, 10, 24), B.DIRT, stone);
   }

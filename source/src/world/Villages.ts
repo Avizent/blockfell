@@ -2,7 +2,7 @@ import { hash4, mulberry32 } from '../core/rng';
 import * as B from './BlockRegistry';
 import type { Facing, Profession } from './BlockRegistry';
 import { SEA_LEVEL, WORLD_HEIGHT, localIndex } from './constants';
-import { BIOME_DESERT, BIOME_OCEAN, BIOME_PLAINS, BIOME_RIVER, BIOME_TAIGA } from './BiomeSystem';
+import { BIOME_DESERT, BIOME_OCEAN, BIOME_PLAINS, BIOME_REEDWOOD, BIOME_RIVER, BIOME_SPORE, BIOME_TAIGA } from './BiomeSystem';
 
 /**
  * VILLAGES
@@ -18,7 +18,7 @@ import { BIOME_DESERT, BIOME_OCEAN, BIOME_PLAINS, BIOME_RIVER, BIOME_TAIGA } fro
 export const VILLAGE_REGION = 320;
 const MAX_EXTENT = 72;
 
-export type VillageStyle = 'timber' | 'sandstone' | 'spruce';
+export type VillageStyle = 'timber' | 'sandstone' | 'spruce' | 'jungle' | 'swamp';
 export type BuildingKind = 'house' | 'big_house' | 'farm' | 'well' | 'lamp';
 export interface Pos { x: number; y: number; z: number }
 
@@ -98,13 +98,14 @@ function palette(style: VillageStyle, variant: number): Palette {
     return { base: 'sandstone', wall: 'sandstone', corner: 'sandstone', floor: 'planks', filler: B.SAND, surface: B.SAND,
       roof: null, ridge: 'sandstone', ridgeSlab: 'sandstone_slab:bottom', path: B.SANDSTONE, well: 'sandstone', wellSlab: 'sandstone_slab:bottom', post: 'sandstone' };
   }
-  const roofs = style === 'spruce' ? ['cobblestone', 'stone_brick'] : ['oak', 'brick', 'oak'];
+  const dark = style === 'spruce' || style === 'swamp';
+  const roofs = dark ? ['cobblestone', 'stone_brick'] : ['oak', 'brick', 'oak'];
   const r = roofs[variant % roofs.length];
   const full = r === 'oak' ? 'planks' : r === 'brick' ? 'bricks' : r === 'stone_brick' ? 'stone_bricks' : 'cobblestone';
   return {
-    base: 'cobblestone', wall: 'planks', corner: style === 'spruce' ? 'spruce_log' : 'log', floor: 'planks',
-    filler: B.DIRT, surface: B.GRASS, roof: `${r}_stairs`, ridge: full, ridgeSlab: `${r}_slab:bottom`,
-    path: B.PATH, well: 'cobblestone', wellSlab: 'cobblestone_slab:bottom', post: style === 'spruce' ? 'spruce_log' : 'log',
+    base: style === 'jungle' || style === 'swamp' ? 'mossy_cobblestone' : 'cobblestone', wall: 'planks', corner: dark ? 'spruce_log' : 'log', floor: 'planks',
+    filler: B.DIRT, surface: style === 'swamp' ? B.SPORELOAM : B.GRASS, roof: `${r}_stairs`, ridge: full, ridgeSlab: `${r}_slab:bottom`,
+    path: B.PATH, well: 'cobblestone', wellSlab: 'cobblestone_slab:bottom', post: dark ? 'spruce_log' : 'log',
   };
 }
 
@@ -127,7 +128,8 @@ export class VillagePlanner {
   private cache = new Map<string, VillagePlan | null>();
   private tmp: ColumnInfoLike = { height: 0, biome: 0, mountain: 0, river: 0 };
 
-  constructor(private seed: number, private gen: ColumnSource, private chance = 0.6) {}
+  /** 2.21: `newBiomes` (generator 14+) lets villages grow in the Reedwood Thicket (jungle) and the spore swamp. */
+  constructor(private seed: number, private gen: ColumnSource, private chance = 0.6, private newBiomes = false) {}
 
   planForRegion(rx: number, rz: number): VillagePlan | null {
     const k = rx + ',' + rz;
@@ -178,7 +180,8 @@ export class VillagePlanner {
     const cz = rz * R + 80 + Math.floor(rng() * (R - 160));
     const c = this.gen.column(cx, cz, this.tmp);
     const biome = c.biome, cy = c.height;
-    if (biome !== BIOME_PLAINS && biome !== BIOME_DESERT && biome !== BIOME_TAIGA) return null;
+    const newHome = this.newBiomes && (biome === BIOME_REEDWOOD || biome === BIOME_SPORE);
+    if (biome !== BIOME_PLAINS && biome !== BIOME_DESERT && biome !== BIOME_TAIGA && !newHome) return null;
     if (cy <= SEA_LEVEL + 1 || cy > WORLD_HEIGHT - 30) return null;
     let bad = 0, minH = 999, maxH = -1;
     for (let dz = -32; dz <= 32; dz += 8) for (let dx = -32; dx <= 32; dx += 8) {
@@ -188,7 +191,8 @@ export class VillagePlanner {
     }
     if (bad > 8 || maxH - minH > 16) return null;
 
-    const style: VillageStyle = biome === BIOME_DESERT ? 'sandstone' : biome === BIOME_TAIGA ? 'spruce' : 'timber';
+    const style: VillageStyle = biome === BIOME_DESERT ? 'sandstone' : biome === BIOME_TAIGA ? 'spruce'
+      : biome === BIOME_REEDWOOD ? 'jungle' : biome === BIOME_SPORE ? 'swamp' : 'timber';
     const plan: VillagePlan = {
       id: `v${rx}_${rz}`, x: cx, z: cz, y: cy, style, radius: 0, buildings: [], paths: new Map(),
       minX: cx, maxX: cx, minZ: cz, maxZ: cz,

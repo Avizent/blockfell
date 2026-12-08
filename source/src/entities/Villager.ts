@@ -41,6 +41,8 @@ export class Villager extends Mob {
   home: (Spot & { f: Facing }) | null = null;
   work: Spot | null = null;
   villageId: string | null = null;
+  /** 2.21: a biome or undead look (jungle, swamp, desert, zombie); null = the look of its job. */
+  variant: VillagerLook | null = null;
   sleeping = false;
   /** The player has this villager's trade screen open. */
   tradingWith = false;
@@ -140,7 +142,7 @@ export class Villager extends Mob {
     this.level = 1;
     this.tradeXp = 0;
     this.trades = job ? tradesFor(job, 1, mulberry32(this.seed)) : [];
-    this.setModel(villagerModel(job ?? 'none'));
+    this.setModel(villagerModel(this.variant ?? job ?? 'none'));
   }
 
   /** Adds trading experience; returns true on a level up (new offers unlocked). */
@@ -686,13 +688,21 @@ export class Villager extends Mob {
     if (!base) return null;
     return {
       ...base, p: true,
-      v: { job: this.job, level: this.level, xp: this.tradeXp, trades: this.trades, home: this.home, work: this.work, village: this.villageId, seed: this.seed, sleeping: this.sleeping, ...(this.childAge > 0 ? { child: this.childAge } : {}) },
+      v: { vr: this.variant, job: this.job, level: this.level, xp: this.tradeXp, trades: this.trades, home: this.home, work: this.work, village: this.villageId, seed: this.seed, sleeping: this.sleeping, ...(this.childAge > 0 ? { child: this.childAge } : {}) },
     };
   }
 
+  /** 2.21: give the villager a biome or undead look; the job still decides its trades. */
+  setVariant(look: VillagerLook | null): void {
+    this.variant = look;
+    this.setModel(villagerModel(look ?? this.job ?? 'none'));
+  }
+
   restore(v: Record<string, unknown>): void {
+    this.variant = (v.vr as VillagerLook | null) ?? null;
     const job = (v.job as Profession | null) ?? null;
     if (job !== this.job) this.setJob(job);
+    this.setModel(villagerModel(this.variant ?? this.job ?? 'none'));
     this.level = (v.level as number) ?? 1;
     this.tradeXp = (v.xp as number) ?? 0;
     if (Array.isArray(v.trades)) this.trades = v.trades as Trade[];

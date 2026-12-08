@@ -21,6 +21,7 @@ export const MATERIALS: Record<string, [RGBA, RGBA, RGBA]> = {
   wooden: [[110, 80, 44], [158, 122, 72], [196, 160, 102]],
   stone: [[86, 86, 88], [124, 124, 126], [164, 164, 166]],
   iron: [[142, 142, 148], [198, 198, 204], [242, 242, 246]],
+  diamond: [[40, 120, 130], [90, 210, 220], [190, 250, 250]],
 };
 
 const PICKAXE = [
@@ -629,7 +630,7 @@ function spearCells(): [number, number, string][] {
   });
   return c;
 }
-for (const mat of ['wooden', 'stone', 'iron']) SPRITES[`${mat}_spear`] = { map: diagGrid(spearCells()), pal: toolPal(mat) };
+for (const mat of ['wooden', 'stone', 'iron', 'diamond']) SPRITES[`${mat}_spear`] = { map: diagGrid(spearCells()), pal: toolPal(mat) };
 /** The crossbow: a stock running up and to the right, two curved arms across its front and a string; loaded, a bolt lies along it. */
 function crossbowCells(loaded: 0 | 1 | 2): [number, number, string][] {
   const c: [number, number, string][] = [];
@@ -705,7 +706,7 @@ SPRITES.flame_arrow = {
   pal: { o: O, F: [240, 120, 30], Y: [255, 214, 80], h: H1, H: H2, W: [240, 240, 240] },
 };
 
-for (const mat of ['wooden', 'stone', 'iron']) {
+for (const mat of ['wooden', 'stone', 'iron', 'diamond']) {
   SPRITES[`${mat}_pickaxe`] = { map: PICKAXE, pal: toolPal(mat) };
   SPRITES[`${mat}_axe`] = { map: AXE, pal: toolPal(mat) };
   SPRITES[`${mat}_shovel`] = { map: SHOVEL, pal: toolPal(mat) };
@@ -1346,4 +1347,132 @@ SPRITES.gravewight_crown = {
     '................', '................', '................', '................', '................', '................',
   ],
   pal: { o: [70, 66, 60], b: [231, 226, 210] },
+};
+
+// ---- 2.21: gold, redstone, lapis, diamond and the shield (generated pixel maps)
+SPRITES['diamond'] = {
+  map: [
+    '................',
+    '......oo........',
+    '....ooWLooo.....',
+    '...oWWLLMMMo....',
+    '..oWWLLMMMMMo...',
+    '.oWWLLMMMMMMMo..',
+    '.oLLLMMMMMMMMo..',
+    '..oMMMMMMMMMo...',
+    '...oMMMMMMMo....',
+    '....oMMMDDo.....',
+    '.....oMMDDo.....',
+    '......oMDo......',
+    '.......oo.......',
+    '................',
+    '................',
+    '................',
+  ],
+  pal: { o: [30, 90, 100], W: [240, 255, 255], L: [150, 240, 240], M: [80, 200, 210], D: [40, 130, 145] },
+};
+SPRITES['lapis_lazuli'] = {
+  map: [
+    '................',
+    '......oo........',
+    '....ooWLooo.....',
+    '...oWWLLMMMo....',
+    '..oWWLLMMMMMo...',
+    '.oWWLLMMMMMMMo..',
+    '.oLLLMMMMMMMMo..',
+    '..oMMMMMMMMMo...',
+    '...oMMMMMMMo....',
+    '....oMMMDDo.....',
+    '.....oMMDDo.....',
+    '......oMDo......',
+    '.......oo.......',
+    '................',
+    '................',
+    '................',
+  ],
+  pal: { o: [14, 34, 96], W: [170, 200, 255], L: [70, 120, 230], M: [36, 84, 190], D: [18, 44, 120] },
+};
+SPRITES['gold_ingot'] = {
+  map: [
+    '................',
+    '................',
+    '................',
+    '................',
+    '....oooooooo....',
+    '...oLLLLLLLLo...',
+    '..oMMMMMMMMMMo..',
+    '...oMMMMMMMMo...',
+    '...oMMMMMMMMo...',
+    '...oMMMMMMMMo...',
+    '....oooooooo....',
+    '................',
+    '................',
+    '................',
+    '................',
+    '................',
+  ],
+  pal: { o: [110, 70, 10], L: [255, 240, 120], M: [235, 190, 40], D: [180, 130, 20] },
+};
+SPRITES['raw_gold'] = {
+  map: [
+    '................',
+    '......oo........',
+    '...oooSTooo.....',
+    '..oTSSSSTSSoo...',
+    '..oSTSSSSGSSo...',
+    '..oSGTSSSSTSo...',
+    '.oSSSSTGSSSTSo..',
+    '.oTSSSSTSSSSTo..',
+    '.oSTSSSSTSSGSo..',
+    '..oSTSGSSTSSSo..',
+    '..oGSTSSSSTSo...',
+    '..oSSSTSSSGo....',
+    '...oooSTSSo.....',
+    '......oooo......',
+    '................',
+    '................',
+  ],
+  pal: { o: [50, 50, 50], S: [128, 128, 130], T: [96, 96, 98], G: [245, 200, 50] },
+};
+SPRITES['redstone'] = {
+  map: [
+    '................',
+    '................',
+    '................',
+    '....oRr...oRr...',
+    '..oRrd.....d....',
+    '...d...oRr......',
+    '........d...oRr.',
+    '.............d..',
+    '...oRr...oRr....',
+    '....d.oRr.d.....',
+    '.......d........',
+    '..oRr......oRr..',
+    '...d.oRr....d...',
+    '......d.oRr.....',
+    '.........d......',
+    '................',
+  ],
+  pal: { o: [60, 8, 8], R: [220, 30, 30], r: [255, 90, 80], d: [150, 12, 12] },
+};
+SPRITES['shield'] = {
+  map: [
+    '................',
+    '..ooooooooooo...',
+    '.oIIIIIIIIIIIo..',
+    '.oIIPPpPPpPPIo..',
+    '.oIIPPPPpPPPIo..',
+    '.oIIPPPpPPPPIo..',
+    '.oIIPPpiiiPPIo..',
+    '.oIIPPPiiiPPIo..',
+    '.oIIPPPiiiPPIo..',
+    '..oIPPpPPpPPIo..',
+    '...oPPPPpPPPo...',
+    '....oPPpPPPo....',
+    '.....opPPpo.....',
+    '......oIIo......',
+    '.......oo.......',
+    '................',
+  ],
+  pal: { o: [50, 30, 14], I: [190, 190, 198], i: [150, 150, 158], P: [170, 120, 64], p: [130, 88, 44] },
 };

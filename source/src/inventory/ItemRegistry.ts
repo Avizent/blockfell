@@ -10,7 +10,7 @@ export type ToolKind = 'pickaxe' | 'axe' | 'shovel' | 'sword' | 'hoe' | 'spear';
 
 export interface ToolInfo {
   type: ToolKind;
-  tier: number;          // 0 wood, 1 stone, 2 iron
+  tier: number;          // 0 wood, 1 stone, 2 iron, 3 diamond
   speed: number;         // mining speed multiplier with the right block
   durability: number;
 }
@@ -70,6 +70,14 @@ blockItem('sand', 'natural', { smelt: { result: 'glass', xp: 0.1 } });
 blockItem('sandstone', 'building');
 blockItem('gravel', 'natural');
 blockItem('coal_ore', 'natural', { smelt: { result: 'coal', xp: 0.1 } });
+// 2.21: more ores and stone variants
+blockItem('gold_ore', 'natural', { smelt: { result: 'gold_ingot', xp: 1 } });
+blockItem('redstone_ore', 'natural');
+blockItem('lapis_ore', 'natural');
+blockItem('diamond_ore', 'natural');
+blockItem('granite', 'building');
+blockItem('diorite', 'building');
+blockItem('andesite', 'building');
 blockItem('iron_ore', 'natural', { smelt: { result: 'iron_ingot', xp: 0.7 } });
 blockItem('bricks', 'building');
 blockItem('stone_bricks', 'building');
@@ -152,6 +160,12 @@ add({ id: 'stick', name: 'Stick', category: 'ingredients', fuel: 100 });
 add({ id: 'coal', name: 'Coal', category: 'ingredients', fuel: 1600 });
 add({ id: 'raw_iron', name: 'Raw Iron', category: 'ingredients', smelt: { result: 'iron_ingot', xp: 0.7 } });
 add({ id: 'iron_ingot', name: 'Iron Ingot', category: 'ingredients' });
+// 2.21: gold, redstone, lapis and diamond
+add({ id: 'raw_gold', name: 'Raw Gold', category: 'ingredients', smelt: { result: 'gold_ingot', xp: 1 } });
+add({ id: 'gold_ingot', name: 'Gold Ingot', category: 'ingredients' });
+add({ id: 'redstone', name: 'Redstone Dust', category: 'ingredients' });
+add({ id: 'lapis_lazuli', name: 'Lapis Lazuli', category: 'ingredients' });
+add({ id: 'diamond', name: 'Diamond', category: 'ingredients' });
 add({ id: 'flint', name: 'Flint', category: 'ingredients' });
 add({ id: 'leather', name: 'Leather', category: 'ingredients' });
 add({ id: 'feather', name: 'Feather', category: 'ingredients' });
@@ -181,8 +195,9 @@ const MATS: [string, string, number, number, number][] = [
   ['wooden', 'Wooden', 0, 2, 59],
   ['stone', 'Stone', 1, 4, 131],
   ['iron', 'Iron', 2, 6, 250],
+  ['diamond', 'Diamond', 3, 8, 1561],
 ];
-const ATTACK: Record<ToolKind, number[]> = { sword: [4, 5, 6], axe: [3, 4, 5], pickaxe: [2, 3, 4], shovel: [1.5, 2.5, 3.5], hoe: [1, 1, 1], spear: [3.5, 4.5, 5.5] };
+const ATTACK: Record<ToolKind, number[]> = { sword: [4, 5, 6, 7], axe: [3, 4, 5, 6], pickaxe: [2, 3, 4, 5], shovel: [1.5, 2.5, 3.5, 4.5], hoe: [1, 1, 1, 1], spear: [3.5, 4.5, 5.5, 6.5] };
 for (const [p, disp, tier, speed, dur] of MATS) {
   for (const t of ['pickaxe', 'axe', 'shovel', 'sword', 'hoe', 'spear'] as ToolKind[]) {
     add({
@@ -195,6 +210,8 @@ for (const [p, disp, tier, speed, dur] of MATS) {
 }
 add({ id: 'bow', name: 'Bow', kind: 'bow', maxStack: 1, category: 'combat', durability: 384, fuel: 300 });
 add({ id: 'arrow', name: 'Arrow', category: 'combat' });
+// 2.21: the Shield, held in the off hand; right-click to block (see Game.damagePlayer)
+add({ id: 'shield', name: 'Shield', maxStack: 1, category: 'combat', durability: 336 });
 // 2.6: Flame Arrows, and the Crossbow (three ids: the empty one, and loaded with an arrow or a flame arrow, which saves who is loaded)
 add({ id: 'flame_arrow', name: 'Flame Arrow', category: 'combat' });
 // 2.7: riding

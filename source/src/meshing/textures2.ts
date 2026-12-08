@@ -339,6 +339,14 @@ function woolWeave(rng: Rng, base: RGB): PixelTex {
   return t;
 }
 
+/** 2.21: granite, diorite and andesite: a flat tone with dark and light flecks. */
+function speckled2(rng: Rng, base: RGB, dark: RGB, light: RGB, count: number): PixelTex {
+  const t = noisy(base, rng, 0.05, 4, 0.08);
+  speckle(t, rng, Math.floor(count / 4), dark, 0.05);
+  speckle(t, rng, Math.floor(count / 6), light, 0.05);
+  return t;
+}
+
 function ore2(rng: Rng, cols: RGB[], clusters: number): PixelTex {
   const t = stone2(rng);
   for (let i = 0; i < clusters; i++) {
@@ -396,6 +404,14 @@ export function richerBlockTextures(m: Map<string, PixelTex>): void {
   for (const c of DYE_COLORS) if (c !== 'white') m.set(`wool_${c}`, woolWeave(R('wool_' + c), DYE_RGB[c]));
   m.set('coal_ore', ore2(R('coal_ore'), [[38, 38, 40], [56, 56, 58], [26, 26, 28]], 4));
   m.set('iron_ore', ore2(R('iron_ore'), [[224, 182, 148], [198, 148, 112], [170, 120, 90]], 4));
+  // 2.21: more ores and the stone variants
+  m.set('gold_ore', ore2(R('gold_ore'), [[252, 222, 84], [230, 186, 48], [255, 240, 150]], 4));
+  m.set('redstone_ore', ore2(R('redstone_ore'), [[214, 30, 30], [170, 18, 18], [240, 60, 50]], 4));
+  m.set('lapis_ore', ore2(R('lapis_ore'), [[40, 80, 200], [26, 56, 160], [70, 110, 220]], 4));
+  m.set('diamond_ore', ore2(R('diamond_ore'), [[110, 230, 230], [70, 190, 205], [170, 250, 250]], 3));
+  m.set('granite', speckled2(R('granite'), [166, 100, 80], [120, 66, 52], [196, 130, 108], 260));
+  m.set('diorite', speckled2(R('diorite'), [206, 206, 208], [150, 150, 154], [240, 240, 242], 260));
+  m.set('andesite', speckled2(R('andesite'), [138, 138, 136], [100, 100, 100], [168, 168, 166], 260));
   m.set('birch_log_top', logTop2(R('birch_top'), [216, 214, 202], [226, 204, 156], [212, 188, 138]));
   m.set('spruce_log_top', logTop2(R('spruce_top'), [72, 52, 32], [140, 104, 64], [124, 90, 56]));
 }

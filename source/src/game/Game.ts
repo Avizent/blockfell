@@ -131,6 +131,8 @@ export class Game implements EntityHost, PrecipSource {
   private useDelay = 0;
   private eatTicks = 0;
   private bowTicks = 0;
+  /** 2.21: a shield in the off hand, raised with right-click, blocks frontal mob and arrow hits */
+  private blocking = false;
   /** 2.6: ticks spent winding a crossbow; ticks until a spear can thrust again. */
   private crossTicks = 0;
   /** 2.8: how long the Trident has been held back for a throw. */
@@ -526,6 +528,16 @@ export class Game implements EntityHost, PrecipSource {
       if (th > 0 && Math.random() < Math.min(0.9, th * 0.15)) {
         source.mob.hurt(1 + Math.floor(Math.random() * 3), this, 0, 0, true);
         this.progress.grant('thorned');
+      }
+    }
+    // 2.21: a raised shield catches a hit from in front (mob or arrow); the shield takes the wear
+    if (this.blocking && (source.kind === 'mob' || source.kind === 'arrow')) {
+      const fx = -Math.sin(p.yaw), fz = -Math.cos(p.yaw);
+      const tx = source.x - p.x, tz = source.z - p.z, tl = Math.hypot(tx, tz) || 1;
+      if ((fx * tx + fz * tz) / tl > 0.3) {
+        dmg *= 0.2;
+        if (this.inventory.damageItem(OFFHAND, Math.max(1, Math.round(amount / 2)))) this.sound('tool_break');
+        this.sound('hurt', p.x, p.y + 1, p.z, 0.3, 1.4);
       }
     }
     p.health = Math.max(0, p.health - dmg);
@@ -2259,6 +2271,8 @@ export class Game implements EntityHost, PrecipSource {
     const lmbPress = inGame && input.consumeMouse(0);
     const rmb = inGame && input.mouseIsDown(2);
     const rmbPress = inGame && input.consumeMouse(2);
+    this.blocking = rmb && !p.creative && !p.sneaking && this.inventory.get(OFFHAND)?.id === 'shield'
+      && !(this.target && B.getBlock(this.target.block).interact);
     const mmbPress = inGame && input.consumeMouse(1);
     const rmbRelease = input.consumeMouseRelease(2);
 

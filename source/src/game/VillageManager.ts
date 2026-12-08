@@ -1,9 +1,9 @@
 import { Mob } from '../entities/Mob';
 import { Villager, CHILD_TICKS } from '../entities/Villager';
 import { Sentinel } from '../entities/Sentinel';
-import type { MobType } from '../entities/mobModels';
+import type { MobType, VillagerLook } from '../entities/mobModels';
 import type { Entity } from '../entities/Entity';
-import type { VillagePlan } from '../world/Villages';
+import type { VillagePlan, VillageStyle } from '../world/Villages';
 import { toWorld, VILLAGE_REGION } from '../world/Villages';
 import * as B from '../world/BlockRegistry';
 import { UNLOADED } from '../world/World';
@@ -77,6 +77,15 @@ interface Raid {
  * and children, Village Bells (the meeting point and the alarm), maps drawn by the
  * Mapmaker, and catching up on the time a village spent unloaded.
  */
+/** 2.21: the look a villager gets from its village's biome; about one villager in twelve is a zombie villager. */
+function villagerLook(style: VillageStyle): VillagerLook | null {
+  if (Math.random() < 1 / 12) return 'zombie';
+  if (style === 'jungle') return 'jungle';
+  if (style === 'swamp') return 'swamp';
+  if (style === 'sandstone') return 'desert';
+  return null;
+}
+
 export class VillageManager {
   readonly states = new Map<string, VillageState>();
   raid: Raid | null = null;
@@ -318,6 +327,7 @@ export class VillageManager {
       const [sx, sz] = toWorld(b, 2, 2);
       const v = g.entities.spawnMob('villager', sx + 0.5, b.y + 1, sz + 0.5, g) as Villager;
       v.villageId = plan.id;
+      v.setVariant(villagerLook(plan.style));
       v.home = { ...b.bed };
       if (b.job) { v.setJob(b.job); v.work = b.work ? { ...b.work } : null; }
     }
@@ -413,6 +423,7 @@ export class VillageManager {
     if (!bed) return null;
     const v = g.entities.spawnMob('villager', bed.sx + 0.5, bed.sy, bed.sz + 0.5, g) as Villager;
     v.villageId = plan.id;
+    v.setVariant(villagerLook(plan.style));
     v.home = { x: bed.x, y: bed.y, z: bed.z, f: bed.f };
     return v;
   }
@@ -484,6 +495,7 @@ export class VillageManager {
     const spot = (near ? nearestStandable(g.world, sx, Math.floor(pa.y), sz, 2) : null) ?? { x: bed.sx, y: bed.sy, z: bed.sz };
     const child = g.entities.spawnMob('villager', spot.x + 0.5, spot.y, spot.z + 0.5, g) as Villager;
     child.villageId = plan.id;
+    child.setVariant(villagerLook(plan.style));
     child.home = { x: bed.x, y: bed.y, z: bed.z, f: bed.f };
     child.makeChild(CHILD_TICKS);
     st.food = (st.food ?? 0) - FOOD_PER_CHILD;

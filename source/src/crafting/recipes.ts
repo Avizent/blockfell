@@ -31,7 +31,9 @@ shaped(['S  ', 'PPP', 'S S'], { S: 'stick', P: 'planks' }, 'sledge');
 shaped(['P P', 'PPP'], { P: 'planks' }, 'boat');
 shaped(['  T', ' TS', 'T S'], { T: 'stick', S: 'string' }, 'fishing_rod');
 
-const TOOL_MATS: [string, string][] = [['wooden', 'planks'], ['stone', 'cobblestone'], ['iron', 'iron_ingot']];
+const TOOL_MATS: [string, string][] = [['wooden', 'planks'], ['stone', 'cobblestone'], ['iron', 'iron_ingot'], ['diamond', 'diamond']];
+// 2.21: the Shield (planks around an iron ingot)
+shaped(['PIP', 'PPP', ' P '], { P: 'planks', I: 'iron_ingot' }, 'shield');
 for (const [p, m] of TOOL_MATS) {
   shaped(['MMM', ' S ', ' S '], { M: m, S: 'stick' }, `${p}_pickaxe`);
   shaped(['MM', 'MS', ' S'], { M: m, S: 'stick' }, `${p}_axe`);
