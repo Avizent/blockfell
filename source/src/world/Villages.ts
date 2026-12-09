@@ -2,7 +2,7 @@ import { hash4, mulberry32 } from '../core/rng';
 import * as B from './BlockRegistry';
 import type { Facing, Profession } from './BlockRegistry';
 import { SEA_LEVEL, WORLD_HEIGHT, localIndex } from './constants';
-import { BIOME_DESERT, BIOME_OCEAN, BIOME_PLAINS, BIOME_REEDWOOD, BIOME_RIVER, BIOME_SPORE, BIOME_TAIGA } from './BiomeSystem';
+import { BIOME_DESERT, BIOME_OCEAN, BIOME_PLAINS, BIOME_REEDWOOD, BIOME_RIVER, BIOME_SPORE, BIOME_SWAMP, BIOME_TAIGA } from './BiomeSystem';
 
 /**
  * VILLAGES
@@ -180,7 +180,7 @@ export class VillagePlanner {
     const cz = rz * R + 80 + Math.floor(rng() * (R - 160));
     const c = this.gen.column(cx, cz, this.tmp);
     const biome = c.biome, cy = c.height;
-    const newHome = this.newBiomes && (biome === BIOME_REEDWOOD || biome === BIOME_SPORE);
+    const newHome = this.newBiomes && (biome === BIOME_REEDWOOD || biome === BIOME_SPORE || biome === BIOME_SWAMP);
     if (biome !== BIOME_PLAINS && biome !== BIOME_DESERT && biome !== BIOME_TAIGA && !newHome) return null;
     if (cy <= SEA_LEVEL + 1 || cy > WORLD_HEIGHT - 30) return null;
     let bad = 0, minH = 999, maxH = -1;
@@ -192,7 +192,7 @@ export class VillagePlanner {
     if (bad > 8 || maxH - minH > 16) return null;
 
     const style: VillageStyle = biome === BIOME_DESERT ? 'sandstone' : biome === BIOME_TAIGA ? 'spruce'
-      : biome === BIOME_REEDWOOD ? 'jungle' : biome === BIOME_SPORE ? 'swamp' : 'timber';
+      : biome === BIOME_REEDWOOD ? 'jungle' : biome === BIOME_SPORE || biome === BIOME_SWAMP ? 'swamp' : 'timber';
     const plan: VillagePlan = {
       id: `v${rx}_${rz}`, x: cx, z: cz, y: cy, style, radius: 0, buildings: [], paths: new Map(),
       minX: cx, maxX: cx, minZ: cz, maxZ: cz,

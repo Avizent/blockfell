@@ -18,6 +18,8 @@ export const BIOME_STARHOLLOW = 12;
 export const BIOME_SPORE = 13;
 /** Reedwood Thicket (2.20): a warm, wet overworld biome of bamboo. */
 export const BIOME_REEDWOOD = 14;
+/** Swamp (2.22): low, wet ground of mud pools, grass hummocks and dark oaks. */
+export const BIOME_SWAMP = 15;
 
 export interface BiomeInfo {
   name: string;
@@ -42,4 +44,5 @@ export const BIOMES: BiomeInfo[] = [
   { name: 'Starhollow', treeChance: 0, grassChance: 0, flowerChance: 0 },
   { name: 'Spore Isle', treeChance: 0.17, grassChance: 0, flowerChance: 0 },
   { name: 'Reedwood Thicket', treeChance: 0.12, grassChance: 0.2, flowerChance: 0.01 },
+  { name: 'Swamp', treeChance: 0.3, grassChance: 0.08, flowerChance: 0.003 },
 ];

@@ -42,7 +42,7 @@ const r = await page.evaluate(async () => {
   out.roundTrip = { variant: w.variant, job: w.job };
   return out;
 });
-check('generator is version 14', r.version === 14, r.version);
+check('generator is version 15', r.version === 15, r.version);
 for (const l of ['jungle', 'swamp', 'desert', 'zombie']) check(`look ${l} builds its own model`, r.looks[l].built && r.looks[l].differs, r.looks[l]);
 check('the new village styles appear in generator 14', (r.styles.v14.jungle ?? 0) + (r.styles.v14.swamp ?? 0) > 0, r.styles);
 check('desert villages exist (sandstone style)', (r.styles.v14.sandstone ?? 0) > 0, r.styles);

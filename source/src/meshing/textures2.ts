@@ -410,6 +410,7 @@ export function richerBlockTextures(m: Map<string, PixelTex>): void {
   m.set('lapis_ore', ore2(R('lapis_ore'), [[40, 80, 200], [26, 56, 160], [70, 110, 220]], 4));
   m.set('diamond_ore', ore2(R('diamond_ore'), [[110, 230, 230], [70, 190, 205], [170, 250, 250]], 3));
   m.set('granite', speckled2(R('granite'), [166, 100, 80], [120, 66, 52], [196, 130, 108], 260));
+  m.set('mud', speckled2(R('mud'), [88, 66, 46], [60, 44, 30], [118, 92, 62], 300));
   m.set('diorite', speckled2(R('diorite'), [206, 206, 208], [150, 150, 154], [240, 240, 242], 260));
   m.set('andesite', speckled2(R('andesite'), [138, 138, 136], [100, 100, 100], [168, 168, 166], 260));
   m.set('birch_log_top', logTop2(R('birch_top'), [216, 214, 202], [226, 204, 156], [212, 188, 138]));

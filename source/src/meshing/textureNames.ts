@@ -68,7 +68,7 @@ const base = [
   // 2.20: the Reedwood Thicket and the Sunken Delve (added last)
   'bamboo_side', 'bamboo_top', 'delve_bricks', 'delve_glow',
   // 2.21: more ores, and the stone variants (added last)
-  'gold_ore', 'redstone_ore', 'lapis_ore', 'diamond_ore', 'granite', 'diorite', 'andesite',
+  'gold_ore', 'redstone_ore', 'lapis_ore', 'diamond_ore', 'granite', 'diorite', 'andesite', 'mud',
 ];
 
 export const TEXTURE_NAMES: string[] = [

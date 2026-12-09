@@ -58,7 +58,7 @@ const r = await page.evaluate(async () => {
   out.oldNew = oldNew;
   return out;
 });
-check('generator is version 14', r.version === 14, r.version);
+check('generator is version 15', r.version === 15, r.version);
 const B0 = r.blocks;
 check('gold ore needs an iron pickaxe (tier 2)', B0.gold_ore && B0.gold_ore.minTier === 2, B0.gold_ore);
 check('redstone ore needs an iron pickaxe (tier 2)', B0.redstone_ore && B0.redstone_ore.minTier === 2, B0.redstone_ore);

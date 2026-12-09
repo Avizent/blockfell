@@ -8,13 +8,16 @@ import { placeMine, placeMineEntrance } from './Mines';
 import { placeDelve } from './Delve';
 import type { DimensionGenerator } from './generators';
 import {
-  BIOMES, BIOME_BADLANDS, BIOME_BEACH, BIOME_BIRCH, BIOME_DESERT, BIOME_FOREST, BIOME_MOUNTAINS, BIOME_OCEAN, BIOME_PLAINS, BIOME_REEDWOOD,
+  BIOMES, BIOME_BADLANDS, BIOME_BEACH, BIOME_BIRCH, BIOME_DESERT, BIOME_FOREST, BIOME_MOUNTAINS, BIOME_OCEAN, BIOME_PLAINS, BIOME_REEDWOOD, BIOME_SWAMP,
   BIOME_RIVER, BIOME_SNOWY, BIOME_TAIGA, BIOME_SPORE,
 } from './BiomeSystem';
 
 /** Newest terrain version. Worlds remember theirs so saved landscapes never change. */
 /** (5 = 1.7 lava and dungeons; 6 = 1.8 a Village Bell on the well and a Mapmaker in new villages.) */
-export const GEN_VERSION = 14;   // 14 = 2.21 villages in the Reedwood Thicket and the spore swamp (jungle and swamp villagers); 13 = 2.21 gold, redstone, lapis and diamond ore, and granite/diorite/andesite; 12 = 2.20 Reedwood Thicket (bamboo) and the Sunken Delve; 11 = 2.16 mine pit-heads (ladder shafts to the surface); 10 = 2.15 mineshafts; 9 = 2.14 Powder Snow pits; 8 = 2.11 buried treasure
+/** 2.22: low ground this damp (humidity noise) becomes a swamp, at generator version 15 and later. */
+const SWAMP_HUMIDITY = 0.02;
+
+export const GEN_VERSION = 15;   // 15 = 2.22 swamp biome (mud, low wet ground); 14 = 2.21 villages in the Reedwood Thicket and the spore swamp (jungle and swamp villagers); 13 = 2.21 gold, redstone, lapis and diamond ore, and granite/diorite/andesite; 12 = 2.20 Reedwood Thicket (bamboo) and the Sunken Delve; 11 = 2.16 mine pit-heads (ladder shafts to the surface); 10 = 2.15 mineshafts; 9 = 2.14 Powder Snow pits; 8 = 2.11 buried treasure
 
 /** 2.19: the shape of an overworld: the usual one, a Flat plain, or an archipelago of Islands. */
 export type WorldType = 'default' | 'flat' | 'islands';
@@ -259,6 +262,8 @@ export class TerrainGenerator implements DimensionGenerator {
       if (t > 0.22 && hu < 0.02) biome = v2 && t > 0.3 && hu < -0.14 ? BIOME_BADLANDS : BIOME_DESERT;
       else if (hu > 0.08) biome = !v2 ? BIOME_FOREST : t < -0.12 ? BIOME_TAIGA : t > 0.1 ? BIOME_BIRCH : BIOME_FOREST;
       else biome = v2 && t < -0.3 ? BIOME_TAIGA : BIOME_PLAINS;
+      // 2.22: cool, damp ground near sea level (forest, plains or birch) becomes a swamp; warm wet ground stays Reedwood
+      if (this.version >= 15 && (biome === BIOME_PLAINS || biome === BIOME_FOREST || biome === BIOME_BIRCH) && height <= SEA_LEVEL + 4 && hu > SWAMP_HUMIDITY && t < 0.02) biome = BIOME_SWAMP;
       // 2.20: warm, wet forest and plains grow into the Reedwood Thicket (bamboo)
       if (this.version >= 12 && (biome === BIOME_FOREST || biome === BIOME_PLAINS) && hu > 0.1 && t > 0.02) biome = BIOME_REEDWOOD;
       if (biome === BIOME_BADLANDS) {
@@ -361,6 +366,7 @@ export class TerrainGenerator implements DimensionGenerator {
       case BIOME_DESERT: return B.SAND;
       case BIOME_BADLANDS: return steep ? B.TERRACOTTA[1] : B.RED_SAND;
       case BIOME_SPORE: return h <= SEA_LEVEL + 1 ? B.SAND : B.SPORELOAM;
+      case BIOME_SWAMP: return h <= SEA_LEVEL + 2 ? B.MUD : B.GRASS;
       case BIOME_SNOWY: return steep ? B.STONE : B.SNOWY_GRASS;
       case BIOME_MOUNTAINS: return steep ? B.STONE : B.GRASS;
       default: return steep && h > 80 ? B.STONE : B.GRASS;

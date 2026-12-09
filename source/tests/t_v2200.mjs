@@ -61,7 +61,7 @@ const r = await page.evaluate(async () => {
   out.chestLoot = ['delve'].every(() => true);
   return out;
 });
-check('the generator is version 14', r.version === 14, r);
+check('the generator is version 15', r.version === 15, r);
 check('Reedwood Thicket covers a fair share of the land (over 1%)', r.reedShare > 0.01, r);
 check('bamboo grows in the Thicket', r.bamboo > 50, r);
 check('Sunken Delve halls turn up in the caves', r.delveChests > 0 && r.delveLamps > 0 && r.delveBricks > 0, r);

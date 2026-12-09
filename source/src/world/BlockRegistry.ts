@@ -1230,6 +1230,11 @@ export const DIAMOND_ORE = reg('diamond_ore', 'Diamond Ore', {
   tex: 'diamond_ore', hardness: 4, tool: 'pickaxe', requiresTool: true, minTier: 2,
   drops: [{ item: 'diamond', min: 1, max: 1 }], xp: [3, 7],
 }).id;
+/** 2.22: soft wet ground of the swamp biome. */
+export const MUD = reg('mud', 'Mud', {
+  tex: 'mud', hardness: 0.6, tool: 'shovel', sound: 'gravel',
+  drops: [{ item: 'mud', min: 1, max: 1 }],
+}).id;
 export const GRANITE = reg('granite', 'Granite', {
   tex: 'granite', hardness: 1.5, tool: 'pickaxe', requiresTool: true,
   drops: [{ item: 'granite', min: 1, max: 1 }],

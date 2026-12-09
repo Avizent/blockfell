@@ -76,6 +76,7 @@ blockItem('redstone_ore', 'natural');
 blockItem('lapis_ore', 'natural');
 blockItem('diamond_ore', 'natural');
 blockItem('granite', 'building');
+blockItem('mud', 'natural');
 blockItem('diorite', 'building');
 blockItem('andesite', 'building');
 blockItem('iron_ore', 'natural', { smelt: { result: 'iron_ingot', xp: 0.7 } });
