@@ -355,7 +355,7 @@ const MOBS: [string, string][] = [
   ['grovebear', 'Grovebear'], ['deepwatcher', 'Deepwatcher'], ['gravewight', 'Gravewight'],
   ['cinderling', 'Cinderling'], ['smoulderer', 'Smoulderer'], ['ashboar', 'Ashboar'], ['drifter', 'Drifter'],
   ['fox', NAMES.fox], ['snowpal', NAMES.snowpal], ['horse', 'Horse'], ['lavastrider', 'Lavastrider'], ['sporecap', 'Sporecap'],
-  ['emberling', 'Emberling'], ['mossback', 'Mossback'], ['stormkit', 'Stormkit'], ['shellsnap', 'Shellsnap'], ['pinecub', 'Pinecub'], ['lanternling', 'Lanternling'], ['parrot', 'Parrot'], ['powderbug', 'Powderbug'], ['gloommoth', 'Gloommoth'], ['hootlet', 'Hootlet'], ['axolotl', 'Axolotl'], ['squid', 'Squid'], ['guardian', 'Guardian'],
+  ['emberling', 'Emberling'], ['mossback', 'Mossback'], ['stormkit', 'Stormkit'], ['shellsnap', 'Shellsnap'], ['pinecub', 'Pinecub'], ['lanternling', 'Lanternling'], ['bogfrog', 'Bogfrog'], ['parrot', 'Parrot'], ['powderbug', 'Powderbug'], ['gloommoth', 'Gloommoth'], ['hootlet', 'Hootlet'], ['axolotl', 'Axolotl'], ['squid', 'Squid'], ['guardian', 'Guardian'],
 ];
 for (const [mob, name] of MOBS) {
   add({ id: `spawn_${mob}`, name: `${name} Spawn Egg`, kind: 'spawn', category: 'spawn', spawn: mob });

@@ -853,6 +853,7 @@ export const EGG_COLORS: Record<string, [RGBA, RGBA]> = {
   shellsnap: [[201, 104, 74], [241, 220, 184]],
   pinecub: [[138, 106, 72], [79, 122, 60]],
   lanternling: [[95, 143, 134], [216, 255, 230]],
+  bogfrog: [[92, 127, 58], [201, 214, 138]],
 };
 for (const [mob, [a, s]] of Object.entries(EGG_COLORS)) {
   const L: RGBA = [Math.min(255, a[0] + 30), Math.min(255, a[1] + 30), Math.min(255, a[2] + 30)];

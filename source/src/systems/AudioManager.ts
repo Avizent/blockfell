@@ -27,6 +27,12 @@ export class AudioManager {
    */
   unlock(): void {
     if (!this.enabled) return;
+    // iPhone and iPad silence Web Audio under the ring/silent switch unless the page asks
+    // for the 'playback' audio session (Safari 16.4+). Ask before the engine starts.
+    const session = (navigator as unknown as { audioSession?: { type: string } }).audioSession;
+    if (session && session.type !== 'playback') {
+      try { session.type = 'playback'; } catch { /* older Safari: nothing to set */ }
+    }
     if (this.ctx) {
       // iOS reports 'interrupted' (not 'suspended') after a call or switching apps
       if (this.ctx.state !== 'running' && this.ctx.state !== 'closed') void this.ctx.resume();
@@ -302,6 +308,7 @@ export class AudioManager {
       case 'mossback': this.tone(dest, t, 0.3, 140 * pitch, 110 * pitch, 'sine', 0.14, 0.04); break;
       case 'shellsnap': for (let i = 0; i < 2; i++) this.noiseBurst(dest, t + i * 0.06, 0.03, 3200 * pitch, 3, 'bandpass', 0.35); break;
       case 'pinecub': this.tone(dest, t, 0.14, 520 * pitch, 380 * pitch, 'triangle', 0.1, 0.02); this.tone(dest, t + 0.1, 0.1, 460 * pitch, 340 * pitch, 'triangle', 0.08, 0.02); break;
+      case 'bogfrog': this.tone(dest, t, 0.22, 300 * pitch, 170 * pitch, 'square', 0.06, 0.05); break;
       case 'lanternling': this.tone(dest, t, 0.35, 900 * pitch, 1350 * pitch, 'sine', 0.09, 0.08); this.tone(dest, t + 0.05, 0.3, 1350 * pitch, 1800 * pitch, 'sine', 0.05, 0.08); break;
       case 'stormkit': for (let i = 0; i < 3; i++) this.tone(dest, t + i * 0.05, 0.05, 1800 * pitch, 900 * pitch, 'square', 0.05); this.noiseBurst(dest, t, 0.1, 5000 * pitch, 1, 'bandpass', 0.15); break;
       case 'axolotl': this.tone(dest, t, hurt ? 0.1 : 0.14, (hurt ? 1500 : 1000) * pitch, (hurt ? 900 : 1500) * pitch, 'sine', 0.1, 0.02); if (!hurt && !death) this.tone(dest, t + 0.12, 0.12, 1250 * pitch, 1700 * pitch, 'sine', 0.08, 0.02); break;

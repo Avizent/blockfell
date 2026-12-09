@@ -14,7 +14,7 @@ export interface FishSpecies {
   /** Light given off by the fish in a jar (0-15). */
   glow: number;
   /** Where a line brings it up. 'always' fish are the old ones. */
-  where: 'always' | 'day' | 'night' | 'cold' | 'spore' | 'rare';
+  where: 'always' | 'day' | 'night' | 'cold' | 'spore' | 'swamp' | 'rare';
   /** Catch weight (relative to Trout's 60). */
   weight: number;
   /** New in 2.10 (needs its own raw-fish item and sprite). */
@@ -28,6 +28,7 @@ export const FISH: FishSpecies[] = [
   { key: 'moonfin', name: 'Moonfin', body: [150, 170, 230], belly: [226, 232, 255], fin: [90, 100, 190], glow: 7, where: 'night', weight: 14, isNew: true },
   { key: 'frostfin', name: 'Frostfin', body: [170, 226, 244], belly: [244, 252, 255], fin: [110, 180, 220], glow: 3, where: 'cold', weight: 30, isNew: true },
   { key: 'glowfin', name: 'Glowfin', body: [60, 220, 190], belly: [170, 255, 230], fin: [255, 120, 220], glow: 12, where: 'spore', weight: 40, isNew: true },
+  { key: 'bogeel', name: 'Bog Eel', body: [70, 96, 56], belly: [168, 160, 96], fin: [110, 130, 60], glow: 0, where: 'swamp', weight: 36, isNew: true },
   { key: 'ruby_carp', name: 'Ruby Carp', body: [200, 40, 60], belly: [255, 140, 130], fin: [255, 210, 80], glow: 4, where: 'rare', weight: 2, isNew: true },
 ];
 

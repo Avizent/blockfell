@@ -12,8 +12,8 @@ import type { MobType } from './mobModels';
  * is, the better your chance. A caught one follows you, sits and stays on a right-click, is mended by an
  * apple or carrot, and never wanders off. Names are free: use a Name Tag.
  */
-export type WildKind = 'emberling' | 'mossback' | 'stormkit' | 'shellsnap' | 'pinecub' | 'lanternling';
-export const WILD_KINDS: WildKind[] = ['emberling', 'mossback', 'stormkit', 'shellsnap', 'pinecub', 'lanternling'];
+export type WildKind = 'emberling' | 'mossback' | 'stormkit' | 'shellsnap' | 'pinecub' | 'lanternling' | 'bogfrog';
+export const WILD_KINDS: WildKind[] = ['emberling', 'mossback', 'stormkit', 'shellsnap', 'pinecub', 'lanternling', 'bogfrog'];
 
 export const WILD_INFO: Record<WildKind, { name: string; habitat: string; power: string; hint: string }> = {
   emberling: { name: 'Emberling', habitat: 'Deserts and badlands', power: 'Sets nearby hostile creatures alight', hint: 'A glowing salamander of the hot sands.' },
@@ -22,10 +22,11 @@ export const WILD_INFO: Record<WildKind, { name: string; habitat: string; power:
   shellsnap: { name: 'Shellsnap', habitat: 'Sandy beaches', power: 'Gathers dropped items to your side', hint: 'A shore crab with two big claws and eyes on stalks.' },
   pinecub: { name: 'Pinecub', habitat: 'Taiga and snowy highlands', power: 'Quickens you (Swiftness) while close', hint: 'A round woodland cub with a back of pine needles.' },
   lanternling: { name: 'Lanternling', habitat: 'Spore Isles', power: 'Lets you see in the dark (Night Eyes) while close', hint: 'A bulb-headed sprite that glows softly.' },
+  bogfrog: { name: 'Bogfrog', habitat: 'Swamps, on mud and grass', power: 'Lets you breathe under water (Deep Breath) while close', hint: 'A squat green frog that hops between the mud pools.' },
 };
 
 export function isWildKind(t: string): t is WildKind {
-  return t === 'emberling' || t === 'mossback' || t === 'stormkit' || t === 'shellsnap' || t === 'pinecub' || t === 'lanternling';
+  return t === 'emberling' || t === 'mossback' || t === 'stormkit' || t === 'shellsnap' || t === 'pinecub' || t === 'lanternling' || t === 'bogfrog';
 }
 
 /** Hearts-times-two a caught Wildling has (more than a wild one). */
@@ -165,6 +166,11 @@ export class Wildling extends Mob {
       }
       case 'lanternling': {
         if (this.distanceTo(p.x, p.y, p.z) <= 8) host.companionBoon?.('night_eyes', 260);
+        this.power = 100;
+        break;
+      }
+      case 'bogfrog': {
+        if (this.distanceTo(p.x, p.y, p.z) <= 8) host.companionBoon?.('deep_breath', 260);
         this.power = 100;
         break;
       }

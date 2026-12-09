@@ -63,7 +63,7 @@ async function newTyped(name, seed, clicks) {
 }
 await page.goto(URL); await page.waitForSelector('[data-testid=btn-singleplayer]', { timeout: 90000 });
 await waitFor(() => ev(() => !!window.__bf), 60000);
-check('version is 2.19+', /2\.19\.\d/.test(await ev(() => document.querySelector('[data-testid=version-label]')?.textContent)));
+check('version is 2.19 or later', /2\.(19|2\d)\.\d/.test(await ev(() => document.querySelector('[data-testid=version-label]')?.textContent)));
 
 // ---- Flat
 const lf = await newTyped('Flatland', 'f1', 1);
@@ -95,7 +95,7 @@ check('ledger: all three new kinds are counted as caught', led.every((n) => n >=
 const kinds = await ev(() => window.__bf.WILD_KINDS?.length ?? null);
 await ev(() => window.__bf.ui.set({ overlay: 'ledger' })); await wait(400);
 const lt = await page.textContent('[data-testid=ledger-count]');
-check('ledger: it counts six kinds', /of 6/.test(lt), lt);
+check('ledger: it counts seven kinds', /of 7/.test(lt), lt);
 await page.screenshot({ path: SHOTS + '/ledger219.png' });
 await ev(() => window.__bf.engine.closeOverlay());
 // parrot (2.19.1)

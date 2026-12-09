@@ -7,7 +7,7 @@ import { DYE_RGB, type DyeColor } from '../world/dyes';
  * ORIGINAL cuboid creature designs. Coordinates are in model pixels; the model's
  * feet centre is the origin and it faces +Z.
  */
-export type MobType = 'grovebear' | 'deepwatcher' | 'gravewight' | 'pig' | 'cow' | 'sheep' | 'chicken' | 'shambler' | 'skeleton' | 'goat' | 'rabbit' | 'crawler' | 'dustwalker' | 'villager' | 'sentinel' | 'hound'
+export type MobType = 'bogfrog' | 'grovebear' | 'deepwatcher' | 'gravewight' | 'pig' | 'cow' | 'sheep' | 'chicken' | 'shambler' | 'skeleton' | 'goat' | 'rabbit' | 'crawler' | 'dustwalker' | 'villager' | 'sentinel' | 'hound'
   | 'cinderling' | 'smoulderer' | 'ashboar' | 'hollowdrake' | 'drifter' | 'fox' | 'snowpal' | 'horse' | 'lavastrider' | 'sporecap' | 'powderbug' | 'gloommoth' | 'hootlet' | 'trader' | 'axolotl' | 'squid' | 'guardian' | 'emberling' | 'mossback' | 'stormkit' | 'shellsnap' | 'pinecub' | 'lanternling' | 'parrot';
 /** 2.21: jungle, swamp, desert and zombie are biome and undead looks (a villager keeps its job, and trades as usual). */
 export type VillagerLook = 'none' | 'farmer' | 'smith' | 'mason' | 'scribe' | 'fletcher' | 'mapmaker' | 'trader' | 'jungle' | 'swamp' | 'desert' | 'zombie';
@@ -943,6 +943,18 @@ function lanternling(): PartDef[] {
   ];
 }
 
+/** 2.22: Bogfrog, a squat green frog of the swamp with a yellow throat. ORIGINAL design. */
+function bogfrog(): PartDef[] {
+  const skin = '#5c7f3a', throat = '#c9d68a', dark = '#33501f', eye = '#f2e04a';
+  return [
+    { name: 'body', size: [5, 3, 5], pivot: [0, 3, 0], from: [-2.5, 0, -2.5], base: skin, noise: 0.08,
+      paint: (p) => { p.fill('bottom', throat, 0.05, 3); p.px('back', 1, 0, dark, 3, 1); } },
+    { name: 'head', size: [5, 2, 4], pivot: [0, 5, 0], from: [-2.5, 0, -2], base: skin,
+      paint: (p) => { p.px('front', 0, 0, throat, 5, 1); p.px('front', 0, 1, eye, 1, 1); p.px('front', 4, 1, eye, 1, 1); } },
+    quad('legFL', 2, 1.5, 2, 1, dark), quad('legFR', -2, 1.5, 2, 1, dark), quad('legBL', 2, -1.5, 3, 1, dark), quad('legBR', -2, -1.5, 3, 1, dark),
+  ];
+}
+
 /** 2.10: the Hootlet, a small ORIGINAL owl; a tamed one wears a red ribbon. */
 function hootlet(tamed: boolean): PartDef[] {
   const feather = '#8a6a48', dark = '#5e4630', belly = '#eadcc0', disc = '#f2e8d2', gold = '#ffd23a', beak = '#e8902c';
@@ -1181,7 +1193,7 @@ export function mobModel(type: MobType): BuiltModel {
   if (type === 'hootlet') return hootletModel(false);
   if (type === 'parrot') return parrotModel(false);
   if (type === 'axolotl') return axolotlModel('pink');
-  const parts = { grovebear, deepwatcher, gravewight, pig, cow, chicken, shambler, skeleton, goat, rabbit, crawler, dustwalker, sentinel, cinderling, smoulderer, ashboar, drifter, snowpal, horse, lavastrider, sporecap, powderbug, gloommoth, squid, guardian, emberling, mossback, stormkit, shellsnap, pinecub, lanternling }[type as Exclude<MobType, 'parrot' | 'villager' | 'trader' | 'hound' | 'hollowdrake' | 'sheep' | 'fox' | 'hootlet' | 'axolotl'>]();
+  const parts = { bogfrog, grovebear, deepwatcher, gravewight, pig, cow, chicken, shambler, skeleton, goat, rabbit, crawler, dustwalker, sentinel, cinderling, smoulderer, ashboar, drifter, snowpal, horse, lavastrider, sporecap, powderbug, gloommoth, squid, guardian, emberling, mossback, stormkit, shellsnap, pinecub, lanternling }[type as Exclude<MobType, 'parrot' | 'villager' | 'trader' | 'hound' | 'hollowdrake' | 'sheep' | 'fox' | 'hootlet' | 'axolotl'>]();
   m = buildModel(parts, 64, 64, type.length * 13);
   if (type === 'ashboar' || type === 'lavastrider') glowSeams(m);
   if (type === 'gloommoth') { m.material.emissiveMap = m.texture; m.material.emissive.setRGB(1, 1, 1); m.material.emissiveIntensity = 0.25; }

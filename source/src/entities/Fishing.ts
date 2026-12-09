@@ -19,13 +19,13 @@ export const CATCHES: { stack: () => ItemStack; weight: number; kind: 'fish' | '
 ];
 
 /** 2.10: where the line is cast decides which of the newer fish are about. */
-export interface CatchCtx { night: boolean; cold: boolean; spore: boolean }
+export interface CatchCtx { night: boolean; cold: boolean; spore: boolean; swamp?: boolean }
 
 export function rollCatch(r = Math.random(), ctx: CatchCtx = { night: false, cold: false, spore: false }): { stack: ItemStack; kind: 'fish' | 'junk' | 'treasure' } {
   const table = CATCHES.slice();
   for (const f of FISH) {
     if (!f.isNew) continue;
-    const ok = f.where === 'rare' || (f.where === 'day' && !ctx.night) || (f.where === 'night' && ctx.night) || (f.where === 'cold' && ctx.cold) || (f.where === 'spore' && ctx.spore);
+    const ok = f.where === 'rare' || (f.where === 'day' && !ctx.night) || (f.where === 'night' && ctx.night) || (f.where === 'cold' && ctx.cold) || (f.where === 'spore' && ctx.spore) || (f.where === 'swamp' && !!ctx.swamp);
     if (ok) table.push({ stack: () => ({ id: `raw_${f.key}`, count: 1 }), weight: f.weight, kind: 'fish' });
   }
   const total = table.reduce((a, c) => a + c.weight, 0);

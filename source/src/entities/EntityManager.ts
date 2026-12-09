@@ -36,8 +36,8 @@ import type { Facing } from '../world/BlockRegistry';
 import type { MobType } from './mobModels';
 import type { ItemStack } from '../inventory/ItemStack';
 import { rayBox } from '../interaction/VoxelRaycaster';
-import { IS_WATER, GRASS, IS_FLUID, IS_LAVA, IS_SOLID, AIR, SNOWY_GRASS, SAND, RED_SAND, STONE, SNOW, SPAWN_FLOOR, EMBER_LAMP, SPORELOAM } from '../world/BlockRegistry';
-import { BIOME_REEDWOOD, BIOME_BADLANDS, BIOME_DESERT, BIOME_MOUNTAINS, BIOME_SNOWY, BIOME_TAIGA, BIOME_FOREST, BIOME_BIRCH, BIOME_SPORE, BIOME_BEACH, BIOME_PLAINS } from '../world/BiomeSystem';
+import { IS_WATER, GRASS, IS_FLUID, IS_LAVA, IS_SOLID, AIR, SNOWY_GRASS, SAND, RED_SAND, STONE, SNOW, SPAWN_FLOOR, EMBER_LAMP, SPORELOAM, MUD } from '../world/BlockRegistry';
+import { BIOME_REEDWOOD, BIOME_BADLANDS, BIOME_DESERT, BIOME_MOUNTAINS, BIOME_SNOWY, BIOME_TAIGA, BIOME_FOREST, BIOME_BIRCH, BIOME_SPORE, BIOME_SWAMP, BIOME_BEACH, BIOME_PLAINS } from '../world/BiomeSystem';
 import { UNLOADED } from '../world/World';
 import { WORLD_HEIGHT } from '../world/constants';
 import { LAVA_SEA } from '../world/Cinderdeep';
@@ -53,6 +53,7 @@ function pick<T>(table: [T, number][]): T {
 /** Which animal a biome favours (desert rabbits, mountain goats...). */
 function passiveFor(biome: number, ground: number): MobType | null {
   if (biome === BIOME_SPORE) return ground === SPORELOAM ? (Math.random() < 0.14 ? 'lanternling' : 'sporecap') : null;
+  if (biome === BIOME_SWAMP) return ground === MUD || ground === GRASS ? (Math.random() < 0.3 ? 'bogfrog' : null) : null;
   if (biome === BIOME_DESERT || biome === BIOME_BADLANDS) return ground === SAND || ground === RED_SAND ? (Math.random() < 0.18 ? 'emberling' : 'rabbit') : null;
   if (biome === BIOME_SNOWY) return pick<MobType>([['goat', 42], ['rabbit', 14], ['sheep', 14], ['hound', 16], ['fox', 14], ['stormkit', 9], ['pinecub', 7]]);
   if (biome === BIOME_REEDWOOD && ground !== STONE) return pick<MobType>([['grovebear', 70], ['parrot', 12], ['pig', 18]]);
@@ -585,7 +586,7 @@ export class EntityManager implements EntityQueries {
     const y = host.world.highestSolid(x, z);
     if (y < 0) return null;
     const ground = host.world.getBlock(x, y, z);
-    if (ground !== GRASS && ground !== SPORELOAM && ground !== SNOWY_GRASS && ground !== SAND && ground !== RED_SAND && ground !== STONE && ground !== SNOW) return null;
+    if (ground !== GRASS && ground !== SPORELOAM && ground !== MUD && ground !== SNOWY_GRASS && ground !== SAND && ground !== RED_SAND && ground !== STONE && ground !== SNOW) return null;
     if ((ground === SAND || ground === RED_SAND) && Math.random() < 0.5) return null;
     const light = host.world.getLight(x, y + 1, z);
     if ((light >> 4) < 9) return null;

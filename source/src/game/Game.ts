@@ -24,7 +24,7 @@ import type { WorldRecord, WorldExtra, GameRules } from '../systems/SaveManager'
 import { DEFAULT_RULES } from '../systems/SaveManager';
 import { type DimId, type Arrival, OVERWORLD } from '../world/dims';
 import { LAVA_SEA } from '../world/Cinderdeep';
-import { BIOME_CINDERDEEP, BIOME_STARHOLLOW, BIOME_SPORE, BIOME_TAIGA } from '../world/BiomeSystem';
+import { BIOME_CINDERDEEP, BIOME_STARHOLLOW, BIOME_SPORE, BIOME_SWAMP, BIOME_TAIGA } from '../world/BiomeSystem';
 import { newestGenVersion, isWorldType } from '../world/generators';
 import { WeatherSystem, WeatherKind } from '../systems/WeatherSystem';
 import { Precipitation, PrecipSource, PRECIP_NONE, PRECIP_RAIN, PRECIP_SNOW } from '../render/Precipitation';
@@ -3534,7 +3534,7 @@ export class Game implements EntityHost, PrecipSource {
     let wear = 0;
     if (b.bite > 0) {
       const col = this.world.generator.column(Math.floor(b.x), Math.floor(b.z));
-      const { stack, kind } = rollCatch(Math.random(), { night: !this.isDay(), cold: col.biome === BIOME_SNOWY || col.biome === BIOME_TAIGA, spore: col.biome === BIOME_SPORE });
+      const { stack, kind } = rollCatch(Math.random(), { night: !this.isDay(), cold: col.biome === BIOME_SNOWY || col.biome === BIOME_TAIGA, spore: col.biome === BIOME_SPORE, swamp: col.biome === BIOME_SWAMP });
       if (stack.id === 'raw_ruby_carp') this.progress.grant('rare_fish');
       // the catch flies out of the water towards the player
       const dx = p.x - b.x, dy = p.eyeY - b.y, dz = p.z - b.z;
