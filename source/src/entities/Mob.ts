@@ -180,6 +180,8 @@ export class Mob extends Entity implements Hurtable {
   persistent = false;
   /** 2.15: the Minecart this creature is sitting in (the cart places it each tick; its own AI is off), and a rest before it may board again. */
   cartSeat: Entity | null = null;
+  /** 2.24: the player carrying this creature on their back (piggyback). */
+  carriedBy: { dead: boolean } | null = null;
   cartCooldown = 0;
   /** A tamed companion of the player (its kills count as the player's). */
   petOfPlayer = false;
@@ -398,6 +400,10 @@ export class Mob extends Entity implements Hurtable {
         host.effect('poof', this.x, this.y + this.height / 2, this.z, 12);
       }
       return false;
+    }
+    if (this.carriedBy) {
+      if (this.carriedBy.dead) this.carriedBy = null;   // the carrier died: it slides off
+      else { this.vx = 0; this.vy = 0; this.vz = 0; this.onGround = true; return false; }
     }
     if (this.cartSeat) {
       if (this.cartSeat.removed) { this.cartSeat = null; this.vy = 0.2; this.cartCooldown = 60; }   // the cart was broken: hop out

@@ -1,4 +1,5 @@
 import type { Profession } from '../world/BlockRegistry';
+import { mulberry32 } from '../core/rng';
 
 /**
  * VILLAGER TRADES
@@ -129,3 +130,24 @@ export function traderTrades(rng: () => number): Trade[] {
     cost: o.cost, cost2: o.cost2, result: o.result, ench: o.ench, uses: 0, maxUses: o.max ?? 4, xp: 2, tier: 1,
   }));
 }
+
+// ---------------------------------------------------------------- 2.24 biome trades
+/**
+ * Villagers with a biome look (2.21) also carry one offer that fits their home: a Swamp villager
+ * deals in bog eels and spore caps, a Desert villager in cactus, a Jungle villager in bamboo.
+ * One offer is added per level; the pick is seeded, so a villager always has the same one.
+ */
+const LOOK_OFFERS: Record<string, O[]> = {
+  swamp: [sell(3, 'raw_bogeel', 2, undefined, 6), sell(2, 'sporecap', 4, undefined, 6), buy('raw_bogeel', 2, 2, 4)],
+  desert: [sell(2, 'cactus', 4, undefined, 6), buy('cactus', 6, 2, 4)],
+  jungle: [sell(2, 'bamboo', 8, undefined, 6), buy('bamboo', 10, 2, 4)],
+};
+
+/** The biome offer for a villager of this look at this level (null when the look has none). */
+export function lookTradeFor(look: string | null, level: number, seed: number): Trade | null {
+  const pool = look ? LOOK_OFFERS[look] : undefined;
+  if (!pool) return null;
+  const o = pool[Math.floor(mulberry32(seed + level * 131)() * pool.length)];
+  return { cost: o.cost, cost2: o.cost2, result: o.result, ench: o.ench, uses: 0, maxUses: o.max ?? 12, xp: TRADE_XP[level - 1], tier: level };
+}
+

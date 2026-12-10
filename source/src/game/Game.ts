@@ -65,6 +65,7 @@ import { Fox, FOX_FOOD, FOX_TAMING_FOOD } from '../entities/Fox';
 import { SnowPal } from '../entities/SnowPal';
 import { Sledge, SLEDGE_WIDTH, SLEDGE_HEIGHT } from '../entities/Sledge';
 import { Minecart } from '../entities/Minecart';
+import { Swimmer } from '../entities/Aquatic';
 import { UNNAMEABLE, NAME_TAG_MAX } from '../entities/Mob';
 import { PlayerBody } from '../render/PlayerBody';
 import { NAMES } from '../world/names';
@@ -76,6 +77,10 @@ import type { VillagePlan } from '../world/Villages';
 
 /** 2.6: ticks to wind a crossbow (a bow draws fully in 20). */
 const CROSSBOW_LOAD = 25;
+/** 2.24: how many grave chests are remembered at once. */
+const GRAVE_MAX = 6;
+/** 2.24: how many villagers can be companions at once. */
+const VILLAGER_COMPANIONS = 2;
 const ORES = new Set<number>([B.COAL_ORE, B.IRON_ORE, B.RUNE_ORE]);
 const HOTBAR_KEYS = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7', 'Digit8', 'Digit9'];
 
@@ -123,9 +128,15 @@ export class Game implements EntityHost, PrecipSource {
   tickCount = 0;
   started = false;
   paused = false;
+  /** 2.24: grave chests holding a dead player's belongings, newest last. */
+  graves: { x: number; y: number; z: number; dim: DimId }[] = [];
+  /** 2.24: when a villager last spoke to the player (one line at a time, not a flood). */
+  private lastSpeech = -1e9;
 
   target: RayHit | null = null;
   targetMob: Mob | null = null;
+  /** 2.24: the creature riding on the player's back, if any. */
+  carried: Mob | null = null;
   private breaking: Breaking | null = null;
   private breakDelay = 0;
   private useDelay = 0;
@@ -294,6 +305,7 @@ export class Game implements EntityHost, PrecipSource {
       this.potions.load(s.effects);
       p.spawnX = s.spawn.x; p.spawnY = s.spawn.y; p.spawnZ = s.spawn.z;
       p.bed = s.bed ?? null;
+      this.graves = (s.graves ?? []).slice(-GRAVE_MAX).map((g) => ({ x: g.x, y: g.y, z: g.z, dim: g.dim ?? OVERWORLD }));
       this.inventory.load(s.inventory);
       this.inventory.selected = s.selected;
       this.rideOnLoad = s.riding === true;
@@ -673,6 +685,7 @@ export class Game implements EntityHost, PrecipSource {
         flying: p.flying, gameMode: p.gameMode, dead: p.dead,
         spawn: { x: p.spawnX, y: p.spawnY, z: p.spawnZ },
         bed: p.bed,
+        graves: this.graves.map((g) => ({ ...g })),
         inventory: invCopy.toJSON(), selected: this.inventory.selected,
         riding: !!this.riding,
         effects: this.potions.save(),
@@ -962,6 +975,73 @@ export class Game implements EntityHost, PrecipSource {
   }
 
   /** Right-clicking a villager with a job opens its trades. */
+  /** 2.24: a calm, small creature can be carried on the player's back. */
+  canPiggyback(m: Mob): boolean {
+    return m.alive && !m.removed && !m.spec.hostile && !m.rider && !m.cartSeat && !m.carriedBy && !(m instanceof Swimmer) && !(m instanceof Villager) && m.width <= 1.0;
+  }
+
+  /** 2.24: lift a creature onto the player's back. Only one at a time. */
+  pickUp(m: Mob): void {
+    if (this.carried) this.putDown();
+    this.carried = m;
+    m.carriedBy = this.player;
+    m.vx = m.vy = m.vz = 0;
+    this.sound('click', m.x, m.y, m.z, 0.5, 1.2);
+    pushChat(`You lift the ${m.spec.name} onto your back. Sneak and right-click to set it down.`);
+  }
+
+  /** 2.24: set the carried creature down on the ground beside the player. */
+  putDown(): void {
+    const m = this.carried;
+    if (!m) return;
+    const p = this.player;
+    m.carriedBy = null;
+    this.carried = null;
+    const fx = -Math.sin(p.yaw), fz = -Math.cos(p.yaw);
+    m.setPos(p.x + fx * 1.1, p.y + 0.2, p.z + fz * 1.1);
+    m.vy = 0.2;
+    m.cartCooldown = 0;
+    this.sound('click', m.x, m.y, m.z, 0.5, 0.9);
+  }
+
+  /** 2.24: keep the carried creature on the player's back each tick, and drop it if the carrier dies or it goes. */
+  private updateCarry(): void {
+    const m = this.carried;
+    if (!m) return;
+    if (!m.alive || m.removed) { m.carriedBy = null; this.carried = null; return; }
+    const p = this.player;
+    if (p.dead) { m.carriedBy = null; this.carried = null; return; }
+    m.setPos(p.x + Math.sin(p.yaw) * 0.3, p.y + 0.95, p.z + Math.cos(p.yaw) * 0.3);
+    m.yaw = p.yaw;
+    m.vx = m.vy = m.vz = 0;
+    m.onGround = true;
+  }
+
+  /** 2.24: a villager says a line, at most one every 200 ticks, when the player is near. */
+  villagerSays(v: Mob, line: string): void {
+    if (this.tickCount - this.lastSpeech < 200) return;
+    const p = this.player;
+    if (Math.hypot(v.x - p.x, v.z - p.z) > 12) return;
+    this.lastSpeech = this.tickCount;
+    pushChat(`${v instanceof Villager ? v.name : 'A villager'}: "${line}"`);
+  }
+
+  /** 2.24: sneak and use on a villager with an empty hand: it joins you, then a second tap makes it stay or follow. */
+  villagerCompanionTap(v: Villager): void {
+    if (v.isChild) { pushChat(`${v.name} is too young to join you.`); return; }
+    if (!v.companion) {
+      const n = this.entities.list.filter((e) => e instanceof Villager && e.companion && e.alive && !e.removed).length;
+      if (n >= VILLAGER_COMPANIONS) { pushChat(`You already have ${VILLAGER_COMPANIONS} villager companions.`); return; }
+      v.becomeCompanion();
+      this.sound('villager_yes', v.x, v.y + 1.6, v.z, 0.6, 1.1);
+      pushChat(`${v.name} is your companion now. They follow you and fight creatures near you. Sneak and use to make them stay or follow.`);
+      return;
+    }
+    v.toggleSit();
+    this.sound('villager', v.x, v.y + 1.6, v.z, 0.5, 1.1);
+    pushChat(v.sitting ? `${v.name} stays here.` : `${v.name} follows you.`);
+  }
+
   openTrade(v: Villager): void {
     const h = this.makeHandler();
     this.addPlayerSlots(h);
@@ -1454,6 +1534,7 @@ export class Game implements EntityHost, PrecipSource {
     }
     if (this.autopilot) Object.assign(move, this.autopilot);
     if (this.eatTicks > 0 || this.bowTicks > 0 || this.crossTicks > 0) { move.forward *= 0.2; move.strafe *= 0.2; move.sprint = false; p.sprinting = false; }
+    if (this.carried) { move.forward *= 0.75; move.strafe *= 0.75; move.sprint = false; p.sprinting = false; }   // a load on your back slows you
     if (this.sleepTicks > 0) { move.forward = 0; move.strafe = 0; move.jump = false; move.sneak = false; move.sprint = false; }
     // ---- in a boat: W/S row, A/D turn, Shift (the Sneak button) climbs out
     if (this.riding && (this.riding.removed || p.dead || (this.riding instanceof Mob && !this.riding.alive))) this.dismount();
@@ -1497,6 +1578,7 @@ export class Game implements EntityHost, PrecipSource {
     this.tickMusic();
     this.entities.mobSpawning = this.rules.doMobSpawning;
     this.entities.tick(this);
+    this.updateCarry();
     if (this.riding) this.carryRider();
     this.tickFishing();
     this.villages.tick();
@@ -1508,6 +1590,7 @@ export class Game implements EntityHost, PrecipSource {
     this.tickFurnaces();
     this.runScheduled();
     this.fluids.tick(this.tickCount);
+    if (this.tickCount % 20 === 0) this.checkGraves();
     this.spawners.tick();
     this.tickLavaAmbience();
     this.tickRandom();
@@ -1763,11 +1846,28 @@ export class Game implements EntityHost, PrecipSource {
     const score = p.xpTotal;
     if (this.screen) this.closeScreen();
     if (!this.rules.keepInventory) {
+      const stacks: ItemStack[] = [];
       for (let i = 0; i < this.inventory.size; i++) {
         const s = this.inventory.get(i);
-        if (s) this.scatter(s, p.x, p.y + 1, p.z);
+        if (s) stacks.push(s);
         this.inventory.slots[i] = null;
       }
+      // 2.24: a grave chest at the death spot keeps up to 27 stacks; the rest still scatter
+      const spot = stacks.length ? this.graveSpot() : null;
+      let rest = stacks;
+      if (spot) {
+        const kept = stacks.slice(0, 27);
+        rest = stacks.slice(27);
+        const cx = spot.x, cy = spot.y, cz = spot.z;
+        this.world.setBlock(cx, cy, cz, B.CHEST[2], 'system');
+        const items: Slot[] = [...kept, ...new Array(27 - kept.length).fill(null)];
+        this.world.blockEntities.set(posKey(cx, cy, cz), { type: 'chest', items });
+        this.world.setBlock(cx, cy + 1, cz, B.TORCH, 'system');
+        this.graves.push({ x: cx, y: cy, z: cz, dim: this.dim });
+        if (this.graves.length > GRAVE_MAX) this.graves.splice(0, this.graves.length - GRAVE_MAX);
+        pushChat(`Your belongings are in a grave at ${cx}, ${cy}, ${cz}. The torch marks the chest.`);
+      }
+      for (const s of rest) this.scatter(s, p.x, p.y + 1, p.z);
       this.inventory.changed();
       const xp = Math.min(100, p.xpLevel * 7);
       if (xp > 0) this.spawnXp(xp, p.x, p.y + 1, p.z);
@@ -1826,6 +1926,47 @@ export class Game implements EntityHost, PrecipSource {
     }
     ui.set({ overlay: null });
     this.pushHud(true);
+    // 2.24: remind the player where the nearest grave is, in this dimension
+    const here = this.graves.filter((g) => g.dim === this.dim);
+    if (here.length) {
+      let best = here[0];
+      for (const g of here) if (Math.hypot(g.x - p.x, g.z - p.z) < Math.hypot(best.x - p.x, best.z - p.z)) best = g;
+      const d = Math.round(Math.hypot(best.x + 0.5 - p.x, best.z + 0.5 - p.z));
+      pushChat(`Nearest grave: ${best.x}, ${best.y}, ${best.z} (${d} blocks away).`);
+    }
+  }
+
+  /** 2.24: a free cell at or near the death spot for a grave chest, with a free cell above for the torch. */
+  private graveSpot(): { x: number; y: number; z: number } | null {
+    const p = this.player;
+    const bx = Math.floor(p.x), by = Math.floor(p.y), bz = Math.floor(p.z);
+    const usable = (x: number, y: number, z: number): boolean => {
+      if (y < 1 || y > WORLD_HEIGHT - 3) return false;
+      const id = this.world.getBlock(x, y, z);
+      if (id === UNLOADED || !B.getBlock(id).replaceable || B.IS_WATER[id] || B.IS_LAVA[id]) return false;
+      const below = this.world.getBlock(x, y - 1, z);
+      const above = this.world.getBlock(x, y + 1, z);
+      return below !== UNLOADED && !!B.IS_SOLID[below] && above !== UNLOADED && B.getBlock(above).replaceable && !B.IS_WATER[above] && !B.IS_LAVA[above];
+    };
+    for (const [dx, dz] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]]) {
+      for (const dy of [0, 1, -1]) if (usable(bx + dx, by + dy, bz + dz)) return { x: bx + dx, y: by + dy, z: bz + dz };
+    }
+    return null;
+  }
+
+  /** 2.24: every 20 ticks, forget graves whose chest is empty or gone, and take down their torch. */
+  private checkGraves(): void {
+    if (!this.graves.length) return;
+    this.graves = this.graves.filter((g) => {
+      if (g.dim !== this.dim) return true;
+      const id = this.world.getBlock(g.x, g.y, g.z);
+      if (id === UNLOADED) return true;
+      const be = this.world.blockEntities.get(posKey(g.x, g.y, g.z));
+      const empty = !B.CHEST.includes(id) || (be?.type === 'chest' && be.items.every((s) => !s));
+      if (!empty) return true;
+      if (this.world.getBlock(g.x, g.y + 1, g.z) === B.TORCH) this.world.setBlock(g.x, g.y + 1, g.z, B.AIR, 'system');
+      return false;
+    });
   }
 
   // ======================================================================= 2.0: Deepgates and the Cinderdeep
@@ -2331,6 +2472,10 @@ export class Game implements EntityHost, PrecipSource {
     else if (mmbPress && this.targetStand) this.inventory.pickBlock('armour_stand', p.creative);
 
     // ---- 2.3: name tags, sheep (dye, shears), farm animals (their food), Fox Cubs, Snow Pals
+    // ---- piggyback: sneak + use with an empty hand lifts a calm creature onto your back; sneak + use sets it down
+    if (rmbPress && p.sneaking && this.carried) { this.hand.swing(); this.putDown(); this.useDelay = 4; return; }
+    if (rmbPress && p.sneaking && this.targetMob instanceof Villager && this.targetMob.alive && !this.inventory.selectedStack) { this.hand.swing(); this.useDelay = 4; this.villagerCompanionTap(this.targetMob); return; }
+    if (rmbPress && p.sneaking && this.targetMob?.alive && !this.inventory.selectedStack && this.canPiggyback(this.targetMob)) { this.hand.swing(); this.pickUp(this.targetMob); this.useDelay = 4; return; }
     if (rmbPress && this.targetMob?.alive && this.useOnMob(this.targetMob, false)) {
       this.hand.swing();
       this.useDelay = 4;

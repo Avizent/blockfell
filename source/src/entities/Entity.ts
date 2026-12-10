@@ -84,6 +84,8 @@ export interface EntityHost {
   addVillageFood?(villageId: string | null, n: number): void;
   /** A villager child has grown up. */
   villagerGrewUp?(v: Mob): void;
+  /** 2.24: a villager greets the player with a line (shown in chat; the game keeps these few). */
+  villagerSays?(v: Mob, line: string): void;
   // ---- companions
   /** What the player's companions should fight: whatever the player hit or was hit by lately. */
   ownerFightTarget(): Mob | null;

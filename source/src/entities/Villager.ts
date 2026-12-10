@@ -4,12 +4,30 @@ import { villagerModel, type MobType, type VillagerLook } from './mobModels';
 import * as B from '../world/BlockRegistry';
 import type { Facing, Profession } from '../world/BlockRegistry';
 import { findPath, nearestStandable, canStand, Step } from './Pathfinder';
-import { Trade, tradesFor, levelForXp, PROFESSION_NAMES, LEVEL_NAMES } from './Trades';
+import { Trade, tradesFor, levelForXp, PROFESSION_NAMES, LEVEL_NAMES, lookTradeFor } from './Trades';
 import { mulberry32 } from '../core/rng';
 import { toWorld } from '../world/Villages';
 import { villagerName } from './villageNames';
 
 type Mode = 'idle' | 'wander' | 'work' | 'working' | 'harvest' | 'home' | 'flee' | 'gather' | 'gathered' | 'play' | 'avoid' | 'shelter';
+
+/** 2.24: what a villager says when you come near it, by biome look or job. */
+const GREETINGS: Record<string, string[]> = {
+  farmer: ['Good day! The wheat is coming on nicely.', 'Mind the furrows, friend.'],
+  smith: ['Mind the sparks, friend. Good day!', 'Need a blade sharpened?'],
+  mason: ['Solid ground under your feet, eh?', 'Good stone today.'],
+  scribe: ['Welcome. Have you read the notices?', 'Ink and good day to you.'],
+  fletcher: ['Straight shafts and good day to you!', 'Mind where you point that bow.'],
+  mapmaker: ['Care for a map? I know the roads.', 'Good day! Where are you headed?'],
+  jungle: ['The jungle is warm this time of year.', 'Watch the vines, friend.'],
+  swamp: ['Mind the bogs out there!', 'Good day, if the mud allows it.'],
+  desert: ['Shade is precious out here, friend.', 'Keep your water close.'],
+  zombie: ['Hrrnnn... hello.'],
+  none: ['Good day to you!', 'Fine weather for it, friend.'],
+};
+/** 2.24: how far a villager guard looks for a creature to fight during a raid, and how often it swings. */
+const GUARD_RANGE = 10, COMPANION_RANGE = 8;
+const GUARD_DAMAGE = 2, GUARD_COOLDOWN = 25;
 
 /** How long a villager child takes to grow up: 20 minutes (one in-game day). */
 export const CHILD_TICKS = 24000;
@@ -46,6 +64,11 @@ export class Villager extends Mob {
   sleeping = false;
   /** The player has this villager's trade screen open. */
   tradingWith = false;
+  /** 2.24: a companion follows the player and defends them; it can be told to stay (sitting). */
+  companion = false;
+  sitting = false;
+  private guardCool = 0;
+  private foe: Mob | null = null;
   private mode: Mode = 'idle';
   private modeTimer = 20;
   private path: Step[] | null = null;
@@ -142,6 +165,7 @@ export class Villager extends Mob {
     this.level = 1;
     this.tradeXp = 0;
     this.trades = job ? tradesFor(job, 1, mulberry32(this.seed)) : [];
+    if (job) { const lt = lookTradeFor(this.variant, 1, this.seed); if (lt) this.trades.push(lt); }
     this.setModel(villagerModel(this.variant ?? job ?? 'none'));
   }
 
@@ -150,7 +174,11 @@ export class Villager extends Mob {
     this.tradeXp += n;
     const l = levelForXp(this.tradeXp);
     if (l > this.level && this.job) {
-      for (let k = this.level + 1; k <= l; k++) this.trades.push(...tradesFor(this.job, k, mulberry32(this.seed + k * 7919)));
+      for (let k = this.level + 1; k <= l; k++) {
+        this.trades.push(...tradesFor(this.job, k, mulberry32(this.seed + k * 7919)));
+        const lt = lookTradeFor(this.variant, k, this.seed + k * 7919);
+        if (lt) this.trades.push(lt);
+      }
       this.level = l;
       return true;
     }
@@ -381,8 +409,15 @@ export class Villager extends Mob {
 
     let forward = 0;
     let speedMul = 0.8;
-    // ---- choose what to do
-    if (this.tradingWith) {
+    // ---- 2.24: a companion or a raid guard fights what threatens them; a companion follows the player
+    if (host.tickCount % 5 === this.id % 5) this.foe = this.findFoe(host, raid);
+    if (this.foe && !this.tradingWith) {
+      this.fightFoe(host, this.foe);
+      speedMul = 1.2;
+    } else if (this.companion && !this.tradingWith) {
+      this.followOwner(host);
+      speedMul = 1.1;
+    } else if (this.tradingWith) {
       this.path = null;
       const dx = p.x - this.x, dz = p.z - this.z;
       this.turnTowards(Math.atan2(-dx, -dz), 0.3);
@@ -498,7 +533,7 @@ export class Villager extends Mob {
         const want = Math.atan2(-(p.x - this.x), -(p.z - this.z)) - this.yaw;
         this.headYaw = Math.max(-1, Math.min(1, wrapAngle(want)));
         this.headPitch = -Math.atan2(p.eyeY - eyes, dp) * 0.6;
-        if (rep >= 25 && dp < 5 && this.greetCooldown === 0 && !p.dead) {
+        if ((rep >= 25 || this.companion) && dp < 5 && this.greetCooldown === 0 && !p.dead) {
           this.greet(host);
         } else if (Math.random() < 0.25) host.sound('villager', this.x, eyes, this.z, 0.5, this.isChild ? 1.5 : 0.9 + Math.random() * 0.3);
       } else { this.headYaw = (Math.random() - 0.5) * 1.2; this.headPitch = (Math.random() - 0.5) * 0.3; }
@@ -511,6 +546,78 @@ export class Villager extends Mob {
     this.waveAnim = 30;
     host.effect('happy', this.x, this.y + this.height + 0.2, this.z, 3);
     host.sound('villager_yes', this.x, this.y + this.height * 0.82, this.z, 0.5, this.isChild ? 1.5 : 1.15);
+    if (!this.isChild) host.villagerSays?.(this, this.greetLine());
+  }
+
+  /** 2.24: a line for the greeting: by biome look, else by job. */
+  private greetLine(): string {
+    const list = GREETINGS[this.variant ?? this.job ?? 'none'] ?? GREETINGS.none;
+    return list[Math.floor(Math.random() * list.length)];
+  }
+
+  /** 2.24: a villager who has joined the player as a companion. */
+  becomeCompanion(): void {
+    this.companion = true;
+    this.petOfPlayer = true;
+    this.persistent = true;
+    this.sitting = false;
+    this.sleeping = false;
+    this.path = null;
+  }
+
+  /** 2.24: a companion told to stay (sitting) or to follow again. */
+  toggleSit(): void {
+    this.sitting = !this.sitting;
+    this.path = null;
+  }
+
+  /** 2.24: a raid guard (an armed smith) fights during a raid; a companion fights any creature near the player. */
+  private isGuard(): boolean {
+    return this.job === 'smith' && this.level >= 2 && !this.isChild;
+  }
+
+  private findFoe(host: EntityHost, raid: boolean): Mob | null {
+    if (this.companion) return this.sitting ? null : this.nearestHostile(host, COMPANION_RANGE);
+    if (raid && this.isGuard() && !this.sleeping) return this.nearestHostile(host, GUARD_RANGE);
+    return null;
+  }
+
+  /** Walk up to the creature and swing at it every GUARD_COOLDOWN ticks. */
+  private fightFoe(host: EntityHost, t: Mob): void {
+    if (!t.alive || t.removed) { this.foe = null; this.path = null; return; }
+    const dx = t.x - this.x, dz = t.z - this.z, d = Math.hypot(dx, dz);
+    this.turnTowards(Math.atan2(-dx, -dz), 0.3);
+    if (this.guardCool > 0) this.guardCool--;
+    if (d > 1.9) {
+      if (!this.path && --this.modeTimer <= 0) {
+        this.modeTimer = 10;
+        this.goTo(host, nearestStandable(host.world, Math.floor(t.x), Math.floor(t.y), Math.floor(t.z), 2));
+      }
+    } else {
+      this.path = null;
+      if (this.guardCool === 0) {
+        t.hurt(GUARD_DAMAGE, host, dx, dz, false, this);
+        this.guardCool = GUARD_COOLDOWN;
+        host.effect('crit', t.x, t.y + t.height / 2, t.z, 4);
+      }
+    }
+  }
+
+  /** A companion keeps near the player: it walks over, or steps back to them when they have got far away. */
+  private followOwner(host: EntityHost): void {
+    const p = host.player;
+    if (this.sitting) { this.path = null; return; }
+    const dp = this.distanceTo(p.x, p.y, p.z);
+    if (dp > 16 && !p.flying) {
+      const s = nearestStandable(host.world, Math.floor(p.x), Math.floor(p.y), Math.floor(p.z), 2);
+      if (s) { this.setPos(s.x + 0.5, s.y, s.z + 0.5); this.path = null; host.effect('poof', this.x, this.y + 0.3, this.z, 5); }
+      return;
+    }
+    if (dp <= 2.5) { this.path = null; return; }
+    if (!this.path && --this.modeTimer <= 0) {
+      this.modeTimer = 10;
+      this.goTo(host, nearestStandable(host.world, Math.floor(p.x), Math.floor(p.y), Math.floor(p.z), 2));
+    }
   }
 
   /** The nearest spot within 8 blocks with a roof over it (for a villager without a home). */
@@ -688,14 +795,22 @@ export class Villager extends Mob {
     if (!base) return null;
     return {
       ...base, p: true,
-      v: { vr: this.variant, job: this.job, level: this.level, xp: this.tradeXp, trades: this.trades, home: this.home, work: this.work, village: this.villageId, seed: this.seed, sleeping: this.sleeping, ...(this.childAge > 0 ? { child: this.childAge } : {}) },
+      v: { vr: this.variant, job: this.job, level: this.level, xp: this.tradeXp, trades: this.trades, home: this.home, work: this.work, village: this.villageId, seed: this.seed, sleeping: this.sleeping, ...(this.childAge > 0 ? { child: this.childAge } : {}), ...(this.companion ? { comp: 1, sit: this.sitting ? 1 : 0 } : {}) },
     };
   }
 
   /** 2.21: give the villager a biome or undead look; the job still decides its trades. */
   setVariant(look: VillagerLook | null): void {
+    const changed = look !== this.variant;
     this.variant = look;
     this.setModel(villagerModel(look ?? this.job ?? 'none'));
+    // 2.24: a biome look brings its own offer at each level the villager has reached
+    if (changed && this.job) {
+      for (let k = 1; k <= this.level; k++) {
+        const lt = lookTradeFor(look, k, k === 1 ? this.seed : this.seed + k * 7919);
+        if (lt) this.trades.push(lt);
+      }
+    }
   }
 
   restore(v: Record<string, unknown>): void {
@@ -712,5 +827,6 @@ export class Villager extends Mob {
     if (typeof v.seed === 'number') this.seed = v.seed;
     this.sleeping = v.sleeping === true;
     if (typeof v.child === 'number' && v.child > 0) this.makeChild(v.child);
+    if (v.comp === 1) { this.becomeCompanion(); this.sitting = v.sit === 1; }
   }
 }
