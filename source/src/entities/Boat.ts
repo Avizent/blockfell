@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { Entity, EntityHost } from './Entity';
+import type { Mob } from './Mob';
 import { boxTouches, moveBox } from '../player/PlayerPhysics';
 import { IS_LAVA, IS_WATER, FLUID_LEVEL } from '../world/BlockRegistry';
 import { waterFlow } from '../world/Fluids';
@@ -74,6 +75,8 @@ export class Boat extends Entity {
   readonly seat: number = BOAT_SEAT;
   /** The player is sitting in it. */
   rider = false;
+  /** 2.24: creatures riding along (a plain boat has one seat, in the bow). */
+  passengers: Mob[] = [];
   /** Rowing input while ridden: forward -1..1, turn -1..1 (+ = right). */
   readonly control = { forward: 0, turn: 0 };
   hits = 0;
@@ -103,8 +106,39 @@ export class Boat extends Entity {
     return null;
   }
 
+  /** 2.24: a creature takes the bow seat of a plain boat, and rides along from now on. */
+  takeSeat(m: Mob): void {
+    this.passengers.push(m);
+    m.cartSeat = this;
+    m.vx = m.vy = m.vz = 0;
+  }
+
+  /** 2.24: the creature in the bow climbs out onto the water beside the boat. */
+  unseat(): Mob | null {
+    const m = this.passengers.pop() ?? null;
+    if (!m) return null;
+    m.cartSeat = null;
+    m.cartCooldown = 240;
+    const sx = Math.cos(this.yaw), sz = -Math.sin(this.yaw);
+    m.setPos(this.x + sx * 1.1, this.y + 0.3, this.z + sz * 1.1);
+    m.vy = 0.25;
+    return m;
+  }
+
+  /** 2.24: the bow passenger sits just forward of the middle and turns with the boat. */
+  protected tickSeat(): void {
+    this.passengers = this.passengers.filter((m) => !m.removed && m.alive && m.cartSeat === this);
+    const m = this.passengers[0];
+    if (!m) return;
+    const fx = -Math.sin(this.yaw), fz = -Math.cos(this.yaw);
+    m.setPos(this.x + fx * 0.45, this.y + 0.2, this.z + fz * 0.45);
+    m.vx = m.vy = m.vz = 0;
+    m.yaw = this.yaw;
+  }
+
   tick(host: EntityHost): void {
     this.beginTick();
+    this.tickSeat();
     this.prevOar = this.oar;
     if (this.wobble > 0) this.wobble--;
     if (this.hits > 0 && ++this.hitDecay >= 40) { this.hits--; this.hitDecay = 0; }

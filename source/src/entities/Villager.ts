@@ -68,6 +68,9 @@ export class Villager extends Mob {
   companion = false;
   sitting = false;
   private guardCool = 0;
+  /** 2.25: ticks a companion has made no progress toward its owner; after 60, it catches up. */
+  private stallTicks = 0;
+  private stallAt: { x: number; z: number } | null = null;
   private foe: Mob | null = null;
   private mode: Mode = 'idle';
   private modeTimer = 20;
@@ -613,7 +616,17 @@ export class Villager extends Mob {
       if (s) { this.setPos(s.x + 0.5, s.y, s.z + 0.5); this.path = null; host.effect('poof', this.x, this.y + 0.3, this.z, 5); }
       return;
     }
-    if (dp <= 2.5) { this.path = null; return; }
+    if (dp <= 2.5) { this.path = null; this.stallTicks = 0; return; }
+    // 2.25: no progress for 3 seconds (walled in, across water, or a path that never finishes): catch up beside the player
+    const moved = this.stallAt ? Math.hypot(this.x - this.stallAt.x, this.z - this.stallAt.z) : 1;
+    this.stallAt = { x: this.x, z: this.z };
+    this.stallTicks = moved < 0.2 ? this.stallTicks + 1 : 0;
+    if (this.stallTicks >= 60) {
+      this.stallTicks = 0;
+      const s = nearestStandable(host.world, Math.floor(p.x), Math.floor(p.y), Math.floor(p.z), 3);
+      if (s) { this.setPos(s.x + 0.5, s.y, s.z + 0.5); this.path = null; host.effect('poof', this.x, this.y + 0.3, this.z, 5); }
+      return;
+    }
     if (!this.path && --this.modeTimer <= 0) {
       this.modeTimer = 10;
       this.goTo(host, nearestStandable(host.world, Math.floor(p.x), Math.floor(p.y), Math.floor(p.z), 2));

@@ -2,7 +2,7 @@ import { hash4, mulberry32 } from '../core/rng';
 import * as B from './BlockRegistry';
 import type { Facing, Profession } from './BlockRegistry';
 import { SEA_LEVEL, WORLD_HEIGHT, localIndex } from './constants';
-import { BIOME_DESERT, BIOME_OCEAN, BIOME_PLAINS, BIOME_REEDWOOD, BIOME_RIVER, BIOME_SPORE, BIOME_SWAMP, BIOME_TAIGA } from './BiomeSystem';
+import { BIOME_DESERT, BIOME_OCEAN, BIOME_PLAINS, BIOME_REEDWOOD, BIOME_RIVER, BIOME_SNOWY, BIOME_SPORE, BIOME_SWAMP, BIOME_TAIGA } from './BiomeSystem';
 
 /**
  * VILLAGES
@@ -16,9 +16,12 @@ import { BIOME_DESERT, BIOME_OCEAN, BIOME_PLAINS, BIOME_REEDWOOD, BIOME_RIVER, B
  * complete.
  */
 export const VILLAGE_REGION = 320;
+/** 2.25: plains or taiga ground this high (the top of the plains band), with snow within TUNDRA_SNOW_RANGE blocks, is tundra. */
+export const TUNDRA_MIN_Y = 70;
+const TUNDRA_SNOW_RANGE = 128;
 const MAX_EXTENT = 72;
 
-export type VillageStyle = 'timber' | 'sandstone' | 'spruce' | 'jungle' | 'swamp';
+export type VillageStyle = 'timber' | 'sandstone' | 'spruce' | 'jungle' | 'swamp' | 'tundra';
 export type BuildingKind = 'house' | 'big_house' | 'farm' | 'well' | 'lamp';
 export interface Pos { x: number; y: number; z: number }
 
@@ -98,13 +101,13 @@ function palette(style: VillageStyle, variant: number): Palette {
     return { base: 'sandstone', wall: 'sandstone', corner: 'sandstone', floor: 'planks', filler: B.SAND, surface: B.SAND,
       roof: null, ridge: 'sandstone', ridgeSlab: 'sandstone_slab:bottom', path: B.SANDSTONE, well: 'sandstone', wellSlab: 'sandstone_slab:bottom', post: 'sandstone' };
   }
-  const dark = style === 'spruce' || style === 'swamp';
+  const dark = style === 'spruce' || style === 'swamp' || style === 'tundra';
   const roofs = dark ? ['cobblestone', 'stone_brick'] : ['oak', 'brick', 'oak'];
   const r = roofs[variant % roofs.length];
   const full = r === 'oak' ? 'planks' : r === 'brick' ? 'bricks' : r === 'stone_brick' ? 'stone_bricks' : 'cobblestone';
   return {
     base: style === 'jungle' || style === 'swamp' ? 'mossy_cobblestone' : 'cobblestone', wall: 'planks', corner: dark ? 'spruce_log' : 'log', floor: 'planks',
-    filler: B.DIRT, surface: style === 'swamp' ? B.SPORELOAM : B.GRASS, roof: `${r}_stairs`, ridge: full, ridgeSlab: `${r}_slab:bottom`,
+    filler: B.DIRT, surface: style === 'swamp' ? B.SPORELOAM : style === 'tundra' ? B.SNOWY_GRASS : B.GRASS, roof: `${r}_stairs`, ridge: full, ridgeSlab: `${r}_slab:bottom`,
     path: B.PATH, well: 'cobblestone', wellSlab: 'cobblestone_slab:bottom', post: dark ? 'spruce_log' : 'log',
   };
 }
@@ -172,6 +175,14 @@ export class VillagePlanner {
   }
 
   // ------------------------------------------------------------------ planning
+  /** 2.25: is there snowy ground within `range` blocks of the point? (sampled every 32 blocks) */
+  private snowWithin(x: number, z: number, range: number): boolean {
+    for (let dz = -range; dz <= range; dz += 32) for (let dx = -range; dx <= range; dx += 32) {
+      if (this.gen.column(x + dx, z + dz, this.tmp).biome === BIOME_SNOWY) return true;
+    }
+    return false;
+  }
+
   private makePlan(rx: number, rz: number): VillagePlan | null {
     const rng = mulberry32(hash4(this.seed, rx, rz, 0x7a11a9e));
     if (rng() > this.chance) return null;
@@ -180,18 +191,22 @@ export class VillagePlanner {
     const cz = rz * R + 80 + Math.floor(rng() * (R - 160));
     const c = this.gen.column(cx, cz, this.tmp);
     const biome = c.biome, cy = c.height;
-    const newHome = this.newBiomes && (biome === BIOME_REEDWOOD || biome === BIOME_SPORE || biome === BIOME_SWAMP);
+    const newHome = this.newBiomes && (biome === BIOME_REEDWOOD || biome === BIOME_SPORE || biome === BIOME_SWAMP || biome === BIOME_SNOWY);
     if (biome !== BIOME_PLAINS && biome !== BIOME_DESERT && biome !== BIOME_TAIGA && !newHome) return null;
-    if (cy <= SEA_LEVEL + 1 || cy > WORLD_HEIGHT - 30) return null;
+    // tundra villages sit high on the snowy ground (above 100), so they get a lower cap than the rest
+    if (cy <= SEA_LEVEL + 1 || cy > WORLD_HEIGHT - (biome === BIOME_SNOWY ? 12 : 30)) return null;
     let bad = 0, minH = 999, maxH = -1;
     for (let dz = -32; dz <= 32; dz += 8) for (let dx = -32; dx <= 32; dx += 8) {
       const col = this.gen.column(cx + dx, cz + dz, this.tmp);
       if (col.height <= SEA_LEVEL || col.biome === BIOME_RIVER || col.biome === BIOME_OCEAN) bad++;
       minH = Math.min(minH, col.height); maxH = Math.max(maxH, col.height);
     }
-    if (bad > 8 || maxH - minH > 16) return null;
+    // snowy ground is more broken up, so a tundra village allows a little more height change
+    if (bad > 8 || maxH - minH > (biome === BIOME_SNOWY ? 24 : 16)) return null;
 
-    const style: VillageStyle = biome === BIOME_DESERT ? 'sandstone' : biome === BIOME_TAIGA ? 'spruce'
+    // 2.25: a tundra village is one on snowy ground, or on high plains and taiga with snow in its area (new worlds only)
+    const highTundra = this.newBiomes && cy >= TUNDRA_MIN_Y && (biome === BIOME_PLAINS || biome === BIOME_TAIGA) && this.snowWithin(cx, cz, TUNDRA_SNOW_RANGE);
+    const style: VillageStyle = biome === BIOME_DESERT ? 'sandstone' : biome === BIOME_SNOWY || highTundra ? 'tundra' : biome === BIOME_TAIGA ? 'spruce'
       : biome === BIOME_REEDWOOD ? 'jungle' : biome === BIOME_SPORE || biome === BIOME_SWAMP ? 'swamp' : 'timber';
     const plan: VillagePlan = {
       id: `v${rx}_${rz}`, x: cx, z: cz, y: cy, style, radius: 0, buildings: [], paths: new Map(),
@@ -316,6 +331,19 @@ export class VillagePlanner {
     const wr = new ChunkWriter(blocks, cx, cz);
     for (const p of plans) {
       const pal = palette(p.style, 0);
+      // 2.25: a tundra village's ground is snowy: grass in its area turns to snowy grass
+      if (p.style === 'tundra') {
+        for (let x = Math.max(p.minX, cx * 16); x <= Math.min(p.maxX, cx * 16 + 15); x++) {
+          for (let z = Math.max(p.minZ, cz * 16); z <= Math.min(p.maxZ, cz * 16 + 15); z++) {
+            for (let y = WORLD_HEIGHT - 1; y >= 1; y--) {
+              const id = wr.get(x, y, z);
+              if (id === B.AIR) continue;
+              if (id === B.GRASS) wr.set(x, y, z, B.SNOWY_GRASS);
+              break;
+            }
+          }
+        }
+      }
       // paths first: building pads then overwrite anything they touch
       for (const [k, y] of p.paths) {
         const [x, z] = k.split(',').map(Number);

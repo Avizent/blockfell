@@ -10,7 +10,7 @@ import { DYE_RGB, type DyeColor } from '../world/dyes';
 export type MobType = 'bogfrog' | 'grovebear' | 'deepwatcher' | 'gravewight' | 'pig' | 'cow' | 'sheep' | 'chicken' | 'shambler' | 'skeleton' | 'goat' | 'rabbit' | 'crawler' | 'dustwalker' | 'villager' | 'sentinel' | 'hound'
   | 'cinderling' | 'smoulderer' | 'ashboar' | 'hollowdrake' | 'drifter' | 'fox' | 'snowpal' | 'horse' | 'lavastrider' | 'sporecap' | 'powderbug' | 'gloommoth' | 'hootlet' | 'trader' | 'axolotl' | 'squid' | 'guardian' | 'emberling' | 'mossback' | 'stormkit' | 'shellsnap' | 'pinecub' | 'lanternling' | 'parrot';
 /** 2.21: jungle, swamp, desert and zombie are biome and undead looks (a villager keeps its job, and trades as usual). */
-export type VillagerLook = 'none' | 'farmer' | 'smith' | 'mason' | 'scribe' | 'fletcher' | 'mapmaker' | 'trader' | 'jungle' | 'swamp' | 'desert' | 'zombie';
+export type VillagerLook = 'none' | 'farmer' | 'smith' | 'mason' | 'scribe' | 'fletcher' | 'mapmaker' | 'trader' | 'jungle' | 'swamp' | 'desert' | 'zombie' | 'taiga';
 
 const quad = (name: string, x: number, z: number, h: number, w: number, base: string, paint?: PartDef['paint']): PartDef => ({
   name, size: [w, h, w], pivot: [x, h, z], from: [-w / 2, -h, -w / 2], base, paint,
@@ -408,6 +408,7 @@ function villager(look: VillagerLook): PartDef[] {
     swamp: { skin: '#b6a072', tunic: '#4d5a3a', trim: '#2f3a26', pants: '#3a3a2a', hair: '#3a2e1e' },
     desert: { skin: '#d9a878', tunic: '#d8b46a', trim: '#a8402a', pants: '#c9a062', hair: '#2a1c12' },
     zombie: { skin: '#7aa36a', tunic: '#4f6b4a', trim: '#2e3f2c', pants: '#2f3a4a', hair: '#2a2a20' },
+    taiga: { skin: '#e2c0a0', tunic: '#4a5f63', trim: '#c9d6d8', pants: '#3a4448', hair: '#5a4632' },
   };
   const o = outfit[look];
   const extra: PartDef[] = [];

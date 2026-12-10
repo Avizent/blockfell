@@ -59,6 +59,7 @@ export class Sledge extends Boat {
 
   tick(host: EntityHost): void {
     this.beginTick();
+    this.tickSeat();
     if (this.wobble > 0) this.wobble--;
     if (this.hits > 0 && ++this.hitDecay >= 40) { this.hits--; this.hitDecay = 0; }
     const world = host.world;

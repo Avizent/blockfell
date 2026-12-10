@@ -320,16 +320,22 @@ if (run('strider')) {
   const landSpeed = Math.hypot(g1.x - g0.x, g1.z - g0.z);
   check('strider: holding the Ember Lure it follows your steering over land (slowly)', landSpeed > 1.2 && landSpeed < 4, { g0, g1 });
   await ev(([x, y, z]) => { const g = window.__bf.game; g.riding.setPos(x + 0.5, y, z - 2.6); g.riding.vx = g.riding.vz = 0; g.player.yaw = 0; }, [P0.x, P0.y, P0.z]);
-  await drive({ forward: 1 }); await ticks(12); // out onto the pool
+  // out onto the pool: drive until the Lavastrider is well inside it, then let go (a fixed tick count overshot the far shore)
+  // the real loop is held still so the ticks are exact: 12 ticks of driving put it near the middle of the pool (it is quick on lava)
+  await ev(() => { window.__bf.engine.loop.running = false; });
+  await drive({ forward: 1 }); await fast(12); await drive(null);
+  await ev(() => window.__bf.engine.loop.start()); await ticks(2);
   const l1 = await rideInfo(); const pp = await playerPos();
   const lavaTop = P0.y - 1 + 0.875;
   check('strider: it strides out over the lava, standing on the surface, and you are not burnt', l1.onLava === true && Math.abs(l1.y - lavaTop) < 0.15 && pp.hp === 20 && pp.fire <= 0, { l1, lavaTop, pp });
   check('strider: Lava Walker earned', await adv('lava_walker'));
   // speed on lava vs land
-  await ev(([x, y, z]) => { const g = window.__bf.game; g.riding.setPos(x + 0.5, y - 0.125, z - 3.6); g.riding.vx = g.riding.vz = 0; g.player.yaw = 0; }, [P0.x, P0.y, P0.z]);
+  await ev(([x, y, z]) => { const g = window.__bf.game; g.riding.setPos(x + 0.5, y - 0.125, z - 5.5); g.riding.vx = g.riding.vz = 0; g.player.yaw = 0; }, [P0.x, P0.y, P0.z]);
+  await ev(() => { window.__bf.engine.loop.running = false; });
   await drive({ forward: 1 });
-  await ticks(5);
-  const m0 = await rideInfo(); await ticks(20); const m1 = await rideInfo();
+  await fast(5);
+  const m0 = await rideInfo(); await fast(20); const m1 = await rideInfo();
+  await ev(() => window.__bf.engine.loop.start());
   const lavaSpeed = Math.hypot(m1.x - m0.x, m1.z - m0.z);
   check('strider: it is much quicker over lava than over land', lavaSpeed > landSpeed * 1.3, { lavaSpeed, landSpeed });
   await drive(null);

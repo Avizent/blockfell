@@ -253,7 +253,9 @@ if (run('player')) {
   await fast(40);
   const cr = await ev(() => { const p = window.__bf.game.player; return { h: p.health, fire: p.fireTicks }; });
   check('in Creative, lava does no harm', cr.h === 20 && cr.fire === 0, cr);
-  // survival
+  // survival: the real game loop is held still here, so the fixed ticks below are the only ticks, and the weather is clear (rain puts fire out)
+  await ev(() => { const g = window.__bf.game; g.rules.doWeatherCycle = false; g.weather.set('clear', 99999, true); window.__bf.engine.loop.running = false; });
+  await wait(100);
   await ev(([x, y, z]) => { const g = window.__bf.game; g.setGameMode('survival'); const p = g.player; p.health = 20; p.flying = false; g.teleport(x + 0.5, y - 1.2, z + 0.5); p.vx = p.vy = p.vz = 0; }, [x, y, z]);
   await fast(1);
   const t0 = await ev(() => { const p = window.__bf.game.player; return { h: p.health, y: p.y, inLava: p.inLava }; });
@@ -277,6 +279,7 @@ if (run('player')) {
   await fast(45);
   const burn = await ev(() => { const p = window.__bf.game.player; return { h: p.health, fire: p.fireTicks }; });
   check('out of the lava you keep burning (half a heart a second)', burn.fire > 0 && burn.h < 20 && burn.h >= 17, burn);
+  await ev(() => window.__bf.engine.loop.start());
   await ev(([x, y, z]) => { window.__bf.setBlock(x + 5, y, z, 'water'); }, [x, y, z]);
   await fast(3);
   const out = await ev(() => { const p = window.__bf.game.player; return { h: p.health, fire: p.fireTicks }; });

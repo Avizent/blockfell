@@ -14,6 +14,8 @@ export const CART_WIDTH = 0.9;
 export const CART_HEIGHT = 0.62;
 /** The rider's feet above the cart's bottom: standing inside it. */
 export const CART_SEAT = 0.05;
+/** 2.24: creatures that can ride along in a cart (besides the driver). */
+export const CART_SEATS = 2;
 /** The rail's surface is 1/16 above its floor; the cart's body rides this much higher still. */
 const RAIL_TOP = 1 / 16;
 const LIFT = 0.1;
@@ -75,8 +77,8 @@ export class Minecart extends Boat {
   private trim: THREE.MeshLambertMaterial | null = null;
   private wheels: THREE.Object3D[] = [];
   private spin = 0;
-  /** 2.15: a creature riding along (not the player). */
-  passenger: Mob | null = null;
+  /** 2.15: the first creature riding along (not the player); see `passengers`. */
+  get passenger(): Mob | null { return this.passengers[0] ?? null; }
   private stillTicks = 0;
 
   constructor() {
@@ -219,45 +221,49 @@ export class Minecart extends Boat {
       m.width <= 0.95 && m.height <= 1.6 && !(m instanceof Swimmer);
   }
 
-  /** Picks up a calm creature that wanders or is lured into the cart, carries it, and lets it hop out when the cart has stood still a while. */
+  /** Picks up calm creatures that wander or are lured into the cart (up to CART_SEATS), carries them, and lets them hop out when the cart has stood still a while. */
   private tickPassenger(host: EntityHost): void {
-    const m = this.passenger;
-    if (m && (m.removed || !m.alive || m.cartSeat !== this)) { this.passenger = null; }
-    if (this.passenger) {
-      const p = this.passenger;
-      const back = this.rider ? -0.28 : 0;
+    this.passengers = this.passengers.filter((m) => !m.removed && m.alive && m.cartSeat === this);
+    // each passenger sits a little further back than the one before (behind the driver, when there is one)
+    const back0 = this.rider ? -0.28 : 0;
+    this.passengers.forEach((p, i) => {
+      const back = back0 - i * 0.28;
       p.setPos(this.x + -Math.sin(this.yaw) * back, this.y + 0.12, this.z + -Math.cos(this.yaw) * back);
       p.vx = p.vy = p.vz = 0;
       p.yaw = this.yaw + Math.PI;
+    });
+    if (this.passengers.length) {
       if (!this.rider && this.speed < 0.01) this.stillTicks++; else this.stillTicks = 0;
-      if (this.stillTicks > 100) this.eject(host);
-      return;
-    }
-    this.stillTicks = 0;
+      if (this.stillTicks > 100) { this.eject(host); return; }
+    } else this.stillTicks = 0;
     if (this.speed > 0.2 || this.removed) return;
     for (const c of host.entities.mobsNear(this.x, this.y, this.z, 0.9)) {
+      if (this.passengers.length >= CART_SEATS) return;
       if (!Minecart.canCarry(c)) continue;
       if (Math.abs(c.y - this.y) > 1.0) continue;
-      this.passenger = c;
+      this.passengers.push(c);
       c.cartSeat = this;
       host.sound('click', this.x, this.y, this.z, 0.4, 1.3);
-      return;
     }
   }
 
-  /** The passenger hops out beside the cart. */
-  eject(host: EntityHost): void {
-    const p = this.passenger;
-    if (!p) return;
-    this.passenger = null;
+  /** The passengers hop out beside the cart: all of them, or only the last one (a sneak-use lets one out). */
+  eject(host: EntityHost, lastOnly = false): void {
+    const list = lastOnly ? this.passengers.slice(-1) : this.passengers.slice();
+    if (!list.length) return;
+    this.passengers = lastOnly ? this.passengers.slice(0, -1) : [];
+    list.forEach((p, i) => this.hop(host, p, i));
+  }
+
+  private hop(host: EntityHost, p: Mob, i: number): void {
     p.cartSeat = null;
     p.cartCooldown = 240;
     const sx = Math.cos(this.yaw), sz = -Math.sin(this.yaw);
+    const reach = 1.3 + i * 0.5;
     for (const side of [1, -1]) {
-      const nx = this.x + sx * 1.3 * side, nz = this.z + sz * 1.3 * side;
-      const below = host.world.getBlock(Math.floor(nx), Math.floor(this.y), Math.floor(nz));
+      const nx = this.x + sx * reach * side, nz = this.z + sz * reach * side;
       const here = host.world.getBlock(Math.floor(nx), Math.floor(this.y + 0.5), Math.floor(nz));
-      if (IS_RAIL[here] || !IS_SOLID[here]) { void below; p.setPos(nx, this.y + 0.2, nz); p.vy = 0.25; return; }
+      if (IS_RAIL[here] || !IS_SOLID[here]) { p.setPos(nx, this.y + 0.2, nz); p.vy = 0.25; return; }
     }
     p.setPos(this.x, this.y + 0.6, this.z); p.vy = 0.3;
   }

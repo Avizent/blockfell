@@ -81,6 +81,9 @@ const CROSSBOW_LOAD = 25;
 const GRAVE_MAX = 6;
 /** 2.24: how many villagers can be companions at once. */
 const VILLAGER_COMPANIONS = 2;
+/** 2.24: creatures that can sit in a boat's bow: calm, small, not swimmers. */
+const canSeatInBoat = (m: Mob): boolean =>
+  m.alive && !m.removed && !m.spec.hostile && !m.rider && !m.cartSeat && m.cartCooldown <= 0 && m.width <= 0.95 && m.height <= 1.6 && !(m instanceof Swimmer);
 const ORES = new Set<number>([B.COAL_ORE, B.IRON_ORE, B.RUNE_ORE]);
 const HOTBAR_KEYS = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7', 'Digit8', 'Digit9'];
 
@@ -977,7 +980,7 @@ export class Game implements EntityHost, PrecipSource {
   /** Right-clicking a villager with a job opens its trades. */
   /** 2.24: a calm, small creature can be carried on the player's back. */
   canPiggyback(m: Mob): boolean {
-    return m.alive && !m.removed && !m.spec.hostile && !m.rider && !m.cartSeat && !m.carriedBy && !(m instanceof Swimmer) && !(m instanceof Villager) && m.width <= 1.0;
+    return m.alive && !m.removed && !m.spec.hostile && !m.rider && !m.saddled && !m.cartSeat && !m.carriedBy && !(m instanceof Swimmer) && !(m instanceof Villager) && m.width <= 1.0;
   }
 
   /** 2.24: lift a creature onto the player's back. Only one at a time. */
@@ -1024,6 +1027,25 @@ export class Game implements EntityHost, PrecipSource {
     if (Math.hypot(v.x - p.x, v.z - p.z) > 12) return;
     this.lastSpeech = this.tickCount;
     pushChat(`${v instanceof Villager ? v.name : 'A villager'}: "${line}"`);
+  }
+
+  /** 2.24: sneak and use on an empty boat: a calm creature close by takes the bow seat; sneak and use again lets it out. */
+  boatSeatTap(b: Boat): void {
+    if (b.passengers.length) {
+      const m = b.unseat();
+      if (m) pushChat(`${m.spec.name} hops out of the boat.`);
+      return;
+    }
+    let near: Mob | null = null, bd = 4;
+    for (const m of this.entities.mobsNear(b.x, b.y, b.z, 4)) {
+      if (!canSeatInBoat(m)) continue;
+      const d = Math.hypot(m.x - b.x, m.z - b.z);
+      if (d < bd) { bd = d; near = m; }
+    }
+    if (!near) { pushChat('Bring a calm creature or companion close to the boat, then sneak and use the boat to seat it in the bow.'); return; }
+    b.takeSeat(near);
+    this.sound('click', b.x, b.y, b.z, 0.5, 1.2);
+    pushChat(`${near instanceof Villager ? near.name : near.spec.name} sits in the bow. Sneak and use the boat to let it out.`);
   }
 
   /** 2.24: sneak and use on a villager with an empty hand: it joins you, then a second tap makes it stay or follow. */
@@ -2432,7 +2454,13 @@ export class Game implements EntityHost, PrecipSource {
     const tb = this.targetBoat;
     if (tb instanceof Minecart && tb.passenger && rmbPress && p.sneaking && !this.riding) {   // sneak + use: let the passenger out
       this.hand.swing();
-      tb.eject(this);
+      tb.eject(this, true);
+      this.useDelay = 4;
+      return;
+    }
+    if (tb && (tb.type === 'boat' || tb.type === 'sledge') && rmbPress && p.sneaking && !this.riding && !this.inventory.selectedStack) {   // sneak + use: seat a creature in the bow, or let it out
+      this.hand.swing();
+      this.boatSeatTap(tb);
       this.useDelay = 4;
       return;
     }

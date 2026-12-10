@@ -83,6 +83,7 @@ function villagerLook(style: VillageStyle): VillagerLook | null {
   if (style === 'jungle') return 'jungle';
   if (style === 'swamp') return 'swamp';
   if (style === 'sandstone') return 'desert';
+  if (style === 'spruce' || style === 'tundra') return 'taiga';
   return null;
 }
 
@@ -658,7 +659,8 @@ export class VillageManager {
     const plan = this.villageAt(p.x, p.z, 8);
     if (!plan || !this.states.get(plan.id)?.populated) return;
     const st = this.states.get(plan.id)!;
-    if (st.lastRaidDay !== undefined && g.dayNight.day - st.lastRaidDay < 2) return;
+    const gap = g.difficulty === 'easy' ? 2 : 3;   // 2.25: normal and hard give the village three days between raids
+    if (st.lastRaidDay !== undefined && g.dayNight.day - st.lastRaidDay < gap) return;
     if (this.villagersOf(plan.id).length === 0) return;
     const chance = g.difficulty === 'easy' ? 0.15 : g.difficulty === 'normal' ? 0.25 : 0.4;
     if (Math.random() < chance) this.startRaid(plan.id);
@@ -683,7 +685,8 @@ export class VillageManager {
     const r = this.raid!;
     const plan = r.plan;
     r.wave++;
-    const n = 3 + r.wave * 2 + (g.difficulty === 'hard' ? 1 : 0);
+    // 2.25: waves start at 4, 6, 8 mobs (were 5, 7, 9); hard adds one
+    const n = 2 + r.wave * 2 + (g.difficulty === 'hard' ? 1 : 0);
     const dry = plan.style === 'sandstone';
     r.mobs = [];
     for (let tries = 0; tries < 40 && r.mobs.length < n; tries++) {
