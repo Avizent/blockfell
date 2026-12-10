@@ -142,6 +142,8 @@ const LOOK_OFFERS: Record<string, O[]> = {
   desert: [sell(2, 'cactus', 4, undefined, 6), buy('cactus', 6, 2, 4)],
   jungle: [sell(2, 'bamboo', 8, undefined, 6), buy('bamboo', 10, 2, 4)],
   taiga: [sell(2, 'spruce_log', 6, undefined, 6), buy('spruce_log', 8, 2, 4), sell(3, 'snow', 4, undefined, 6)],
+  // 2.27: elves trade gifts
+  elf: [sell(2, 'candy_cane', 2, undefined, 8), sell(3, 'stocking', 1, undefined, 6), sell(5, 'snow_globe', 1, undefined, 4), buy('candy_cane', 2, 1, 8)],
 };
 
 /** The biome offer for a villager of this look at this level (null when the look has none). */

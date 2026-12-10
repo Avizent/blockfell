@@ -559,6 +559,17 @@ export class Villager extends Mob {
   }
 
   /** 2.24: a villager who has joined the player as a companion. */
+  /** 2.27: an unemployed villager becomes an elf: no job, and only gift offers. Sneak and use with a Candy Cane. */
+  becomeElf(): void {
+    this.setJob(null);
+    this.setVariant('elf');
+    this.trades = [];
+    for (let k = 1; k <= 4; k++) {
+      const lt = lookTradeFor('elf', k, this.seed + k * 7919);
+      if (lt) this.trades.push(lt);
+    }
+  }
+
   becomeCompanion(): void {
     this.companion = true;
     this.petOfPlayer = true;

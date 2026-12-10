@@ -437,6 +437,23 @@ blockItem('note_block', 'functional');
 blockItem('powder_snow', 'natural');
 // ---- 2.15
 blockItem('cobweb', 'natural');
+// 2.26: festive decorations
+blockItem('wreath', 'decoration');
+blockItem('candy_cane', 'decoration');
+blockItem('stocking', 'decoration');
+blockItem('snow_globe', 'decoration');
+blockItem('snowman', 'decoration');
+blockItem('string_lights', 'decoration');
+blockItem('festive_bulb', 'decoration');
+blockItem('fireplace', 'functional');
+blockItem('gift_box', 'functional', { fuel: 300 });
+// 2.27: potted spruce, the Christmas Tree, six ornaments and the Santa Hat (a cosmetic helmet)
+blockItem('potted_spruce', 'decoration');
+blockItem('christmas_tree', 'decoration');
+for (const [c, name] of [['red', 'Red'], ['green', 'Green'], ['blue', 'Blue'], ['yellow', 'Yellow'], ['white', 'White'], ['purple', 'Purple']] as const) {
+  add({ id: `ornament_${c}`, name: `${name} Ornament`, category: 'decoration', maxStack: 16 });
+}
+add({ id: 'santa_hat', name: 'Santa Hat', kind: 'armor', maxStack: 1, category: 'decoration', armor: { slot: 0, points: 0 }, durability: 500 });
 add({ id: 'weather_glass', name: 'Weather Glass', maxStack: 1, category: 'tools' });
 add({ id: 'blank_disc', name: 'Blank Disc', maxStack: 16, category: 'tools' });
 add({ id: 'music_disc', name: 'Music Disc', maxStack: 1, category: 'tools' });

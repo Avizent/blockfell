@@ -6,7 +6,7 @@ import { TheEnd } from './ui/TheEnd';
 import { TuneEditor } from './ui/TuneEditor';
 import { OptionsScreen, PauseMenu, DeathScreen, AdvancementsScreen, StatsScreen, LedgerScreen, SleepScreen, SignEditor, MapScreen, NameTagScreen } from './ui/GameMenus';
 import { HUD, Toasts } from './ui/HUD';
-import { SurvivalInventory, CraftingTableScreen, ChestScreen, BagScreen, FurnaceScreen, BrewingScreen, CreativeScreen, RuneTableScreen, TradeScreen } from './ui/InventoryUI';
+import { SurvivalInventory, CraftingTableScreen, ChestScreen, BagScreen, TreeScreen, FurnaceScreen, BrewingScreen, CreativeScreen, RuneTableScreen, TradeScreen } from './ui/InventoryUI';
 import { engine } from './engine/Engine';
 import { TouchControls, RotateHint } from './ui/TouchControls';
 
@@ -48,6 +48,7 @@ export function App() {
           {overlay === 'crafting' && <CraftingTableScreen />}
           {overlay === 'chest' && <ChestScreen />}
           {overlay === 'bag' && <BagScreen />}
+          {overlay === 'tree' && <TreeScreen />}
           {overlay === 'furnace' && <FurnaceScreen />}
           {overlay === 'brewing' && <BrewingScreen />}
           {overlay === 'creative' && <CreativeScreen />}

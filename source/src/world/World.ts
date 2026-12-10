@@ -45,7 +45,13 @@ export interface NoteEntity { type: 'note'; note: number }
 export interface JukeboxEntity { type: 'jukebox'; disc: Slot }
 /** 2.11: the tune written on a Tune Box. */
 export interface TuneBoxEntity { type: 'tunebox'; tune: import('../inventory/tunes').Tune }
-export type BlockEntity = ChestEntity | FurnaceEntity | BrewEntity | SignEntity | SpawnerEntity | NoteEntity | JukeboxEntity | TuneBoxEntity;
+/** 2.27: a Christmas Tree's 28 ornament slots. */
+export interface TreeEntity {
+  type: 'tree';
+  items: Slot[];
+}
+
+export type BlockEntity = ChestEntity | FurnaceEntity | BrewEntity | SignEntity | SpawnerEntity | NoteEntity | JukeboxEntity | TuneBoxEntity | TreeEntity;
 
 export interface WorldEvents extends Record<string, unknown> {
   blockChanged: { x: number; y: number; z: number; old: number; id: number; cause: string };

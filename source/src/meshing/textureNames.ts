@@ -69,6 +69,11 @@ const base = [
   'bamboo_side', 'bamboo_top', 'delve_bricks', 'delve_glow',
   // 2.21: more ores, and the stone variants (added last)
   'gold_ore', 'redstone_ore', 'lapis_ore', 'diamond_ore', 'granite', 'diorite', 'andesite', 'mud',
+  // 2.26: festive decorations (added last)
+  'wreath', 'candy_cane', 'stocking', 'snow_globe', 'string_lights', 'festive_bulb',
+  'fireplace_front', 'gift_box_front', 'gift_box_side', 'gift_box_top',
+  // 2.27
+  'potted_spruce',
 ];
 
 export const TEXTURE_NAMES: string[] = [

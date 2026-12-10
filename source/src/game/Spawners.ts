@@ -109,7 +109,7 @@ export class SpawnerSystem {
     }
     if (near >= MAX_NEARBY) return 0;
     let made = 0;
-    for (let attempt = 0; attempt < 4 && near + made < MAX_NEARBY; attempt++) {
+    for (let attempt = 0; attempt < 8 && near + made < MAX_NEARBY; attempt++) {
       const sx = x + Math.round((Math.random() - Math.random()) * SPAWN_RADIUS);
       const sz = z + Math.round((Math.random() - Math.random()) * SPAWN_RADIUS);
       const sy = y + Math.floor(Math.random() * 3) - 1;

@@ -357,6 +357,23 @@ export function ChestScreen() {
   );
 }
 
+/** 2.27: a Christmas Tree's 28 ornament slots (seven across, four down), with the player's inventory under them. */
+export function TreeScreen() {
+  const [c] = useController();
+  if (!c) return null;
+  return (
+    <Ctx.Provider value={c}>
+      <Panel w={176} h={184} c={c}>
+        <div className="label" style={{ position: 'absolute', left: '8rem', top: '5rem' }}>Christmas Tree</div>
+        {c.h.group('tree').map((r, i) => <SlotBox key={r.id} r={r} x={7 + (i % 7) * 18} y={17 + Math.floor(i / 7) * 18} />)}
+        <div className="label" style={{ position: 'absolute', left: '8rem', top: '90rem' }}>Inventory</div>
+        <PlayerSlots c={c} y={101} />
+      </Panel>
+      <CursorAndTooltip c={c} />
+    </Ctx.Provider>
+  );
+}
+
 /** 2.4: a Party Bag's nine slots, with the player's inventory under them. */
 export function BagScreen() {
   const [c] = useController();

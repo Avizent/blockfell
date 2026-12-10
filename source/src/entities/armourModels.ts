@@ -13,7 +13,7 @@ import type { Slot } from '../inventory/ItemStack';
 /** The colour plain (undyed) leather is tinted with. */
 export const LEATHER_TINT = 0xa66a3e;
 
-type Mat = 'leather' | 'iron' | 'wings' | 'moth' | 'party';
+type Mat = 'leather' | 'iron' | 'wings' | 'moth' | 'party' | 'santa';
 /** The colour a Party Hat is tinted with when it hasn't been dyed. */
 export const PARTY_TINT = 0xa862e8;
 /** One box of a piece: which humanoid part it sits on, its box, and how much bigger than the part it is drawn. */
@@ -54,7 +54,26 @@ function partyShells(): Shell[] {
   ];
 }
 
+/** 2.27: the Santa Hat - a red cone of three bands with a white brim and a white pompom. */
+function santaShells(): Shell[] {
+  const band = (name: string, size: [number, number, number], from: [number, number, number], trim: boolean): Shell => ({
+    on: 'head', grow: 1,
+    def: { name, size, pivot: [0, 0, 0], from, base: '#c8242c', noise: 0.04,
+      paint: (p) => {
+        p.clear('bottom');
+        if (trim) for (const f of SIDES) p.px(f, 0, 1, '#f2f2ee', f === 'front' || f === 'back' ? size[0] : size[2], 1);
+      } },
+  });
+  return [
+    band('a_santa1', [8, 3, 8], [-4, 8, -4], true),
+    band('a_santa2', [6, 3, 6], [-3, 11, -3], false),
+    band('a_santa3', [3, 3, 3], [-1.5, 14, -1.5], false),
+    { on: 'head', grow: 1, def: { name: 'a_santa_pom', size: [2, 2, 2], pivot: [0, 0, 0], from: [-1, 17, -1], base: '#ffffff', noise: 0.03, paint: () => { /* white */ } } },
+  ];
+}
+
 function shells(mat: Mat, slot: number): Shell[] {
+  if (mat === 'santa') return santaShells();
   if (mat === 'wings') return wingShells();
   if (mat === 'moth') return wingShells(true);
   if (mat === 'party') return partyShells();
@@ -163,6 +182,7 @@ function materialOf(id: string): Mat | null {
   if (id === 'star_wings') return 'wings';
   if (id === 'moth_wings') return 'moth';
   if (id === 'party_hat') return 'party';
+  if (id === 'santa_hat') return 'santa';
   if (id.startsWith('leather_')) return 'leather';
   if (id.startsWith('iron_')) return 'iron';
   return null;

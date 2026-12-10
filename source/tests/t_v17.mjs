@@ -343,7 +343,7 @@ if (run('gen') || run('dungeon') || run('save')) {
   dungeon = dungeons[0] ?? null;
   const mobs = [...new Set(dungeons.map((d) => d.mob))];
   check('dungeons are hidden underground (about one chunk in 8-10)', dungeons.length >= 5 && dungeons.every((d) => d.y >= 12 && d.y <= 56), { n: dungeons.length, ys: dungeons.map((d) => d.y) });
-  check('cages make Shamblers, Bone Archers or Crawlers', mobs.every((m) => ['shambler', 'skeleton', 'crawler'].includes(m)) && mobs.length >= 2, mobs);
+  check('cages make Shamblers, Bone Archers, Crawlers or Deepwatchers', mobs.every((m) => ['shambler', 'skeleton', 'crawler', 'deepwatcher'].includes(m)) && mobs.length >= 2, mobs);
   const compat = await ev(async () => {
     const { World } = await import('/src/world/World.ts');
     const B = window.__bf.B;

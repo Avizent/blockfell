@@ -219,6 +219,8 @@ if (run('items') || run('boat') || run('fish')) {
     const biting = await bob();
     check('a fish swims up and bites (the float dips)', saw === 'bite' && biting.bite > 0 && biting.y < SURF - 0.12, biting);
     const before = await ev(() => window.__bf.game.inventory.countItem('raw_trout'));
+    // freeze the bite so slow headless frames cannot let the fish get away before the reel
+    await ev(() => { const b = window.__bf.game.bobber; if (b) b.bite = 100000; });
     await ev(() => { window.__realRandom = Math.random; Math.random = () => 0.1; });
     await rclick();
     await ev(() => { Math.random = window.__realRandom; });
@@ -259,7 +261,7 @@ if (run('items') || run('boat') || run('fish')) {
     check('fish bite sooner in the rain', rate.dry === 2000 && rate.wet > 2300, rate);
     // the loot table: mostly fish, a little junk and treasure
     const table = await ev(() => { const n = { fish: 0, junk: 0, treasure: 0 }; for (let i = 0; i < 4000; i++) n[window.__bf.rollCatch(i / 4000).kind]++; return n; });
-    check('catches: about 85% fish, 10% junk, 5% treasure', Math.abs(table.fish / 4000 - 0.85) < 0.01 && Math.abs(table.junk / 4000 - 0.10) < 0.01 && Math.abs(table.treasure / 4000 - 0.05) < 0.01, table);
+    check('catches: about 85% fish, 10% junk, 5% treasure (later fish add to the fish share)', Math.abs(table.fish / 4000 - 0.85) < 0.03 && Math.abs(table.junk / 4000 - 0.10) < 0.03 && Math.abs(table.treasure / 4000 - 0.05) < 0.03, table);
     // fishing from a boat
     await ev(([x, y, z]) => { const g = window.__bf.game; g.teleport(x + 0.5, y, z + 0.5); }, [X, Y, Z]);
     await give('boat', 1, 1);

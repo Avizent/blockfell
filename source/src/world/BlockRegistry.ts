@@ -21,7 +21,7 @@ export const RENDER_RAIL = 7;       // 2.4: flat track whose shape comes from th
 export type ToolType = 'pickaxe' | 'axe' | 'shovel' | 'sword' | null;
 export type SoundType = 'stone' | 'wood' | 'grass' | 'gravel' | 'sand' | 'glass' | 'wool' | 'snow';
 export type Facing = 'n' | 'e' | 's' | 'w';
-export type Interaction = 'crafting' | 'furnace' | 'chest' | 'runes' | 'door' | 'bed' | 'gate' | 'trapdoor' | 'sign' | 'pot' | 'bell' | 'storm_bell' | 'cake' | 'brewing' | 'tunebox' | 'jukebox' | 'note' | null;
+export type Interaction = 'crafting' | 'furnace' | 'chest' | 'runes' | 'door' | 'bed' | 'gate' | 'trapdoor' | 'sign' | 'pot' | 'bell' | 'storm_bell' | 'cake' | 'brewing' | 'tunebox' | 'jukebox' | 'note' | 'tree' | null;
 export type Shape = 'slab' | 'stairs' | 'door' | 'bed' | 'wall_torch'
   | 'fence' | 'pane' | 'gate' | 'ladder' | 'trapdoor' | 'sign' | 'wall_sign' | 'lantern' | 'pot' | 'rail' | 'bunting' | 'cake' | 'carpet' | 'banner' | null;
 
@@ -1040,6 +1040,77 @@ export function facingVariant(base: string, facing: Facing): number {
   return byKey.get(`${base}:${facing}`)!.id;
 }
 
+// ---- 2.21: more ores (tiered), and the stone variants. Appended, so no saved id moves.
+export const GOLD_ORE = reg('gold_ore', 'Gold Ore', {
+  tex: 'gold_ore', hardness: 3, tool: 'pickaxe', requiresTool: true, minTier: 2,
+  drops: [{ item: 'raw_gold', min: 1, max: 1 }], xp: [0, 3],
+}).id;
+export const REDSTONE_ORE = reg('redstone_ore', 'Redstone Ore', {
+  tex: 'redstone_ore', hardness: 3, tool: 'pickaxe', requiresTool: true, minTier: 2,
+  drops: [{ item: 'redstone', min: 4, max: 5 }], xp: [1, 5],
+}).id;
+export const LAPIS_ORE = reg('lapis_ore', 'Lapis Lazuli Ore', {
+  tex: 'lapis_ore', hardness: 3, tool: 'pickaxe', requiresTool: true, minTier: 1,
+  drops: [{ item: 'lapis_lazuli', min: 4, max: 8 }], xp: [2, 5],
+}).id;
+export const DIAMOND_ORE = reg('diamond_ore', 'Diamond Ore', {
+  tex: 'diamond_ore', hardness: 4, tool: 'pickaxe', requiresTool: true, minTier: 2,
+  drops: [{ item: 'diamond', min: 1, max: 1 }], xp: [3, 7],
+}).id;
+/** 2.22: soft wet ground of the swamp biome. */
+export const MUD = reg('mud', 'Mud', {
+  tex: 'mud', hardness: 0.6, tool: 'shovel', sound: 'gravel',
+  drops: [{ item: 'mud', min: 1, max: 1 }],
+}).id;
+export const GRANITE = reg('granite', 'Granite', {
+  tex: 'granite', hardness: 1.5, tool: 'pickaxe', requiresTool: true,
+  drops: [{ item: 'granite', min: 1, max: 1 }],
+}).id;
+export const DIORITE = reg('diorite', 'Diorite', {
+  tex: 'diorite', hardness: 1.5, tool: 'pickaxe', requiresTool: true,
+  drops: [{ item: 'diorite', min: 1, max: 1 }],
+}).id;
+export const ANDESITE = reg('andesite', 'Andesite', {
+  tex: 'andesite', hardness: 1.5, tool: 'pickaxe', requiresTool: true,
+  drops: [{ item: 'andesite', min: 1, max: 1 }],
+}).id;
+
+// ======================================================================
+// Version 2.26: festive decorations (appended; the ids of older blocks never change).
+// ======================================================================
+const FLAT = { render: RENDER_CROSS, opaque: false, solid: false, cutout: true, lightOpacity: 0, hardness: 0.2, sound: 'grass' } as const;
+export const WREATH = reg('wreath', 'Wreath', { ...FLAT, tex: 'wreath' }).id;
+export const CANDY_CANE = reg('candy_cane', 'Candy Cane', { ...FLAT, tex: 'candy_cane' }).id;
+export const STOCKING = reg('stocking', 'Stocking', { ...FLAT, tex: 'stocking' }).id;
+export const SNOW_GLOBE = reg('snow_globe', 'Snow Globe', { ...FLAT, tex: 'snow_globe', hardness: 0.3, sound: 'glass' }).id;
+export const STRING_LIGHTS = reg('string_lights', 'String Lights', { ...FLAT, tex: 'string_lights', lightEmission: 11, hardness: 0 }).id;
+export const FESTIVE_BULB = reg('festive_bulb', 'Festive Bulb', { tex: 'festive_bulb', lightEmission: 14, hardness: 0.3, sound: 'glass' }).id;
+// A snowman is three stacked boxes (1/16 units) and reads as a solid figure.
+export const SNOWMAN = reg('snowman', 'Snowman', {
+  render: RENDER_MODEL, tex: 'snow', opaque: false, solid: true, lightOpacity: 0, hardness: 0.2, tool: 'shovel', sound: 'snow',
+  model: [3, 0, 3, 13, 7, 13, 4, 7, 4, 12, 13, 12, 5, 13, 5, 11, 16, 11],
+  drops: [{ item: 'snowball', min: 3, max: 3 }], item: 'snowman',
+}).id;
+export const FIREPLACE = orientable('fireplace', 'Fireplace', {
+  front: 'fireplace_front', side: 'stone_bricks', top: 'stone_bricks', hardness: 2, tool: 'pickaxe',
+  requiresTool: true, lightEmission: 13, drops: [{ item: 'fireplace', min: 1, max: 1 }],
+});
+// A gift box is a chest with a wrapped look: it stores 27 items and spills them when broken.
+export const GIFT_BOX = orientable('gift_box', 'Gift Box', {
+  front: 'gift_box_front', side: 'gift_box_side', top: 'gift_box_top', hardness: 2.5, tool: 'axe', sound: 'wood',
+  interact: 'chest', drops: [{ item: 'gift_box', min: 1, max: 1 }],
+});
+
+// 2.27: a potted spruce (bonemeal turns it into a Christmas Tree) and the tree itself, with 28 ornament slots.
+export const POTTED_SPRUCE = reg('potted_spruce', 'Potted Spruce', { ...FLAT, tex: 'potted_spruce', hardness: 0 }).id;
+export const CHRISTMAS_TREE = reg('christmas_tree', 'Christmas Tree', {
+  render: RENDER_MODEL, tex: 'spruce_leaves', opaque: false, solid: true, cutout: true, lightOpacity: 1, hardness: 1,
+  tool: 'axe', sound: 'grass', interact: 'tree',
+  model: [2, 0, 2, 14, 5, 14, 3, 5, 3, 13, 10, 13, 4, 10, 4, 12, 14, 12, 6, 14, 6, 10, 16, 10],
+  drops: [{ item: 'christmas_tree', min: 1, max: 1 }], item: 'christmas_tree',
+}).id;
+
+// 2.28 fix: the lookup tables are filled after every block is defined (2.21 ores and 2.26/2.27 blocks were missing from them)
 // ---- dense lookup tables for hot loops (meshing, lighting, physics, raycasting) ----
 export const IS_WATER = new Uint8Array(BLOCK_LIMIT);
 export const IS_LAVA = new Uint8Array(BLOCK_LIMIT);
@@ -1212,41 +1283,6 @@ export function collisionAt(get: (x: number, y: number, z: number) => number, id
   if (k) return CONNECT_COLLIDE[k][connectMaskAt(get, id, x, y, z)];
   return COLLISION[id];
 }
-
-// ---- 2.21: more ores (tiered), and the stone variants. Appended, so no saved id moves.
-export const GOLD_ORE = reg('gold_ore', 'Gold Ore', {
-  tex: 'gold_ore', hardness: 3, tool: 'pickaxe', requiresTool: true, minTier: 2,
-  drops: [{ item: 'raw_gold', min: 1, max: 1 }], xp: [0, 3],
-}).id;
-export const REDSTONE_ORE = reg('redstone_ore', 'Redstone Ore', {
-  tex: 'redstone_ore', hardness: 3, tool: 'pickaxe', requiresTool: true, minTier: 2,
-  drops: [{ item: 'redstone', min: 4, max: 5 }], xp: [1, 5],
-}).id;
-export const LAPIS_ORE = reg('lapis_ore', 'Lapis Lazuli Ore', {
-  tex: 'lapis_ore', hardness: 3, tool: 'pickaxe', requiresTool: true, minTier: 1,
-  drops: [{ item: 'lapis_lazuli', min: 4, max: 8 }], xp: [2, 5],
-}).id;
-export const DIAMOND_ORE = reg('diamond_ore', 'Diamond Ore', {
-  tex: 'diamond_ore', hardness: 4, tool: 'pickaxe', requiresTool: true, minTier: 2,
-  drops: [{ item: 'diamond', min: 1, max: 1 }], xp: [3, 7],
-}).id;
-/** 2.22: soft wet ground of the swamp biome. */
-export const MUD = reg('mud', 'Mud', {
-  tex: 'mud', hardness: 0.6, tool: 'shovel', sound: 'gravel',
-  drops: [{ item: 'mud', min: 1, max: 1 }],
-}).id;
-export const GRANITE = reg('granite', 'Granite', {
-  tex: 'granite', hardness: 1.5, tool: 'pickaxe', requiresTool: true,
-  drops: [{ item: 'granite', min: 1, max: 1 }],
-}).id;
-export const DIORITE = reg('diorite', 'Diorite', {
-  tex: 'diorite', hardness: 1.5, tool: 'pickaxe', requiresTool: true,
-  drops: [{ item: 'diorite', min: 1, max: 1 }],
-}).id;
-export const ANDESITE = reg('andesite', 'Andesite', {
-  tex: 'andesite', hardness: 1.5, tool: 'pickaxe', requiresTool: true,
-  drops: [{ item: 'andesite', min: 1, max: 1 }],
-}).id;
 
 // unknown ids (and UNLOADED) behave like opaque stone so corrupt data never produces holes
 for (let i = 0; i < BLOCK_LIMIT; i++) {

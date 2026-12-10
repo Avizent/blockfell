@@ -58,6 +58,7 @@ export function supportOk(world: World, id: number, x: number, y: number, z: num
   if (B.CROP_STAGE[id] >= 0) return B.IS_FARMLAND(below);
   if (id === B.GLOWCAP || id === B.STARBLOOM || id === B.BALLOONS) return solidTop(below);   // 2.0/2.2/2.4: any solid floor
   if (d.shape === 'bunting') return B.IS_SOLID[world.getBlock(x, y + 1, z)] === 1;   // hangs from the block above
+  if (id === B.STRING_LIGHTS) return B.IS_SOLID[world.getBlock(x, y + 1, z)] === 1;   // 2.27: string lights hang from a ceiling
   if (d.shape === 'carpet') return solidTop(below);
   if (d.shape === 'banner') return B.IS_SOLID[below] === 1;
   if (B.RENDER[id] === B.RENDER_CROSS) return below === B.GRASS || below === B.DIRT || below === B.SNOWY_GRASS;

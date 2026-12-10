@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { World, BlockEntity, ChestEntity, FurnaceEntity, BrewEntity, SignEntity, posKey, UNLOADED } from '../world/World';
+import { World, BlockEntity, ChestEntity, FurnaceEntity, BrewEntity, SignEntity, TreeEntity, posKey, UNLOADED } from '../world/World';
 import { ChunkManager } from '../world/ChunkManager';
 import * as B from '../world/BlockRegistry';
 import { SEA_LEVEL, TICKS_PER_SECOND, WORLD_HEIGHT, chunkKey, GAME_VERSION, SAVE_FORMAT, localIndex } from '../world/constants';
@@ -33,6 +33,7 @@ import { raycast, RayHit } from '../interaction/VoxelRaycaster';
 import { breakProgressPerTick, canHarvest } from '../interaction/BlockBreaking';
 import { resolvePlacement, needsSupport, supportOk, partnerOf, lookFacing, faceFacing } from '../interaction/BlockPlacement';
 import { SignRenderer } from '../render/SignRenderer';
+import { TreeOrnaments } from '../render/TreeOrnaments';
 import { SpawnerRenderer } from '../render/SpawnerRenderer';
 import { SpawnerSystem } from './Spawners';
 import { Painting, placePainting } from '../entities/Painting';
@@ -173,6 +174,7 @@ export class Game implements EntityHost, PrecipSource {
   tradeWith: Villager | null = null;
   /** Signs: boards and text drawn from their block entities. */
   readonly signs: SignRenderer;
+  readonly treeOrnaments: TreeOrnaments;
   readonly spawners: SpawnerSystem;
   readonly spawnerFigures: SpawnerRenderer;
   /** The sign whose text is being edited. */
@@ -273,6 +275,8 @@ export class Game implements EntityHost, PrecipSource {
     this.precip = new Precipitation(r.scene);
     this.signs = new SignRenderer(r.atlas);
     r.scene.add(this.signs.group);
+    this.treeOrnaments = new TreeOrnaments();
+    r.scene.add(this.treeOrnaments.group);
     this.spawnerFigures = new SpawnerRenderer();
     r.scene.add(this.spawnerFigures.group);
     this.outline = new BlockOutline(r.scene);
@@ -642,6 +646,7 @@ export class Game implements EntityHost, PrecipSource {
     this.crack.dispose();
     this.hand.dispose();
     this.signs.dispose();
+    this.treeOrnaments.dispose();
     this.spawnerFigures.dispose();
     this.spawnerFigures.group.removeFromParent();
     this.fishLine.removeFromParent();
@@ -797,7 +802,7 @@ export class Game implements EntityHost, PrecipSource {
     ui.set({ overlay: this.openKind });
   }
 
-  openBlockUI(x: number, y: number, z: number, kind: 'crafting' | 'furnace' | 'chest' | 'runes' | 'brewing'): void {
+  openBlockUI(x: number, y: number, z: number, kind: 'crafting' | 'furnace' | 'chest' | 'runes' | 'brewing' | 'tree'): void {
     const h = this.makeHandler();
     const key = posKey(x, y, z);
     if (kind === 'runes') {
@@ -821,6 +826,14 @@ export class Game implements EntityHost, PrecipSource {
       h.addGroup('chest', c, 0, 27);
       this.sound('chest_open', x + 0.5, y + 0.5, z + 0.5, 0.6);
       this.progress.grant('chest');
+    } else if (kind === 'tree') {
+      // 2.27: a Christmas Tree's 28 ornament slots
+      let be = this.world.blockEntities.get(key) as TreeEntity | undefined;
+      if (!be || be.type !== 'tree') { be = { type: 'tree', items: new Array(28).fill(null) }; this.world.blockEntities.set(key, be); }
+      const c = new Container(28);
+      c.slots = be.items;
+      h.addGroup('tree', c, 0, 28);
+      this.sound('chest_open', x + 0.5, y + 0.5, z + 0.5, 0.6);
     } else if (kind === 'brewing') {
       let be = this.world.blockEntities.get(key) as BrewEntity | undefined;
       if (!be || be.type !== 'brewing') {
@@ -1046,6 +1059,17 @@ export class Game implements EntityHost, PrecipSource {
     b.takeSeat(near);
     this.sound('click', b.x, b.y, b.z, 0.5, 1.2);
     pushChat(`${near instanceof Villager ? near.name : near.spec.name} sits in the bow. Sneak and use the boat to let it out.`);
+  }
+
+  /** 2.27: a Candy Cane turns a villager into an elf (no job, gift offers). One cane is used. */
+  villagerElfTap(v: Villager): void {
+    if (v.isChild) { pushChat(`${v.name} is too young to be an elf.`); return; }
+    if (v.variant === 'elf') { pushChat(`${v.name} is already an elf.`); return; }
+    const slot = this.inventory.selected;
+    v.becomeElf();
+    if (!this.player.creative) this.consume(slot);
+    this.sound('villager_yes', v.x, v.y + v.height * 0.82, v.z, 0.6, 1.3);
+    pushChat(`${v.name} is an elf now. Sneak and use them to trade gifts.`);
   }
 
   /** 2.24: sneak and use on a villager with an empty hand: it joins you, then a second tap makes it stay or follow. */
@@ -1613,6 +1637,7 @@ export class Game implements EntityHost, PrecipSource {
     this.runScheduled();
     this.fluids.tick(this.tickCount);
     if (this.tickCount % 20 === 0) this.checkGraves();
+    if (this.tickCount % 6 === 0) this.fireplaceFx();
     this.spawners.tick();
     this.tickLavaAmbience();
     this.tickRandom();
@@ -1974,6 +1999,22 @@ export class Game implements EntityHost, PrecipSource {
       for (const dy of [0, 1, -1]) if (usable(bx + dx, by + dy, bz + dz)) return { x: bx + dx, y: by + dy, z: bz + dz };
     }
     return null;
+  }
+
+  /** 2.26: lit fireplaces near the player send up smoke and sparks (a small scan around the player every 6 ticks). */
+  private fireplaceFx(): void {
+    const p = this.player;
+    const cx = Math.floor(p.x), cy = Math.floor(p.y), cz = Math.floor(p.z);
+    const R = 6;
+    for (let dx = -R; dx <= R; dx++) for (let dz = -R; dz <= R; dz++) for (let dy = -2; dy <= 2; dy++) {
+      const x = cx + dx, y = cy + dy, z = cz + dz;
+      const id = this.world.getBlock(x, y, z);
+      // 2.27: a snow globe keeps snow falling inside its glass
+      if (id === B.SNOW_GLOBE) { if (Math.random() < 0.35) this.effect('snow', x + 0.5, y + 0.75, z + 0.5, 1); continue; }
+      if (!B.FIREPLACE.includes(id)) continue;
+      if (Math.random() < 0.5) this.effect('smoke', x + 0.5, y + 1.1, z + 0.5, 1);
+      if (Math.random() < 0.2) this.effect('flame', x + 0.3 + Math.random() * 0.4, y + 0.9, z + 0.3 + Math.random() * 0.4, 1);
+    }
   }
 
   /** 2.24: every 20 ticks, forget graves whose chest is empty or gone, and take down their torch. */
@@ -2502,6 +2543,8 @@ export class Game implements EntityHost, PrecipSource {
     // ---- 2.3: name tags, sheep (dye, shears), farm animals (their food), Fox Cubs, Snow Pals
     // ---- piggyback: sneak + use with an empty hand lifts a calm creature onto your back; sneak + use sets it down
     if (rmbPress && p.sneaking && this.carried) { this.hand.swing(); this.putDown(); this.useDelay = 4; return; }
+    // 2.27: sneak and use a Candy Cane on a villager to make it an elf that trades gifts
+    if (rmbPress && p.sneaking && this.targetMob instanceof Villager && this.targetMob.alive && this.inventory.selectedStack?.id === 'candy_cane') { this.hand.swing(); this.useDelay = 4; this.villagerElfTap(this.targetMob); return; }
     if (rmbPress && p.sneaking && this.targetMob instanceof Villager && this.targetMob.alive && !this.inventory.selectedStack) { this.hand.swing(); this.useDelay = 4; this.villagerCompanionTap(this.targetMob); return; }
     if (rmbPress && p.sneaking && this.targetMob?.alive && !this.inventory.selectedStack && this.canPiggyback(this.targetMob)) { this.hand.swing(); this.pickUp(this.targetMob); this.useDelay = 4; return; }
     if (rmbPress && this.targetMob?.alive && this.useOnMob(this.targetMob, false)) {
@@ -2919,7 +2962,7 @@ export class Game implements EntityHost, PrecipSource {
     // containers spill their contents
     const be = this.world.blockEntities.get(posKey(x, y, z));
     if (be && be.type === 'jukebox' && be.disc) { this.scatter(be.disc, x + 0.5, y + 0.5, z + 0.5); be.disc = null; this.jukes.delete(posKey(x, y, z)); }
-    if (be && (be.type === 'chest' || be.type === 'furnace' || be.type === 'brewing')) {
+    if (be && (be.type === 'chest' || be.type === 'furnace' || be.type === 'brewing' || be.type === 'tree')) {
       if (be.type === 'chest' && (be as ChestEntity).loot) this.fillLoot(be as ChestEntity, x, y, z);
       for (const s of be.items) if (s) this.scatter(s, x + 0.5, y + 0.5, z + 0.5);
     }
@@ -3153,6 +3196,7 @@ export class Game implements EntityHost, PrecipSource {
     else if (kind === 'bell') this.villages.ring(x, y, z);
     else if (kind === 'cake') this.eatCake(x, y, z);
     else if (kind === 'tunebox') this.openTuneBox(x, y, z);
+    else if (kind === 'tree') this.openBlockUI(x, y, z, 'tree');
     else if (kind === 'jukebox') this.useJukebox(x, y, z);
     else if (kind === 'note') this.tuneNote(x, y, z);
     else if (kind === 'storm_bell') { if (this.star) this.star.ringBell(x, y, z); else pushChat('The Storm Bell is silent here.'); }
@@ -4274,6 +4318,12 @@ export class Game implements EntityHost, PrecipSource {
   /** Bone meal: crops grow a few stages; on grass, tall grass and flowers sprout around. */
   useBoneMeal(x: number, y: number, z: number): boolean {
     const id = this.world.getBlock(x, y, z);
+    // 2.27: a potted spruce grows into a Christmas Tree
+    if (id === B.POTTED_SPRUCE) {
+      this.world.setBlock(x, y, z, B.CHRISTMAS_TREE, 'player');
+      this.effect('happy', x + 0.5, y + 0.8, z + 0.5, 10);
+      return true;
+    }
     const stages = B.cropStages(id);
     if (stages) {
       const s = B.CROP_STAGE[id];
@@ -4734,6 +4784,7 @@ export class Game implements EntityHost, PrecipSource {
     else if (this.targetStand && !p.dead && ui.get().overlay === null) this.outline.show(0, 0, 0, this.targetStand.hitBounds());
     else this.outline.hide();
     this.signs.update(this.world, cam.position, (x, y, z) => this.brightnessAt(x, y, z));
+    this.treeOrnaments.update(this.world, cam.position, (x, y, z) => this.brightnessAt(x, y, z));
     this.spawnerFigures.update(this.spawners, cam.position, (x, y, z) => this.brightnessAt(x, y, z), this.paused ? 0 : dt);
     const handLight = this.brightnessAt(p.x, p.eyeY, p.z);
     this.hand.root.visible = this.sleepTicks === 0 && !third;   // no hand while lying in bed

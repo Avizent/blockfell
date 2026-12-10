@@ -249,3 +249,19 @@ for (const c of DYE_COLORS) {
   shaped(['WW'], { W: woolKey(c) }, `carpet_${c}`, 3);
   shaped(['WWW', 'WWW', ' S '], { W: woolKey(c), S: 'stick' }, `banner_${c}`);
 }
+
+// ---- 2.26: festive decorations (a wreath, candy canes, stockings, snow globes, snowmen, lights, bulbs, fireplaces, gift boxes)
+shaped([' L ', 'LRL', ' L '], { L: 'spruce_leaves', R: 'red_dye' }, 'wreath');
+shapeless(['red_dye', 'snowball'], 'candy_cane', 2);
+shaped(['RR', 'R ', 'RW'], { R: woolKey('red'), W: 'snowball' }, 'stocking');
+shaped([' G ', 'GSG', 'PPP'], { G: 'glass', S: 'snowball', P: 'planks' }, 'snow_globe');
+shaped(['S', 'S', 'S'], { S: 'snowball' }, 'snowman');
+shapeless(['string', 'glass'], 'string_lights', 4);
+shapeless(['glass', 'red_dye'], 'festive_bulb', 2);
+shaped(['SSS', 'SCS', 'SSS'], { S: 'stone_bricks', C: 'coal' }, 'fireplace');
+shaped(['WWW', 'WRW', 'WWW'], { W: woolKey('red'), R: 'string' }, 'gift_box');
+
+// ---- 2.27: Santa Hat, ornaments, and a potted spruce (bonemeal on it makes a Christmas Tree)
+shaped(['RRR', 'RWR'], { R: woolKey('red'), W: 'wool' }, 'santa_hat');
+for (const c of ['red', 'green', 'blue', 'yellow', 'white', 'purple']) shapeless([`${c}_dye`, 'amber'], `ornament_${c}`, 2);
+shapeless(['flower_pot', 'spruce_leaves'], 'potted_spruce');

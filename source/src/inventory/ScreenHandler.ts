@@ -5,7 +5,7 @@ import { getItem, maxStackOf } from './ItemRegistry';
 import { recipes, specialCraft } from '../crafting/recipes';
 import { canInscribe } from './Enchantments';
 
-export type SlotGroup = 'hotbar' | 'main' | 'armor' | 'offhand' | 'craft' | 'output' | 'chest' | 'furnace_in' | 'furnace_fuel' | 'furnace_out' | 'brew_bottle' | 'brew_ingredient' | 'brew_fuel' | 'rune_item' | 'rune_shards';
+export type SlotGroup = 'hotbar' | 'main' | 'armor' | 'offhand' | 'craft' | 'output' | 'chest' | 'furnace_in' | 'furnace_fuel' | 'furnace_out' | 'brew_bottle' | 'brew_ingredient' | 'brew_fuel' | 'rune_item' | 'rune_shards' | 'tree';
 
 export interface SlotRef {
   id: string;               // unique within the screen (React key / hit testing)
@@ -104,6 +104,8 @@ export class ScreenHandler {
         return stack.id === 'rune_shard' ? def.maxStack : 0;
       case 'chest':
         return this.noBags && stack.id === 'party_bag' ? 0 : def.maxStack;
+      case 'tree':
+        return stack.id.startsWith('ornament_') ? def.maxStack : 0;
       default:
         return def.maxStack;
     }
@@ -183,6 +185,7 @@ export class ScreenHandler {
       case 'main': {
         const other = ref.group === 'hotbar' ? main : hot;
         if (has('chest')) return this.group('chest');
+        if (has('tree')) return s.id.startsWith('ornament_') ? this.group('tree') : other;
         if (has('rune_item')) {
           if (s.id === 'rune_shard') return this.group('rune_shards');
           if (canInscribe({ ...s, count: 1 }) && !this.get(this.group('rune_item')[0])) return this.group('rune_item');
