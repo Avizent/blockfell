@@ -18,6 +18,7 @@ import { Gloommoth } from './Gloommoth';
 import { Hootlet } from './Hootlet';
 import { Axolotl, Squid, Guardian } from './Aquatic';
 import { WanderingTrader } from './WanderingTrader';
+import { Claus } from './Claus';
 import { FarmAnimal, Sheep, Sporecap, FARM_TYPES, FARM_GROW_TICKS, naturalWool } from './FarmAnimal';
 import { Fox } from './Fox';
 import { SnowPal } from './SnowPal';
@@ -101,7 +102,7 @@ export class EntityManager implements EntityQueries {
   }
 
   spawnMob(type: MobType, x: number, y: number, z: number, host: EntityHost): Mob {
-    const m = type === 'villager' ? new Villager(host) : type === 'trader' ? new WanderingTrader(host) : type === 'sentinel' ? new Sentinel(host) : type === 'deepwatcher' ? new Deepwatcher(host) : type === 'hound' ? new Hound(host)
+    const m = type === 'villager' ? new Villager(host) : type === 'trader' ? new WanderingTrader(host) : type === 'claus' ? new Claus(host) : type === 'sentinel' ? new Sentinel(host) : type === 'deepwatcher' ? new Deepwatcher(host) : type === 'hound' ? new Hound(host)
       : type === 'ashboar' ? new Ashboar(host) : type === 'hollowdrake' ? new Hollowdrake(host) : type === 'drifter' ? new Drifter(host) : type === 'powderbug' ? new Powderbug(host) : type === 'gloommoth' ? new Gloommoth(host) : type === 'hootlet' || type === 'parrot' ? new Hootlet(host, type) : type === 'axolotl' ? new Axolotl(host) : type === 'squid' ? new Squid(host) : type === 'guardian' ? new Guardian(host)
       : type === 'sheep' ? new Sheep(host) : type === 'sporecap' ? new Sporecap(host) : FARM_TYPES.includes(type) ? new FarmAnimal(type, host)
       : type === 'horse' ? new Horse(host) : type === 'fox' ? new Fox(host) : type === 'snowpal' ? new SnowPal(host) : isWildKind(type) ? new Wildling(type, host) : new Mob(type, host);
@@ -555,6 +556,18 @@ export class EntityManager implements EntityQueries {
       if (!spot || spot.ground === STONE || spot.ground === SNOW) continue;
       const m = this.spawnMob('trader', spot.x, spot.y, spot.z, host);
       return m instanceof WanderingTrader ? m : null;
+    }
+    return null;
+  }
+
+  /** 2.28: Claus visits the snowy lands 24-40 blocks away, one at a time, on snow only. */
+  trySpawnClaus(host: EntityHost): Claus | null {
+    if (this.list.some((e) => e instanceof Claus && !e.removed)) return null;
+    for (let tries = 0; tries < 300; tries++) {
+      const spot = this.findSpawnSpot(host, 24, 40, false);
+      if (!spot || spot.ground !== SNOW) continue;
+      const m = this.spawnMob('claus', spot.x, spot.y, spot.z, host);
+      return m instanceof Claus ? m : null;
     }
     return null;
   }

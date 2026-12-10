@@ -143,8 +143,16 @@ const LOOK_OFFERS: Record<string, O[]> = {
   jungle: [sell(2, 'bamboo', 8, undefined, 6), buy('bamboo', 10, 2, 4)],
   taiga: [sell(2, 'spruce_log', 6, undefined, 6), buy('spruce_log', 8, 2, 4), sell(3, 'snow', 4, undefined, 6)],
   // 2.27: elves trade gifts
+  santa: [sell(2, 'candy_cane', 3, undefined, 8), sell(4, 'stocking', 2, undefined, 6), sell(4, 'gift_box', 1, undefined, 6), sell(5, 'snow_globe', 1, undefined, 4), sell(6, 'santa_hat', 1, undefined, 2), buy('candy_cane', 2, 1, 8)],
   elf: [sell(2, 'candy_cane', 2, undefined, 8), sell(3, 'stocking', 1, undefined, 6), sell(5, 'snow_globe', 1, undefined, 4), buy('candy_cane', 2, 1, 8)],
 };
+
+/** 2.28: Claus's wares - the festive goods, for Amber. Built from the same offer table as the looks. */
+export function clausTrades(): Trade[] {
+  return (LOOK_OFFERS.santa ?? []).map((o) => ({
+    cost: o.cost, cost2: o.cost2, result: o.result, ench: o.ench, uses: 0, maxUses: o.max ?? 4, xp: 2, tier: 1,
+  }));
+}
 
 /** The biome offer for a villager of this look at this level (null when the look has none). */
 export function lookTradeFor(look: string | null, level: number, seed: number): Trade | null {

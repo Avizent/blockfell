@@ -40,6 +40,7 @@ import { Painting, placePainting } from '../entities/Painting';
 import { Boat, BOAT_HEIGHT, BOAT_WIDTH, BOAT_DRAFT, waterSurfaceAt } from '../entities/Boat';
 import { Bobber, rollCatch } from '../entities/Fishing';
 import { WanderingTrader } from '../entities/WanderingTrader';
+import { CLAUS_EVERY } from '../entities/Claus';
 import { Hootlet, HOOTLET_FOOD } from '../entities/Hootlet';
 import { Wildling, WILD_FOOD, WILD_INFO, WILD_KINDS, type WildKind } from '../entities/Wildling';
 import { Axolotl, Guardian, isFishItem } from '../entities/Aquatic';
@@ -1621,6 +1622,7 @@ export class Game implements EntityHost, PrecipSource {
     this.weather.tick(this.rules.doWeatherCycle);
     this.tickWeather();
     this.tickTrader();
+    this.tickClaus();
     this.tickMusic();
     this.entities.mobSpawning = this.rules.doMobSpawning;
     this.entities.tick(this);
@@ -4219,6 +4221,19 @@ export class Game implements EntityHost, PrecipSource {
 
   /** 2.11: a Wandering Trader visits the overworld now and then, in daylight, never in a storm. */
   private traderWait = 9000 + Math.floor(Math.random() * 9000);
+  /** 2.28: Claus, Father Christmas, visits the snowy lands every 30 minutes in daylight. */
+  private clausWait = CLAUS_EVERY;
+  private tickClaus(): void {
+    if (this.dim !== OVERWORLD || this.player.dead) return;
+    if (--this.clausWait > 0) return;
+    this.clausWait = 400;       // try again soon if the moment is wrong
+    if (!this.isDay() || this.weather.rain > 0.3 || this.timeOfDayNow() > 9000 || this.screen) return;
+    const c = this.entities.trySpawnClaus(this);
+    if (!c) return;
+    this.clausWait = CLAUS_EVERY;
+    pushChat('Claus has arrived in the snowy lands! Look for the red coat and the white pompom.');
+    this.sound('villager', c.x, c.y + 1.6, c.z, 0.8, 1.0);
+  }
   private tickTrader(): void {
     if (this.dim !== OVERWORLD || this.player.dead) return;
     if (--this.traderWait > 0) return;
