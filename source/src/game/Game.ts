@@ -43,6 +43,7 @@ import { WanderingTrader } from '../entities/WanderingTrader';
 import { CLAUS_EVERY } from '../entities/Claus';
 import { Hootlet, HOOTLET_FOOD } from '../entities/Hootlet';
 import { Wildling, WILD_FOOD, WILD_INFO, WILD_KINDS, type WildKind } from '../entities/Wildling';
+import { isCaptureOrb } from '../entities/Elements';
 import { Axolotl, Guardian, isFishItem } from '../entities/Aquatic';
 import { Fireworks } from './Fireworks';
 import { FISH } from '../inventory/fish';
@@ -500,12 +501,12 @@ export class Game implements EntityHost, PrecipSource {
   }
 
   /** Throws a Capture Orb where the player is looking. */
-  private throwOrb(slot: number): void {
+  private throwOrb(slot: number, orbId = 'capture_orb'): void {
     const p = this.player;
     const [ex, ey, ez] = this.eye();
     const [dx, dy, dz] = this.lookDir();
     const speed = 1.4;
-    this.entities.spawnOrb(ex + dx * 0.4, ey - 0.1 + dy * 0.4, ez + dz * 0.4, dx * speed + p.vx, dy * speed + (p.onGround ? 0 : p.vy * 0.5), dz * speed + p.vz, p.sneaking);
+    this.entities.spawnOrb(ex + dx * 0.4, ey - 0.1 + dy * 0.4, ez + dz * 0.4, dx * speed + p.vx, dy * speed + (p.onGround ? 0 : p.vy * 0.5), dz * speed + p.vz, p.sneaking, orbId);
     this.sound('throw', p.x, p.eyeY, p.z, 0.5, 1.1);
     if (!p.creative) this.consume(slot);
     this.progress.add('orbs_thrown');
@@ -3056,7 +3057,7 @@ export class Game implements EntityHost, PrecipSource {
         return;
       }
       // 2.3: throw a snowball (holding the button keeps throwing); Coal on two stacked Snow Blocks makes a Snow Pal
-      if (held.id === 'capture_orb' && slotIndex !== OFFHAND) { this.throwOrb(slotIndex); this.hand.swing(); return; }
+      if (isCaptureOrb(held.id) && slotIndex !== OFFHAND) { this.throwOrb(slotIndex, held.id); this.hand.swing(); return; }
       if (held.id === 'creature_ledger' && pressed) { this.engine.openOverlay('ledger'); return; }
       if (held.id === 'snowball' && slotIndex !== OFFHAND) { this.throwSnowball(slotIndex); this.hand.swing(); return; }
       if (held.id === 'glass_bottle' && pressed && slotIndex !== OFFHAND) {

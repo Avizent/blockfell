@@ -467,4 +467,11 @@ for (const c of DYE_COLORS) familyItem(`banner_${c}`, B.BANNERS[`banner_${c}`].e
 
 // ---- 2.17: catching creatures
 add({ id: 'capture_orb', name: 'Capture Orb', category: 'tools' });
+// 2.29: typed Capture Orbs (made from a Capture Orb and an element ingredient; see Elements.ts)
+add({ id: 'fire_orb', name: 'Fire Orb', category: 'tools' });
+add({ id: 'water_orb', name: 'Water Orb', category: 'tools' });
+add({ id: 'grass_orb', name: 'Grass Orb', category: 'tools' });
+add({ id: 'electric_orb', name: 'Electric Orb', category: 'tools' });
+add({ id: 'ice_orb', name: 'Ice Orb', category: 'tools' });
+add({ id: 'stone_orb', name: 'Stone Orb', category: 'tools' });
 add({ id: 'creature_ledger', name: 'Creature Ledger', category: 'tools', maxStack: 1 });

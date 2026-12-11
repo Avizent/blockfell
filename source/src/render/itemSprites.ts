@@ -1323,6 +1323,15 @@ SPRITES.capture_orb = {
   ],
   pal: { o: [16, 56, 64], T: [94, 224, 208], W: [226, 255, 250], D: [40, 150, 150], B: [255, 210, 58], Y: [255, 245, 170] },
 };
+// 2.29: typed Capture Orbs share the Capture Orb shape; only the ball colour changes
+const ORB_COLOURS: Record<string, [number, number, number]> = {
+  fire_orb: [255, 120, 40], water_orb: [60, 140, 255], grass_orb: [90, 200, 90],
+  electric_orb: [200, 120, 255], ice_orb: [170, 235, 255], stone_orb: [160, 160, 160],
+};
+for (const [id, c] of Object.entries(ORB_COLOURS)) {
+  const dark = c.map((v) => Math.round(v * 0.65)) as [number, number, number];
+  SPRITES[id] = { map: SPRITES.capture_orb.map, pal: { ...SPRITES.capture_orb.pal, T: c, D: dark } };
+}
 SPRITES.creature_ledger = {
   map: [
     '................', '..oooooooooo....', '.oGGGGGGGGGGo...', '.oGLLLLLLLLGo...', '.oGLPPPPPPLGo...', '.oGLPpppPPLGo...',

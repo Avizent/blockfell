@@ -11,6 +11,7 @@ import type { WeatherKind } from '../systems/WeatherSystem';
 import { mapImage, MAP_PX, MAP_SCALE, compassName } from '../render/mapImage';
 import { NAME_TAG_MAX } from '../entities/Mob';
 import { WILD_INFO, WILD_KINDS } from '../entities/Wildling';
+import { ELEMENT_NAME, WILD_ELEMENT } from '../entities/Elements';
 
 const WEATHER_NAMES: Record<WeatherKind, string> = { clear: 'Clear', rain: 'Rain', thunder: 'Thunderstorm' };
 
@@ -361,6 +362,7 @@ export function LedgerScreen() {
               <div className="shadow" style={{ fontSize: 22 }}>{seen ? info.name : '???'} {caught > 0 ? `(caught ×${caught})` : seen ? '(seen)' : '(not yet seen)'}</div>
               {seen && <div className="shadow">{info.hint}</div>}
               {seen && <div className="shadow">Lives in: {info.habitat}</div>}
+              {seen && <div className="shadow">Type: {ELEMENT_NAME[WILD_ELEMENT[k]]}</div>}
               {caught > 0 && <div className="shadow">Companion power: {info.power}</div>}
             </div>
           );

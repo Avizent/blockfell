@@ -242,6 +242,13 @@ shaped(['G', 'A', 'I'], { G: 'glass', A: 'amber', I: 'iron_ingot' }, 'weather_gl
 
 // ---- 2.17: Capture Orbs and the Creature Ledger
 shaped([' A ', 'ATA', ' A '], { A: 'amber', T: 'tide_shard' }, 'capture_orb', 3);
+// 2.29: typed Capture Orbs - a Capture Orb and one element ingredient
+shapeless(['capture_orb', 'ember_lure'], 'fire_orb');
+shapeless(['capture_orb', 'tide_shard'], 'water_orb');
+shapeless(['capture_orb', 'wheat_seeds'], 'grass_orb');
+shapeless(['capture_orb', 'redstone'], 'electric_orb');
+shapeless(['capture_orb', 'snowball'], 'ice_orb');
+shapeless(['capture_orb', 'flint'], 'stone_orb');
 shapeless(['leather', 'feather', 'amber'], 'creature_ledger');
 
 // ---- 2.16: Carpets (two wool make three) and Banners (six wool and a stick)

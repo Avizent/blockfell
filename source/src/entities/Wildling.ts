@@ -1,6 +1,7 @@
 import { Mob } from './Mob';
 import type { EntityHost } from './Entity';
 import type { MobType } from './mobModels';
+import { WILD_ELEMENT, damageMultiplier, mobElement } from './Elements';
 
 /**
  * WILDLINGS (2.17) - three ORIGINAL small creatures you can catch with a Capture Orb.
@@ -52,9 +53,10 @@ export class Wildling extends Mob {
   get maxHealth(): number { return this.caught ? this.spec.health + CAUGHT_BONUS : this.spec.health; }
 
   /** Chance (0..1) that a Capture Orb holds this creature: better the more hurt it is. */
-  catchChance(sneaking = false): number {
+  /** 2.29: `bonus` is the typed-orb change (see Elements.orbCatchBonus). */
+  catchChance(sneaking = false, bonus = 0): number {
     const missing = 1 - Math.max(0, Math.min(1, this.health / this.maxHealth));
-    return Math.min(0.95, 0.3 + 0.55 * missing + (sneaking ? 0.1 : 0));
+    return Math.max(0.05, Math.min(0.95, 0.3 + 0.55 * missing + (sneaking ? 0.1 : 0) + bonus));
   }
 
   /** The orb held it. */
@@ -130,7 +132,9 @@ export class Wildling extends Mob {
       case 'emberling': {
         const m = this.nearestHostile(host, 6);
         if (!m) return;
-        if (!m.spec.fireproof) m.fireTicks = Math.max(m.fireTicks, 80);
+        // 2.29: the flame lasts longer against a creature it beats, shorter against one that resists fire
+        const mult = damageMultiplier(WILD_ELEMENT.emberling, mobElement(m.mobType));
+        if (!m.spec.fireproof) m.fireTicks = Math.max(m.fireTicks, Math.round(80 * mult));
         host.effect('flame', m.x, m.y + m.height / 2, m.z, 6);
         host.sound('emberling', this.x, this.y + 0.3, this.z, 0.7, 1.4);
         this.power = 240;
@@ -139,7 +143,9 @@ export class Wildling extends Mob {
       case 'stormkit': {
         const m = this.nearestHostile(host, 8);
         if (!m) return;
-        m.hurt(3, host, m.x - this.x, m.z - this.z, false, this);
+        // 2.29: a zap hits harder against a creature it beats, softer against one that resists it
+        const zap = Math.max(1, Math.round(3 * damageMultiplier(WILD_ELEMENT.stormkit, mobElement(m.mobType))));
+        m.hurt(zap, host, m.x - this.x, m.z - this.z, false, this);
         host.effect('crit', m.x, m.y + m.height / 2, m.z, 8);
         host.sound('stormkit', this.x, this.y + 0.3, this.z, 0.8, 1.6);
         this.power = 150;

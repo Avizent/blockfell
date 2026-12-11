@@ -3,6 +3,7 @@ import { Entity, EntityHost } from './Entity';
 import { AABB, moveBox } from '../player/PlayerPhysics';
 import { Wildling } from './Wildling';
 import { IS_FLUID } from '../world/BlockRegistry';
+import { WILD_ELEMENT, orbCatchBonus, type Element } from './Elements';
 
 const GEO = new THREE.BoxGeometry(0.26, 0.26, 0.26);
 const BAND = new THREE.BoxGeometry(0.28, 0.07, 0.28);
@@ -18,6 +19,9 @@ export class OrbShot extends Entity {
   private readonly bandMat = new THREE.MeshBasicMaterial({ color: 0xffd23a });
   /** Was the thrower creeping (a small bonus)? */
   sneaking = false;
+  /** 2.29: the item this orb came from (a Capture Orb or a typed orb) and its element, if any. */
+  orbItem = 'capture_orb';
+  element: Element | null = null;
 
   constructor() {
     super();
@@ -35,7 +39,8 @@ export class OrbShot extends Entity {
       const m = hit.mob;
       const at = { x: this.x + dx * hit.t, y: this.y + dy * hit.t, z: this.z + dz * hit.t };
       if (m instanceof Wildling && !m.caught) {
-        if (Math.random() < m.catchChance(this.sneaking)) { m.catchNow(host); host.orbCaught?.(m); }
+        const bonus = orbCatchBonus(this.element, WILD_ELEMENT[m.kind]);
+        if (Math.random() < m.catchChance(this.sneaking, bonus)) { m.catchNow(host); host.orbCaught?.(m); }
         else { m.breakFree(host); host.orbFailed?.(m); }
         host.effect('star', at.x, at.y, at.z, 8);
         this.removed = true;       // the orb is used up either way
@@ -55,7 +60,7 @@ export class OrbShot extends Entity {
 
   /** A miss: the orb rolls to a stop and can be picked up again. */
   private drop(host: EntityHost, x: number, y: number, z: number): void {
-    host.spawnItem({ id: 'capture_orb', count: 1 }, x, y + 0.2, z);
+    host.spawnItem({ id: this.orbItem, count: 1 }, x, y + 0.2, z);
     host.sound('pop', x, y, z, 0.3, 1.3);
     this.removed = true;
   }

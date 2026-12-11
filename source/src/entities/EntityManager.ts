@@ -19,6 +19,7 @@ import { Hootlet } from './Hootlet';
 import { Axolotl, Squid, Guardian } from './Aquatic';
 import { WanderingTrader } from './WanderingTrader';
 import { Claus } from './Claus';
+import { ORB_ELEMENT } from './Elements';
 import { FarmAnimal, Sheep, Sporecap, FARM_TYPES, FARM_GROW_TICKS, naturalWool } from './FarmAnimal';
 import { Fox } from './Fox';
 import { SnowPal } from './SnowPal';
@@ -215,9 +216,11 @@ export class EntityManager implements EntityQueries {
   }
 
   /** 2.17: a thrown Capture Orb. */
-  spawnOrb(x: number, y: number, z: number, vx: number, vy: number, vz: number, sneaking: boolean): OrbShot {
+  spawnOrb(x: number, y: number, z: number, vx: number, vy: number, vz: number, sneaking: boolean, orbItem = 'capture_orb'): OrbShot {
     const o = new OrbShot();
     o.sneaking = sneaking;
+    o.orbItem = orbItem;
+    o.element = ORB_ELEMENT[orbItem] ?? null;
     o.setPos(x, y, z);
     o.vx = vx; o.vy = vy; o.vz = vz;
     return this.add(o);
