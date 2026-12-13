@@ -19,6 +19,7 @@ import type { MobType } from '../entities/mobModels';
 import { DayNightSystem } from '../systems/DayNightSystem';
 import { Progress } from '../systems/Progress';
 import { PotionEffects } from '../systems/PotionEffects';
+import { findChapelAltar, insideChapel, CHAPEL_MAX_CREDITS, CHAPEL_COOLDOWN, CHAPEL_HALO_TICKS, CHAPEL_SWIFT_TICKS } from '../world/Chapel';
 import { type EffectId, EFFECT_BY_ID, effectOfItem, brewResult, BREW_FUEL_CHARGES, BREW_TICKS, SPLASH_RADIUS } from '../inventory/potions';
 import type { WorldRecord, WorldExtra, GameRules } from '../systems/SaveManager';
 import { DEFAULT_RULES } from '../systems/SaveManager';
@@ -308,6 +309,7 @@ export class Game implements EntityHost, PrecipSource {
       p.air = s.air; p.xpLevel = s.xpLevel; p.xpProgress = s.xpProgress; p.xpTotal = s.xpTotal;
       if (s.runeSeed !== undefined) p.runeSeed = s.runeSeed;
       p.name = typeof s.name === 'string' ? s.name.slice(0, NAME_TAG_MAX) : '';
+      this.churchCredits = Math.max(0, Math.min(CHAPEL_MAX_CREDITS, Math.floor(Number(s.churchCredits) || 0)));
       p.flying = s.flying && s.gameMode === 'creative';
       p.gameMode = s.gameMode;
       p.dead = s.dead;
@@ -528,6 +530,18 @@ export class Game implements EntityHost, PrecipSource {
     const p = this.player;
     if (source.mob && !p.creative && !p.dead) this.lastHurtBy = { mob: source.mob, tick: this.tickCount };
     if (p.creative || p.dead || p.invulnerable > 0 || amount <= 0) return;
+    // 2.30: while the halo is up, or with a credit to spend, the blow is turned aside (the void and starvation still count)
+    if (source.kind !== 'void' && source.kind !== 'starve') {
+      if (this.churchHalo > 0) return;
+      if (this.churchCredits > 0) {
+        this.churchCredits--;
+        this.churchHalo = CHAPEL_HALO_TICKS;
+        this.potions.add('swiftness', CHAPEL_SWIFT_TICKS);
+        pushChat(`The blow is turned aside by the chapel. You are unhurt for a moment and swift for a minute.${this.churchCredits ? ` ${this.churchCredits} credit${this.churchCredits === 1 ? '' : 's'} left.` : ''}`);
+        this.sound('villager', p.x, p.y + 1, p.z, 0.6, 1.8);
+        return;
+      }
+    }
     if ((source.kind === 'lava' || source.kind === 'burn' || source.kind === 'ember') && this.potions.has('emberward')) return;
     let dmg = amount;
     if (source.kind !== 'fall' && source.kind !== 'drown' && source.kind !== 'starve' && source.kind !== 'burn' && source.kind !== 'freeze') {
@@ -691,7 +705,7 @@ export class Game implements EntityHost, PrecipSource {
       player: {
         x: this.leavingAt?.x ?? p.x, y: this.leavingAt?.y ?? p.y, z: this.leavingAt?.z ?? p.z, yaw: p.yaw, pitch: p.pitch,
         health: p.health, food: p.food, saturation: p.saturation, exhaustion: p.exhaustion, air: p.air,
-        xpLevel: p.xpLevel, xpProgress: p.xpProgress, xpTotal: p.xpTotal, runeSeed: p.runeSeed, name: p.name,
+        xpLevel: p.xpLevel, xpProgress: p.xpProgress, xpTotal: p.xpTotal, runeSeed: p.runeSeed, name: p.name, churchCredits: this.churchCredits,
         flying: p.flying, gameMode: p.gameMode, dead: p.dead,
         spawn: { x: p.spawnX, y: p.spawnY, z: p.spawnZ },
         bed: p.bed,
@@ -1624,6 +1638,7 @@ export class Game implements EntityHost, PrecipSource {
     this.tickWeather();
     this.tickTrader();
     this.tickClaus();
+    this.tickChapel();
     this.tickMusic();
     this.entities.mobSpawning = this.rules.doMobSpawning;
     this.entities.tick(this);
@@ -4224,6 +4239,36 @@ export class Game implements EntityHost, PrecipSource {
   private traderWait = 9000 + Math.floor(Math.random() * 9000);
   /** 2.28: Claus, Father Christmas, visits the snowy lands every 30 minutes in daylight. */
   private clausWait = CLAUS_EVERY;
+  /** 2.30: chapel credits (up to three), the ticks left of the blow-turning halo, and the last visit to each chapel. */
+  churchCredits = 0;
+  churchHalo = 0;
+  private chapelVisits = new Map<string, number>();
+  private chapelWait = 10;
+
+  /** 2.30: the halo counts down every tick; every 10 ticks, see whether the player stands inside a chapel. */
+  private tickChapel(): void {
+    if (this.churchHalo > 0) this.churchHalo--;
+    if (this.dim !== OVERWORLD || this.player.dead) return;
+    if (--this.chapelWait > 0) return;
+    this.chapelWait = 10;
+    const p = this.player;
+    const pcx = Math.floor(p.x / 16), pcz = Math.floor(p.z / 16);
+    for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
+      const altar = findChapelAltar(this.world, this.world.seed, pcx + dx, pcz + dz);
+      if (!altar || !insideChapel(altar, p.x, p.y, p.z)) continue;
+      const key = `${altar.x},${altar.y},${altar.z}`;
+      const last = this.chapelVisits.get(key);
+      if (last !== undefined && this.tickCount - last < CHAPEL_COOLDOWN) return;
+      this.chapelVisits.set(key, this.tickCount);
+      if (this.churchCredits < CHAPEL_MAX_CREDITS) {
+        this.churchCredits++;
+        pushChat(`The chapel blesses you. Credit ${this.churchCredits} of ${CHAPEL_MAX_CREDITS}: the next blow will be turned aside.`);
+        this.sound('villager', p.x, p.y + 1, p.z, 0.5, 1.4);
+      }
+      return;
+    }
+  }
+
   private tickClaus(): void {
     if (this.dim !== OVERWORLD || this.player.dead) return;
     if (--this.clausWait > 0) return;

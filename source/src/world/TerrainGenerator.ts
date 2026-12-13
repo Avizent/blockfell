@@ -6,6 +6,7 @@ import { VillagePlanner } from './Villages';
 import { placeDungeon, placeLavaLake } from './Dungeons';
 import { placeMine, placeMineEntrance } from './Mines';
 import { placeDelve } from './Delve';
+import { chapelCandidate } from './Chapel';
 import type { DimensionGenerator } from './generators';
 import {
   BIOMES, BIOME_BADLANDS, BIOME_BEACH, BIOME_BIRCH, BIOME_DESERT, BIOME_FOREST, BIOME_MOUNTAINS, BIOME_OCEAN, BIOME_PLAINS, BIOME_REEDWOOD, BIOME_SWAMP,
@@ -17,7 +18,7 @@ import {
 /** 2.22: low ground this damp (humidity noise) becomes a swamp, at generator version 15 and later. */
 const SWAMP_HUMIDITY = 0.02;
 
-export const GEN_VERSION = 15;   // 15 = 2.22 swamp biome (mud, low wet ground); 14 = 2.21 villages in the Reedwood Thicket and the spore swamp (jungle and swamp villagers); 13 = 2.21 gold, redstone, lapis and diamond ore, and granite/diorite/andesite; 12 = 2.20 Reedwood Thicket (bamboo) and the Sunken Delve; 11 = 2.16 mine pit-heads (ladder shafts to the surface); 10 = 2.15 mineshafts; 9 = 2.14 Powder Snow pits; 8 = 2.11 buried treasure
+export const GEN_VERSION = 16;   // 16 = 2.30 village chapels (flat stone chapel with a Chapel Altar); 15 = 2.22 swamp biome (mud, low wet ground); 14 = 2.21 villages in the Reedwood Thicket and the spore swamp (jungle and swamp villagers); 13 = 2.21 gold, redstone, lapis and diamond ore, and granite/diorite/andesite; 12 = 2.20 Reedwood Thicket (bamboo) and the Sunken Delve; 11 = 2.16 mine pit-heads (ladder shafts to the surface); 10 = 2.15 mineshafts; 9 = 2.14 Powder Snow pits; 8 = 2.11 buried treasure
 
 /** 2.19: the shape of an overworld: the usual one, a Flat plain, or an archipelago of Islands. */
 export type WorldType = 'default' | 'flat' | 'islands';
@@ -693,7 +694,8 @@ export class TerrainGenerator implements DimensionGenerator {
     this.placePlants(cx, cz, blocks, cols);
     if (minePlaced && this.version >= 11) placeMineEntrance(this.seed, cx, cz, blocks, (lx, lz) => cols[lx | (lz << 4)].height, SEA_LEVEL);
     if (this.villages) this.villages.stampChunk(cx, cz, blocks, containers);
-    if (this.opts.structures && !this.villages?.inVillage(cx * 16 + 8, cz * 16 + 8, 24)) this.placeRuin(cx, cz, blocks, cols, containers);
+    const chapel = this.opts.structures && this.version >= 16 && !this.villages?.inVillage(cx * 16 + 8, cz * 16 + 8, 24) && this.placeChapel(cx, cz, blocks, cols);
+    if (this.opts.structures && !chapel && !this.villages?.inVillage(cx * 16 + 8, cz * 16 + 8, 24)) this.placeRuin(cx, cz, blocks, cols, containers);
     const tr = this.treasureAt(cx, cz);
     if (tr) {
       const i = localIndex(tr.x - cx * 16, tr.y, tr.z - cz * 16);
@@ -846,6 +848,44 @@ export class TerrainGenerator implements DimensionGenerator {
   }
 
   /** Small abandoned cobblestone ruin with a loot chest ("Generate Structures"). */
+  /** 2.30: a small stone chapel on flat ground (see world/Chapel.ts). Returns true if one was placed. */
+  private placeChapel(cx: number, cz: number, blocks: Uint16Array, cols: ColumnInfo[]): boolean {
+    if (!chapelCandidate(this.seed, cx, cz)) return false;
+    const center = cols[8 | (8 << 4)];
+    if (center.height <= SEA_LEVEL + 1 || center.height + 8 >= WORLD_HEIGHT) return false;
+    if (center.biome === BIOME_SNOWY || center.biome === BIOME_RIVER || center.biome === BIOME_OCEAN || center.biome === BIOME_MOUNTAINS) return false;
+    // flat ground only: the whole footprint, with a little margin, within one block of the centre
+    for (let z = 3; z <= 11; z++) for (let x = 3; x <= 11; x++) {
+      if (Math.abs(cols[x | (z << 4)].height - center.height) > 1) return false;
+    }
+    const floor = center.height;
+    const at = (x: number, y: number, z: number) => localIndex(x, y, z);
+    for (let z = 4; z <= 10; z++) for (let x = 4; x <= 10; x++) {
+      // foundation down to the ground, then the stone floor
+      blocks[at(x, floor, z)] = B.STONE_BRICKS;
+      for (let y = floor - 1; y > floor - 6 && y > 1; y--) {
+        const i = at(x, y, z);
+        if (blocks[i] === B.AIR || blocks[i] === B.WATER || blocks[i] === B.TALL_GRASS) blocks[i] = B.COBBLESTONE;
+        else break;
+      }
+      // clear the room, then the walls and roof
+      for (let y = floor + 1; y <= floor + 6; y++) blocks[at(x, y, z)] = B.AIR;
+      const wall = x === 4 || x === 10 || z === 4 || z === 10;
+      if (wall) {
+        for (let y = floor + 1; y <= floor + 5; y++) {
+          if (x === 7 && z === 10 && y <= floor + 2) continue;            // the doorway, south
+          const glazed = (x === 4 || x === 10 || z === 4) && y === floor + 3 && (z === 7 || x === 7) && z !== 10;
+          blocks[at(x, y, z)] = glazed ? B.GLASS : B.STONE_BRICKS;
+        }
+      }
+      blocks[at(x, floor + 6, z)] = B.PLANKS;                             // planked roof
+    }
+    blocks[at(7, floor + 1, 5)] = B.CHAPEL_ALTAR;                         // the altar, against the north wall
+    blocks[at(5, floor + 1, 9)] = B.TORCH;
+    blocks[at(9, floor + 1, 9)] = B.TORCH;
+    return true;
+  }
+
   private placeRuin(cx: number, cz: number, blocks: Uint16Array, cols: ColumnInfo[], containers: GeneratedContainer[]): void {
     if (hashFloat(this.seed, cx, cz, 0x5a1) >= 1 / 42) return;
     const center = cols[8 | (8 << 4)];

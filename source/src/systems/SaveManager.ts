@@ -24,6 +24,8 @@ export interface PlayerSave {
   xpLevel: number; xpProgress: number; xpTotal: number;
   runeSeed?: number;
   name?: string;
+  /** 2.30: chapel credits (missing = none). */
+  churchCredits?: number;
   flying: boolean; gameMode: GameMode; dead: boolean;
   spawn: { x: number; y: number; z: number };
   bed?: { x: number; y: number; z: number } | null;

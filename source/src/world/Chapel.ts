@@ -1,0 +1,52 @@
+import * as B from './BlockRegistry';
+import { hashFloat } from '../core/rng';
+import { WORLD_HEIGHT } from './constants';
+
+/**
+ * THE CHAPEL (2.30, terrain version 16)
+ * =====================================
+ * An ORIGINAL small stone chapel on flat ground: a 7x7 room with walls of stone bricks,
+ * glass windows, a planked roof, two torches and a Chapel Altar on the north side.
+ * Built in one chunk in about one chunk in 24 (a pure function of the seed and chunk), on
+ * flat, dry, non-mountain ground outside villages.
+ *
+ * Visiting: stand inside the room. Each visit earns one credit (up to three), once per
+ * chapel every ten minutes. A credit is spent on the next blow you would take: that blow
+ * is turned aside, you cannot be hurt for a few seconds, and you are Swift for a minute.
+ *
+ * The altar is the marker. A chapel is found by looking for its altar in a candidate
+ * chunk, so no extra saved data is needed.
+ */
+
+/** About one chunk in 24 may hold a chapel. */
+export const CHAPEL_CHANCE = 1 / 24;
+const CHAPEL_SALT = 0xc4a;
+
+/** Credits kept at most, and the minimum ticks between two visits to the same chapel (20 ticks = 1 second). */
+export const CHAPEL_MAX_CREDITS = 3;
+export const CHAPEL_COOLDOWN = 12000;
+/** A turned-aside blow leaves you unhurt for this long (5 seconds), and Swiftness lasts a minute. */
+export const CHAPEL_HALO_TICKS = 100;
+export const CHAPEL_SWIFT_TICKS = 1200;
+
+/** Is this chunk a candidate for a chapel? (Cheap: the real test is the altar in the world.) */
+export function chapelCandidate(seed: number, cx: number, cz: number): boolean {
+  return hashFloat(seed, cx, cz, CHAPEL_SALT) < CHAPEL_CHANCE;
+}
+
+/** The altar's world position, if a chapel stands in this chunk. */
+export function findChapelAltar(world: { getBlock(x: number, y: number, z: number): number }, seed: number,
+  cx: number, cz: number): { x: number; y: number; z: number } | null {
+  if (!chapelCandidate(seed, cx, cz)) return null;
+  const x = cx * 16 + 7, z = cz * 16 + 5;
+  for (let y = WORLD_HEIGHT - 1; y > 0; y--) {
+    if (world.getBlock(x, y, z) === B.CHAPEL_ALTAR) return { x, y, z };
+  }
+  return null;
+}
+
+/** Is the player standing inside the chapel room? The room is x and z in altar.x-2..+2 and altar.z..+4. */
+export function insideChapel(altar: { x: number; y: number; z: number }, px: number, py: number, pz: number): boolean {
+  const fx = Math.floor(px), fy = Math.floor(py), fz = Math.floor(pz);
+  return fx >= altar.x - 2 && fx <= altar.x + 2 && fz >= altar.z && fz <= altar.z + 4 && fy >= altar.y && fy <= altar.y + 3;
+}

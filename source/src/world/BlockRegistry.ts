@@ -1110,6 +1110,8 @@ export const CHRISTMAS_TREE = reg('christmas_tree', 'Christmas Tree', {
   drops: [{ item: 'christmas_tree', min: 1, max: 1 }], item: 'christmas_tree',
 }).id;
 
+// 2.30: the altar of a village chapel (world/Chapel.ts). Its own block so a chapel is found by its altar alone.
+export const CHAPEL_ALTAR = reg('chapel_altar', 'Chapel Altar', { side: 'sandstone_side', top: 'sandstone_top', bottom: 'sandstone_bottom', hardness: 1.5, tool: 'pickaxe', requiresTool: true, sound: 'stone' }).id;
 // 2.28 fix: the lookup tables are filled after every block is defined (2.21 ores and 2.26/2.27 blocks were missing from them)
 // ---- dense lookup tables for hot loops (meshing, lighting, physics, raycasting) ----
 export const IS_WATER = new Uint8Array(BLOCK_LIMIT);
