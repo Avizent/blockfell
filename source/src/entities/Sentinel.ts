@@ -14,6 +14,8 @@ export class Sentinel extends Mob {
   villageId: string | null = null;
   homeX = 0;
   homeZ = 0;
+  /** 2.32: an extra Sentinel sent for one raid. It is not saved and leaves when the raid ends. */
+  raidOnly = false;
   /** Ticks left being angry at the player. */
   angry = 0;
   private path: Step[] | null = null;
@@ -138,6 +140,7 @@ export class Sentinel extends Mob {
   }
 
   serialize(): Record<string, unknown> | null {
+    if (this.raidOnly) return null;
     const base = super.serialize();
     if (!base) return null;
     return { ...base, p: true, s: { village: this.villageId, hx: this.homeX, hz: this.homeZ } };

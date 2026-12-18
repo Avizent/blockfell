@@ -184,10 +184,24 @@ function BossBar() {
 /** 2.5: the potion effects now running, top right: a coloured swatch, the name and the time left. */
 function EffectsList() {
   const fx = useStore(ui, (s) => s.effects);
-  if (!fx.length) return null;
+  const ch = useStore(ui, (s) => s.chapel);
+  if (!fx.length && !ch.credits && !ch.halo) return null;
   const t = (n: number) => `${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}`;
   return (
     <div className="effects-list" data-testid="effects-list">
+      {ch.credits > 0 && (
+        <div className="effect-row" data-effect="blessing" data-testid="chapel-credits">
+          <span className="effect-swatch" style={{ background: 'rgb(255,224,122)' }} />
+          <span className="effect-name shadow">{`Blessing x${ch.credits}`}</span>
+        </div>
+      )}
+      {ch.halo > 0 && (
+        <div className="effect-row" data-effect="halo" data-testid="chapel-halo">
+          <span className="effect-swatch" style={{ background: 'rgb(255,250,225)' }} />
+          <span className="effect-name shadow">Blessed</span>
+          <span className="effect-time shadow">{t(Math.ceil(ch.halo / 20))}</span>
+        </div>
+      )}
       {fx.map((e) => (
         <div key={e.id} className="effect-row" data-effect={e.id}>
           <span className="effect-swatch" style={{ background: `rgb(${e.rgb.join(',')})` }} />

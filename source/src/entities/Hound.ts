@@ -337,6 +337,8 @@ export class Hound extends Mob {
       l.position.y = b.y - (sit ? 0.12 : 0);
       if (sit) l.rotation.x = -1.45;
     }
+    // 2.31: the calf folds back from the knee so it hangs down to the ground while the thigh runs forward
+    for (const n of ['calfBL', 'calfBR']) { const c = P.get(n); if (c) c.rotation.x = sit ? 1.45 : 0; }
     for (const [l, n] of [[legFL, 'legFL'], [legFR, 'legFR']] as const) {
       if (!l) continue;
       const b = this.base.get(n)!;

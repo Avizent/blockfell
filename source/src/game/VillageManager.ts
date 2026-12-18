@@ -63,6 +63,8 @@ interface Raid {
   wave: number;
   waves: number;
   mobs: Mob[];
+  /** 2.32: the extra Sentinel(s) sent for this raid. */
+  guards: Sentinel[];
   pause: number;
   away: number;
   total: number;
@@ -339,14 +341,28 @@ export class VillageManager {
     st.food ??= 6;
   }
 
-  private spawnSentinel(plan: VillagePlan): void {
+  private spawnSentinel(plan: VillagePlan, side = 1): Sentinel {
     const g = this.game;
-    const x = plan.x + 4, z = plan.z;
+    const x = plan.x + 4 * side, z = plan.z;
     const y = (plan.paths.get(x + ',' + z) ?? plan.y) + 1;
     const s = g.entities.spawnMob('sentinel', x + 0.5, y, z + 0.5, g) as Sentinel;
     s.villageId = plan.id;
     s.homeX = plan.x + 0.5;
     s.homeZ = plan.z + 0.5;
+    return s;
+  }
+
+  /**
+   * 2.32: a village in good standing (Friendly or better, 25 and up) sends one extra
+   * Sentinel to stand with it for the length of the raid. It stands on the other side
+   * of the village so it doesn't overlap the usual guard, and it leaves when the raid ends.
+   */
+  private raiseGuard(plan: VillagePlan): void {
+    const g = this.game, r = this.raid!;
+    if (this.rep(plan.id) < 25 || !g.world.isLoaded(plan.x - 4, plan.z)) return;
+    const s = this.spawnSentinel(plan, -1);
+    s.raidOnly = true;
+    r.guards.push(s);
   }
 
   // ------------------------------------------------------------------ per tick
@@ -412,7 +428,7 @@ export class VillageManager {
       if (!plan || Math.hypot(plan.x - p.x, plan.z - p.z) > 128 || !g.world.isLoaded(plan.x, plan.z)) continue;
       const folk = this.villagersOf(plan.id);
       if (folk.length >= 2) this.newcomer(plan, folk);
-      const hasSentinel = g.entities.list.some((e) => e instanceof Sentinel && e.alive && e.villageId === plan.id);
+      const hasSentinel = g.entities.list.some((e) => e instanceof Sentinel && e.alive && !e.raidOnly && e.villageId === plan.id);
       if (!hasSentinel && folk.length >= 3) this.spawnSentinel(plan);
     }
   }
@@ -673,7 +689,8 @@ export class VillageManager {
     const st = this.state(id);
     st.lastRaidDay = g.dayNight.day;
     const waves = g.difficulty === 'easy' ? 2 : g.difficulty === 'hard' ? 4 : 3;
-    this.raid = { plan, wave: 0, waves, mobs: [], pause: 60, away: 0, total: 1 };
+    this.raid = { plan, wave: 0, waves, mobs: [], guards: [], pause: 60, away: 0, total: 1 };
+    this.raiseGuard(plan);
     pushChat('A raid is coming! Defend the village!');
     pushToast({ title: 'Night Raid!', desc: 'Defend the village', icon: 'iron_sword', kind: 'info' });
     g.sound('raid_horn', plan.x, plan.y + 2, plan.z, 1.4);
@@ -765,6 +782,7 @@ export class VillageManager {
     const r = this.raid;
     if (!r) return;
     for (const m of r.mobs) { if (!won) { m.raider = null; m.persistent = false; } }
+    for (const s of r.guards) s.removed = true;
     this.raid = null;
     pushChat(message);
     ui.set({ raid: null });

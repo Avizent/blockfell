@@ -4476,6 +4476,10 @@ export class Game implements EntityHost, PrecipSource {
     if (this.tickCount % 10 === 0) {
       const rows = fx.rows();
       if (JSON.stringify(rows) !== JSON.stringify(ui.get().effects)) ui.set({ effects: rows });
+      // 2.33: the chapel blessings and the halo timer shown in the same list
+      const chapel = { credits: this.churchCredits, halo: this.churchHalo };
+      const cur = ui.get().chapel;
+      if (cur.credits !== chapel.credits || cur.halo !== chapel.halo) ui.set({ chapel });
     }
   }
 

@@ -16,6 +16,19 @@ const quad = (name: string, x: number, z: number, h: number, w: number, base: st
   name, size: [w, h, w], pivot: [x, h, z], from: [-w / 2, -h, -w / 2], base, paint,
 });
 
+/**
+ * 2.31: a back leg in two parts, so a sitting animal shows both. The thigh (named like the old leg, e.g. legBL)
+ * hangs from the hip; the calf (calfBL) hangs from the knee and is painted at its foot end (paint y=3 on the calf).
+ * Standing, the two halves line up exactly as the single leg did.
+ */
+const splitLeg = (name: string, x: number, z: number, h: number, w: number, base: string, paint?: PartDef['paint']): PartDef[] => {
+  const half = h / 2;
+  return [
+    { name, size: [w, half, w], pivot: [x, h, z], from: [-w / 2, -half, -w / 2], base },
+    { name: name.replace('leg', 'calf'), size: [w, half, w], pivot: [0, -half, 0], from: [-w / 2, -half, -w / 2], base, paint, parent: name },
+  ];
+};
+
 function pig(): PartDef[] {
   return [
     { name: 'body', size: [10, 8, 14], pivot: [0, 6, 0], from: [-5, 0, -7], base: '#e9a3a3',
@@ -551,8 +564,8 @@ function hound(collar: boolean): PartDef[] {
       paint: (p) => { for (const f of ['top', 'left', 'right', 'bottom'] as const) p.px(f, 0, 0, dark, 2, 2); p.fill('back', dark, 0.05, 9); } },
     quad('legFL', 1.8, 3.5, 8, 2, '#6f6358', (p) => { for (const f of ['front', 'back', 'left', 'right'] as const) p.px(f, 0, 7, pale, 2, 1); }),
     quad('legFR', -1.8, 3.5, 8, 2, '#6f6358', (p) => { for (const f of ['front', 'back', 'left', 'right'] as const) p.px(f, 0, 7, pale, 2, 1); }),
-    quad('legBL', 1.8, -3.5, 8, 2, '#6f6358', (p) => { for (const f of ['front', 'back', 'left', 'right'] as const) p.px(f, 0, 7, pale, 2, 1); }),
-    quad('legBR', -1.8, -3.5, 8, 2, '#6f6358', (p) => { for (const f of ['front', 'back', 'left', 'right'] as const) p.px(f, 0, 7, pale, 2, 1); }),
+    ...splitLeg('legBL', 1.8, -3.5, 8, 2, '#6f6358', (p) => { for (const f of ['front', 'back', 'left', 'right'] as const) p.px(f, 0, 3, pale, 2, 1); }),
+    ...splitLeg('legBR', -1.8, -3.5, 8, 2, '#6f6358', (p) => { for (const f of ['front', 'back', 'left', 'right'] as const) p.px(f, 0, 3, pale, 2, 1); }),
   ];
   if (collar) {
     parts.push({ name: 'collar', size: [7, 2, 6], pivot: [0, 0, 0], from: [-3.5, -2.3, -0.5], base: '#3b6fc4', parent: 'head',
@@ -593,8 +606,8 @@ function fox(coat: FoxCoat, collar: boolean): PartDef[] {
       paint: (p) => { for (const f of ['top', 'left', 'right', 'bottom'] as const) p.px(f, 0, 0, white, 3, 2); p.fill('back', white, 0.04, 35); } },
     quad('legFL', 1.3, 3, 4, 2, sock),
     quad('legFR', -1.3, 3, 4, 2, sock),
-    quad('legBL', 1.3, -3, 4, 2, sock),
-    quad('legBR', -1.3, -3, 4, 2, sock),
+    ...splitLeg('legBL', 1.3, -3, 4, 2, sock),
+    ...splitLeg('legBR', -1.3, -3, 4, 2, sock),
   ];
   if (collar) {
     parts.push({ name: 'collar', size: [7, 1.5, 6], pivot: [0, 0, 0], from: [-3.5, -2.4, -0.5], base: '#c8423a', parent: 'head' });

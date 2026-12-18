@@ -87,6 +87,8 @@ export interface UIState {
   /** 2.5: the open Brewing Stand (progress 0..1, fuel left 0..1) and the player's potion effects. */
   brew: { progress: number; fuel: number };
   effects: { id: string; name: string; seconds: number; rgb: [number, number, number] }[];
+  /** 2.33: chapel blessings held (0..3) and the halo ticks left after a blow was turned aside. */
+  chapel: { credits: number; halo: number };
   /** 2.6: the draw/wind bar under the crosshair (0 hides it) and whether a crossbow is loaded. */
   charge: number;
   chargeLoaded: boolean;
@@ -136,6 +138,7 @@ export const ui = new Store<UIState>({
   furnace: { burn: 0, cook: 0 },
   brew: { progress: 0, fuel: 0 },
   effects: [],
+  chapel: { credits: 0, halo: 0 },
   charge: 0,
   chargeLoaded: false,
   raid: null,
