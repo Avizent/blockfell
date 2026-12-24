@@ -475,3 +475,12 @@ add({ id: 'electric_orb', name: 'Electric Orb', category: 'tools' });
 add({ id: 'ice_orb', name: 'Ice Orb', category: 'tools' });
 add({ id: 'stone_orb', name: 'Stone Orb', category: 'tools' });
 add({ id: 'creature_ledger', name: 'Creature Ledger', category: 'tools', maxStack: 1 });
+
+// ---- 2.34: Sky Rockets and Burst Charges. A Sky Rocket launches by hand; a Burst Charge
+// held in the off hand (one is used up) chooses the star it bursts into. ORIGINAL names.
+add({ id: 'sky_rocket', name: 'Sky Rocket', category: 'tools', maxStack: 32 });
+add({ id: 'charge_ball', name: 'Ball Burst Charge', category: 'ingredients', maxStack: 32 });
+add({ id: 'charge_star', name: 'Star Burst Charge', category: 'ingredients', maxStack: 32 });
+add({ id: 'charge_burst', name: 'Spark Burst Charge', category: 'ingredients', maxStack: 32 });
+add({ id: 'charge_ring', name: 'Ring Burst Charge', category: 'ingredients', maxStack: 32 });
+add({ id: 'charge_willow', name: 'Willow Burst Charge', category: 'ingredients', maxStack: 32 });

@@ -272,3 +272,10 @@ shaped(['WWW', 'WRW', 'WWW'], { W: woolKey('red'), R: 'string' }, 'gift_box');
 shaped(['RRR', 'RWR'], { R: woolKey('red'), W: 'wool' }, 'santa_hat');
 for (const c of ['red', 'green', 'blue', 'yellow', 'white', 'purple']) shapeless([`${c}_dye`, 'amber'], `ornament_${c}`, 2);
 shapeless(['flower_pot', 'spruce_leaves'], 'potted_spruce');
+// ---- 2.34: Sky Rockets and Burst Charges
+shapeless(['blast_powder', 'stick', 'string'], 'sky_rocket', 2);
+shapeless(['blast_powder', 'flint'], 'charge_ball', 2);
+shapeless(['blast_powder', 'gold_ingot'], 'charge_star', 2);
+shapeless(['blast_powder', 'bone_meal'], 'charge_burst', 2);
+shapeless(['blast_powder', 'iron_ingot'], 'charge_ring', 2);
+shapeless(['blast_powder', 'feather'], 'charge_willow', 2);

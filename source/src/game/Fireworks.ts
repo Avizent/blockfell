@@ -4,12 +4,15 @@ import type { Particles } from '../render/Effects';
 const COLOURS: [number, number, number][] = [
   [1, 0.25, 0.28], [1, 0.8, 0.2], [0.3, 0.6, 1], [0.35, 0.95, 0.5], [1, 0.45, 0.85], [0.7, 0.4, 1], [1, 0.62, 0.2], [0.55, 1, 1],
 ];
-type Shape = 'sphere' | 'ring' | 'willow' | 'twin' | 'heart';
+type Shape = 'sphere' | 'ring' | 'willow' | 'twin' | 'heart' | 'star' | 'burst';
+/** 2.34: the star a Burst Charge chooses (undefined = random). */
+export type ChargeShape = 'sphere' | 'star' | 'burst' | 'ring' | 'willow';
 
 interface Rocket {
   x: number; y: number; z: number;
   vy: number; dx: number; dz: number;
   fuse: number; delay: number;
+  shape?: Shape;
 }
 
 export interface FireworkHost {
@@ -27,11 +30,16 @@ export class Fireworks {
 
   get active(): number { return this.rockets.length; }
 
-  launch(x: number, y: number, z: number, delay = 0): void {
+  launch(x: number, y: number, z: number, delay = 0, shape?: Shape): void {
     this.rockets.push({
       x, y, z, vy: 0.55 + Math.random() * 0.1, dx: (Math.random() - 0.5) * 0.04, dz: (Math.random() - 0.5) * 0.04,
-      fuse: 24 + Math.floor(Math.random() * 10), delay,
+      fuse: 24 + Math.floor(Math.random() * 10), delay, shape,
     });
+  }
+
+  /** 2.34: a Sky Rocket, with the star its Burst Charge chose. */
+  launchSky(x: number, y: number, z: number, delay: number, shape?: ChargeShape): void {
+    this.launch(x, y, z, delay, shape);
   }
 
   tick(): void {
@@ -44,13 +52,13 @@ export class Fireworks {
         x: r.x, y: r.y, z: r.z, vx: (Math.random() - 0.5) * 0.02, vy: -0.03, vz: (Math.random() - 0.5) * 0.02,
         max: 10 + Math.random() * 6, size: 0.1, r: 1, g: 0.65 + Math.random() * 0.25, b: 0.25, gravity: 0.004, glow: true,
       });
-      if (--r.fuse <= 0) { this.burst(r.x, r.y, r.z); this.rockets.splice(i, 1); }
+      if (--r.fuse <= 0) { this.burst(r.x, r.y, r.z, r.shape); this.rockets.splice(i, 1); }
     }
   }
 
-  private burst(x: number, y: number, z: number): void {
-    const shapes: Shape[] = ['sphere', 'ring', 'willow', 'twin', 'heart'];
-    const shape = shapes[Math.floor(Math.random() * shapes.length)];
+  private burst(x: number, y: number, z: number, chosen?: Shape): void {
+    const shapes: Shape[] = ['sphere', 'ring', 'willow', 'twin', 'heart', 'star', 'burst'];
+    const shape = chosen ?? shapes[Math.floor(Math.random() * shapes.length)];
     const c1 = COLOURS[Math.floor(Math.random() * COLOURS.length)];
     const c2 = COLOURS[Math.floor(Math.random() * COLOURS.length)];
     const P = this.host.particles;
@@ -80,6 +88,22 @@ export class Fireworks {
       for (let i = 0; i < n; i++) {
         const u = 1 - (2 * (i + 0.5)) / n, a = i * 2.39996, r = Math.sqrt(1 - u * u);
         add(Math.cos(a) * r * 0.2, u * 0.2 + 0.03, Math.sin(a) * r * 0.2, gold, 56 + Math.random() * 16, 0.011, 0.15);
+      }
+    } else if (shape === 'star') {
+      // five points: a line of sparks along each ray, bright at the tip
+      for (let k = 0; k < 5; k++) {
+        const a0 = -Math.PI / 2 + (k * 2 * Math.PI) / 5;
+        for (let j = 0; j < 22; j++) {
+          const t = j / 21, r = 0.04 + t * 0.22;
+          add(Math.cos(a0) * r, Math.sin(a0) * r, 0, j > 17 ? [1, 1, 1] : c1, 36 + Math.random() * 8, 0.005);
+        }
+      }
+    } else if (shape === 'burst') {
+      // a spark burst: short fast rays in every direction, the colour fades as they fall
+      for (let i = 0; i < 90; i++) {
+        const u = 1 - (2 * (i + 0.5)) / 90, a = i * 2.39996, r = Math.sqrt(1 - u * u);
+        const sp = 0.3 + Math.random() * 0.12;
+        add(Math.cos(a) * r * sp, u * sp, Math.sin(a) * r * sp, i % 3 === 0 ? c2 : c1, 18 + Math.random() * 8, 0.009, 0.16);
       }
     } else {
       // a heart in the sky (facing a random way round)

@@ -3088,6 +3088,8 @@ export class Game implements EntityHost, PrecipSource {
       if (t && pressed && held.id === 'star_lens' && this.tryLightStargate(t, slotIndex)) { this.hand.swing(); return; }
       // 2.10: Fireworks
       if (held.id === 'firework' && pressed && slotIndex !== OFFHAND) { this.launchFirework(slotIndex); this.hand.swing(); return; }
+      // 2.34: Sky Rockets, shaped by a Burst Charge held in the off hand
+      if (held.id === 'sky_rocket' && pressed && slotIndex !== OFFHAND) { this.launchSkyRocket(slotIndex); this.hand.swing(); return; }
       // 2.4: Party Poppers and Party Bags
       if (held.id === 'party_popper' && pressed && slotIndex !== OFFHAND) { this.popParty(slotIndex); this.hand.swing(); return; }
       if (held.id === 'party_bag' && pressed && slotIndex !== OFFHAND) {
@@ -3624,6 +3626,30 @@ export class Game implements EntityHost, PrecipSource {
     this.progress.grant('fireworks');
     this.progress.add('fireworks_launched', n);
     if (!p.creative) for (let i = 0; i < n; i++) this.consume(slot);
+    this.useDelay = 10;
+  }
+
+  /** 2.34: launch a Sky Rocket. A Burst Charge in the off hand is used up and sets the star it bursts into. */
+  launchSkyRocket(slot: number): void {
+    const p = this.player;
+    const st = this.inventory.get(slot);
+    if (!st || st.id !== 'sky_rocket') return;
+    const CHARGES: Record<string, 'sphere' | 'star' | 'burst' | 'ring' | 'willow'> = {
+      charge_ball: 'sphere', charge_star: 'star', charge_burst: 'burst', charge_ring: 'ring', charge_willow: 'willow',
+    };
+    const off = this.inventory.get(OFFHAND);
+    const shape = off && CHARGES[off.id] ? CHARGES[off.id] : undefined;
+    const [dx, , dz] = this.lookDir();
+    const h = Math.hypot(dx, dz) || 1;
+    const bx = p.x + (dx / h) * 1.6, bz = p.z + (dz / h) * 1.6;
+    this.fireworks.launchSky(bx, p.y + 0.4, bz, 0, shape);
+    this.sound('rocket', bx, p.y, bz, 0.6, 1.1);
+    this.progress.grant('fireworks');
+    this.progress.add('fireworks_launched', 1);
+    if (!p.creative) {
+      this.consume(slot);
+      if (shape) this.consume(OFFHAND);
+    }
     this.useDelay = 10;
   }
 
