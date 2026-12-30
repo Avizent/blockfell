@@ -1,0 +1,324 @@
+import { Mob } from './Mob';
+import type { EntityHost } from './Entity';
+import { dragonModel } from './dragonModel';
+import type { Element } from './Elements';
+import { damageMultiplier, mobElement } from './Elements';
+import type { EffectKind } from '../render/Effects';
+import { IS_LAVA, IS_SOLID } from '../world/BlockRegistry';
+
+/**
+ * DRAGON (2.35): a flying creature in one of the six elements. Wild ones live, rarely, in the
+ * mountains: they rest on the ground, then circle overhead, and leave you alone unless you hurt one.
+ * A Dragon Treat tames a resting one (1 in 4); a Dragon Egg hatches one that is already yours. Yours
+ * follows you, fights what you fight with its elemental breath, sits when told, and with a Dragon
+ * Saddle on it can be flown: it goes where you look.
+ */
+export const DRAGON_ELEMENTS: Element[] = ['fire', 'water', 'grass', 'electric', 'ice', 'stone'];
+export const DRAGON_TAMING_FOOD = ['dragon_treat'];
+/** Food for a tamed dragon, and the health each gives back. */
+export const DRAGON_FOOD: Record<string, number> = {
+  dragon_treat: 12, steak: 8, cooked_porkchop: 8, cooked_mutton: 6, cooked_chicken: 6,
+};
+export type DragonFeedResult = 'tamed' | 'failed' | 'healed' | 'full' | 'angry' | 'no';
+
+const BREATH: Record<Element, EffectKind> = { fire: 'flame', water: 'splash', grass: 'happy', electric: 'crit', ice: 'snow', stone: 'smoke' };
+const FLY_SPEED = 0.55;     // ridden, blocks a tick
+const CEILING = 150;
+type Phase = 'perch' | 'circle' | 'land';
+
+export class Dragon extends Mob {
+  element: Element;
+  tamed = false;
+  sitting = false;
+  /** Ticks left of being angry with the player (wild ones only). */
+  anger = 0;
+  /** 0-5; saved now, used by training later. */
+  trainLevel = 0;
+  /** Ridden: coming down so the rider can get off. */
+  landing = false;
+  private foe: Mob | null = null;
+  private phase: Phase = 'perch';
+  private phaseTicks = Math.floor(Math.random() * 200);
+  private circleAngle = Math.random() * Math.PI * 2;
+  private home: { x: number; y: number; z: number } | null = null;
+  private breathCooldown = 0;
+  private scan = 0;
+  private flap = 0;
+  private tilt = 0;
+
+  constructor(host?: EntityHost, element: Element = DRAGON_ELEMENTS[Math.floor(Math.random() * DRAGON_ELEMENTS.length)]) {
+    super('dragon', host, dragonModel(element));
+    this.element = element;
+    this.knockbackTaken = 0.2;
+  }
+
+  setElement(el: Element): void {
+    this.element = el;
+    this.setModel(dragonModel(el));
+  }
+
+  tame(): void {
+    this.tamed = true;
+    this.petOfPlayer = true;
+    this.persistent = true;
+    this.sitting = false;
+    this.anger = 0;
+    this.foe = null;
+    this.health = this.spec.health;
+  }
+
+  feed(host: EntityHost, item: string): DragonFeedResult {
+    if (!this.alive) return 'no';
+    if (!this.tamed) {
+      if (!DRAGON_TAMING_FOOD.includes(item)) return 'no';
+      if (this.anger > 0) return 'angry';
+      host.sound('eat', this.x, this.y + 1, this.z, 0.7, 0.7);
+      this.setPhase('perch');   // it stays for more
+      if (Math.random() < 0.25) {
+        this.tame();
+        host.effect('heart', this.x, this.y + this.height + 0.4, this.z, 8);
+        return 'tamed';
+      }
+      host.effect('smoke', this.x, this.y + this.height + 0.2, this.z, 5);
+      return 'failed';
+    }
+    const heal = DRAGON_FOOD[item];
+    if (!heal) return 'no';
+    if (this.health >= this.spec.health) return 'full';
+    this.health = Math.min(this.spec.health, this.health + heal);
+    host.effect('heart', this.x, this.y + this.height + 0.4, this.z, 3);
+    host.sound('eat', this.x, this.y + 1, this.z, 0.7, 0.7);
+    return 'healed';
+  }
+
+  toggleSit(host: EntityHost): void {
+    if (!this.tamed) return;
+    this.sitting = !this.sitting;
+    this.foe = null;
+    host.sound('drake_wings', this.x, this.y + 1, this.z, 0.4, this.sitting ? 1.2 : 1.5);
+  }
+
+  protected onHurt(_host: EntityHost, byPlayer: boolean, attacker?: Mob): void {
+    this.panic = 0;
+    if (this.tamed) this.sitting = false;
+    if (attacker && attacker !== this) { if (!attacker.petOfPlayer || !this.tamed) this.foe = attacker; }
+    else if (byPlayer && !this.tamed) this.anger = 400;
+  }
+
+  // ------------------------------------------------------------------ flying
+  private setPhase(p: Phase): void { this.phase = p; this.phaseTicks = 0; }
+
+  /** Steers the velocity towards a point; returns the distance to it. */
+  private flyTo(tx: number, ty: number, tz: number, speed: number): number {
+    const dx = tx - this.x, dy = ty - this.y, dz = tz - this.z;
+    const d = Math.hypot(dx, dy, dz) || 1, s = Math.min(speed, d * 0.15);
+    // blocked by a hill or a tree: climb over it
+    const up = this.collidedH ? 0.3 : (dy / d) * s;
+    this.vx += ((dx / d) * s - this.vx) * 0.12;
+    this.vy += (up - this.vy) * 0.15;
+    this.vz += ((dz / d) * s - this.vz) * 0.12;
+    if (Math.hypot(dx, dz) > 0.8) this.turnTowards(Math.atan2(-dx, -dz), 0.12);
+    return d;
+  }
+
+  /** Moves by the current velocity with collisions, without falling. */
+  private glide(host: EntityHost): void {
+    if (this.y > CEILING && this.vy > 0) this.vy = 0;
+    this.physics(host.world, 0, 1, 1, 1);
+    this.animateLimbs();
+  }
+
+  /** Standing (or dropping gently to the ground). */
+  private stand(host: EntityHost): void {
+    this.vx *= 0.5; this.vz *= 0.5;
+    this.vy = Math.max(this.vy, -0.35);
+    this.physics(host.world, 0.04, 0.98, 0.546);
+    this.animateLimbs();
+  }
+
+  // ------------------------------------------------------------------ breath
+  /** Breathes at a creature, or at the player (null), if it can see them. Returns true if it did. */
+  breathe(host: EntityHost, at: Mob | null): boolean {
+    if (this.breathCooldown > 0) return false;
+    const p = host.player;
+    const tx = at ? at.x : p.x, ty = at ? at.y + at.height * 0.6 : p.y + 1, tz = at ? at.z : p.z;
+    if (!this.canSee(host, tx, ty, tz)) return false;
+    this.breathCooldown = 40;
+    this.attackAnim = 12;
+    const hx = this.x - Math.sin(this.yaw) * 1.8, hy = this.y + this.height, hz = this.z - Math.cos(this.yaw) * 1.8;
+    for (let i = 1; i <= 8; i++) host.effect(BREATH[this.element], hx + (tx - hx) * i / 8, hy + (ty - hy) * i / 8, hz + (tz - hz) * i / 8, 3);
+    host.sound('drake_bolt', this.x, this.y + 1, this.z, 0.6, 1.3);
+    if (at) {
+      const mult = damageMultiplier(this.element, mobElement(at.mobType));
+      at.hurt((this.spec.attack ?? 6) * mult, host, tx - this.x, tz - this.z, false, this);
+      if (this.element === 'fire' && !at.spec.fireproof) at.fireTicks = Math.max(at.fireTicks, 60);
+    } else {
+      const dmg = host.difficulty === 'easy' ? 3 : host.difficulty === 'hard' ? 7 : 5;
+      host.damagePlayer(dmg, { x: this.x, y: this.y, z: this.z, kind: 'mob', mob: this });
+    }
+    return true;
+  }
+
+  private validFoe(m: Mob | null): m is Mob {
+    return !!m && m.alive && !m.removed && m !== this && !(this.tamed && (m.petOfPlayer || !!m.spec.folk));
+  }
+
+  /** Flies at a foe, hovers a few blocks off, and breathes. */
+  private fight(host: EntityHost, at: Mob | null): void {
+    const t = at ?? host.player;
+    const dx = this.x - t.x, dz = this.z - t.z, d = Math.hypot(dx, dz) || 1;
+    this.flyTo(t.x + (dx / d) * 4, t.y + 2.5, t.z + (dz / d) * 4, 0.4);
+    this.turnTowards(Math.atan2(dx, dz), 0.3);
+    this.glide(host);
+    if (this.distanceTo(t.x, t.y, t.z) < 9) this.breathe(host, at);
+  }
+
+  // ------------------------------------------------------------------ tick
+  tick(host: EntityHost): void {
+    if (!this.tickCommon(host)) return;
+    if (!this.home) this.home = { x: this.x, y: this.y, z: this.z };
+    if (this.breathCooldown > 0) this.breathCooldown--;
+    if (!this.onGround) {
+      this.flap += 0.22;
+      if (this.age % 40 === 0) host.sound('drake_wings', this.x, this.y + 1, this.z, 0.25, 1.5);
+    }
+    if (this.rider) this.tickFlown(host);
+    else { this.landing = false; if (this.tamed) this.tickTamed(host); else this.tickWild(host); }
+  }
+
+  /** Flown by the player: forward goes where they look, Jump climbs; let go and it hovers. */
+  private tickFlown(host: EntityHost): void {
+    const c = this.control;
+    this.sitting = false; this.foe = null;
+    this.turnTowards(this.riderYaw, 0.15);
+    if (c.jump) this.landing = false;
+    const pitch = host.player.pitch;
+    const f = Math.max(0, c.forward);
+    let wx = -Math.sin(this.yaw) * Math.cos(pitch) * f * FLY_SPEED;
+    let wz = -Math.cos(this.yaw) * Math.cos(pitch) * f * FLY_SPEED;
+    let wy = Math.sin(pitch) * f * FLY_SPEED;
+    if (c.jump) wy = 0.35;
+    if (this.landing) {
+      wx *= 0.4; wz *= 0.4; wy = -0.25;
+      // never sets you down in lava or over the void
+      for (let i = 0; i < 4; i++) if (IS_LAVA[host.world.getBlock(Math.floor(this.x), Math.floor(this.y) - i, Math.floor(this.z))]) this.landing = false;
+      if (this.y < 3 || !this.landing) { this.landing = false; wy = 0.1; }
+    } else if (this.onGround && wy < 0.12) {
+      wx *= 0.35; wz *= 0.35;                          // walks
+      wy = this.collidedH && f > 0 ? 0.3 : -0.08;      // and hops up a step
+    }
+    this.vx += (wx - this.vx) * 0.15;
+    this.vz += (wz - this.vz) * 0.15;
+    this.vy = this.onGround && wy < 0 ? wy : this.vy + (wy - this.vy) * 0.2;
+    this.glide(host);
+  }
+
+  private tickTamed(host: EntityHost): void {
+    const p = host.player;
+    if (this.sitting || p.dead) { this.stand(host); return; }
+    if (++this.scan >= 10) {
+      this.scan = 0;
+      if (!this.validFoe(this.foe)) { const t = host.ownerFightTarget(); this.foe = this.validFoe(t) ? t : null; }
+    }
+    const d = this.distanceTo(p.x, p.y, p.z);
+    const foe = this.foe;
+    if (this.validFoe(foe) && d < 28 && this.distanceTo(foe.x, foe.y, foe.z) < 24) { this.fight(host, foe); return; }
+    this.foe = null;
+    if (d > 32 && this.catchUp(host)) return;
+    // in the air it keeps going until it is close; on the ground it waits until you have gone a little way
+    if (d > (this.onGround ? 8 : 5)) { this.flyTo(p.x, p.y + (d > 10 ? 4 : 1.5), p.z, d > 14 ? 0.6 : 0.35); this.glide(host); return; }
+    if (p.flying && !this.onGround) { this.vx *= 0.85; this.vz *= 0.85; this.vy *= 0.85; this.glide(host); return; }
+    this.stand(host);
+  }
+
+  /** Too far behind: appears at a clear spot near its owner. */
+  private catchUp(host: EntityHost): boolean {
+    const p = host.player;
+    for (const [ox, oz] of [[3, 0], [-3, 0], [0, 3], [0, -3], [3, 3], [-3, 3], [3, -3], [-3, -3]]) for (const oy of [0, 1, 2, 3]) {
+      const x = Math.floor(p.x + ox) + 0.5, y = Math.floor(p.y + 0.01) + oy, z = Math.floor(p.z + oz) + 0.5;
+      if (!host.world.isLoaded(Math.floor(x), Math.floor(z))) continue;
+      let free = true;
+      for (let dx = -1; dx <= 1 && free; dx++) for (let dz = -1; dz <= 1 && free; dz++) for (let dy = 0; dy < 2; dy++) {
+        const b = host.world.getBlock(Math.floor(x) + dx, y + dy, Math.floor(z) + dz);
+        if (IS_SOLID[b] || IS_LAVA[b]) { free = false; break; }
+      }
+      if (!free) continue;
+      this.setPos(x, y, z);
+      this.vx = this.vy = this.vz = 0;
+      host.effect('poof', x, y + 0.6, z, 8);
+      return true;
+    }
+    return false;
+  }
+
+  private tickWild(host: EntityHost): void {
+    const p = host.player, h = this.home!;
+    this.phaseTicks++;
+    if (this.anger > 0) {
+      this.anger--;
+      if (p.dead || p.creative || host.difficulty === 'peaceful' || this.distanceTo(p.x, p.y, p.z) > 40) this.anger = 0;
+      else { this.fight(host, null); return; }
+    }
+    if (this.validFoe(this.foe) && this.distanceTo(this.foe.x, this.foe.y, this.foe.z) < 24) { this.fight(host, this.foe); return; }
+    this.foe = null;
+    if (this.phase === 'circle') {
+      this.circleAngle += 0.02;
+      this.flyTo(h.x + Math.cos(this.circleAngle) * 12, h.y + 11, h.z + Math.sin(this.circleAngle) * 12, 0.35);
+      this.glide(host);
+      if (this.phaseTicks > 500) this.setPhase('land');
+    } else if (this.phase === 'land') {
+      const flat = Math.hypot(h.x - this.x, h.z - this.z);
+      if (flat > 2 && this.phaseTicks < 200) { this.flyTo(h.x, h.y + 3, h.z, 0.3); this.glide(host); }
+      else { this.stand(host); if (this.onGround || this.inWater) this.setPhase(this.inWater ? 'circle' : 'perch'); }
+    } else {
+      this.stand(host);
+      if (this.phaseTicks > 500 || this.inWater) this.setPhase('circle');
+    }
+  }
+
+  // ------------------------------------------------------------------ drawing
+  render(alpha: number, host: EntityHost): void {
+    super.render(alpha, host);
+    const root = this.object.children[0];
+    root.rotation.order = 'YXZ';
+    const air = !this.onGround && this.deathTime === 0;
+    const wantTilt = air ? Math.max(-0.5, Math.min(0.5, -this.vy * 1.2)) : 0;
+    this.tilt += (wantTilt - this.tilt) * 0.1;
+    root.rotation.x = this.tilt;
+    const sit = this.sitting && this.onGround;
+    const P = this.parts;
+    const set = (n: string, axis: 'x' | 'y' | 'z', v: number) => { const o = P.get(n); if (o) o.rotation[axis] = v; };
+    const t = this.age + alpha;
+    // wings: a slow beat in the air, folded on the ground
+    const beat = Math.sin(this.flap + alpha * 0.22);
+    const w = air ? 0.15 + beat * 0.55 : 1.15, tip = air ? -0.1 + Math.sin(this.flap - 0.8) * 0.4 : -2.3;
+    set('wingL', 'z', w); set('wingR', 'z', -w); set('wingTipL', 'z', tip); set('wingTipR', 'z', -tip);
+    // neck up, head level; it lunges a little when it breathes
+    const lunge = this.attackAnim > 0 ? Math.sin((this.attackAnim / 12) * Math.PI) * 0.4 : 0;
+    const neck = (air ? -0.35 : -0.8) + lunge + Math.sin(t * 0.05) * 0.04;
+    set('neck', 'x', neck); set('head', 'x', -neck + 0.05); set('jaw', 'x', lunge * 1.2);
+    set('tail1', 'y', Math.sin(t * 0.06) * 0.15); set('tail2', 'y', Math.sin(t * 0.06 - 0.7) * 0.2); set('tail3', 'y', Math.sin(t * 0.06 - 1.4) * 0.25);
+    set('tail1', 'x', air ? 0 : 0.2);
+    if (air) for (const n of ['legFL', 'legFR', 'legBL', 'legBR']) set(n, 'x', 0.9);
+    else if (sit) { set('legFL', 'x', -1.45); set('legFR', 'x', -1.45); set('legBL', 'x', 1.45); set('legBR', 'x', 1.45); }
+    root.position.y = sit ? -0.5 : 0;   // lies down with its legs out
+  }
+
+  // ------------------------------------------------------------------ saving
+  serialize(): Record<string, unknown> | null {
+    const s = super.serialize();
+    if (s) s.dr = { element: this.element, tamed: this.tamed, sitting: this.sitting, trainLevel: this.trainLevel };
+    return s;
+  }
+
+  restore(d: Record<string, unknown>): void {
+    if (DRAGON_ELEMENTS.includes(d.element as Element)) this.setElement(d.element as Element);
+    if (d.tamed === true) {
+      const h = this.health;
+      this.tame();
+      this.health = h;   // (tame() heals; loading a world must not)
+      this.sitting = d.sitting === true;
+    }
+    if (typeof d.trainLevel === 'number') this.trainLevel = Math.max(0, Math.min(5, Math.floor(d.trainLevel)));
+  }
+}

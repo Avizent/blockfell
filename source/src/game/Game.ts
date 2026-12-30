@@ -62,6 +62,8 @@ import { Sentinel } from '../entities/Sentinel';
 import { MAP_ITEMS } from '../inventory/ItemRegistry';
 import { compassName } from '../render/mapImage';
 import { Hound, HOUND_FOOD, HOUND_TAMING_FOOD } from '../entities/Hound';
+import type { Element } from '../entities/Elements';
+import { Dragon, DRAGON_ELEMENTS, DRAGON_FOOD, DRAGON_TAMING_FOOD } from '../entities/Dragon';
 import { ArmourStand, STAND_HAND, STAND_HEIGHT, STAND_WIDTH } from '../entities/ArmourStand';
 import { Ashboar, ASHBOAR_FOOD } from '../entities/Ashboar';
 import { FarmAnimal, Sheep, Sporecap, FARM_FOOD, FARM_TYPES } from '../entities/FarmAnimal';
@@ -1602,7 +1604,12 @@ export class Game implements EntityHost, PrecipSource {
     if (this.riding && (this.riding.removed || p.dead || (this.riding instanceof Mob && !this.riding.alive))) this.dismount();
     // (Shift presses are taken every tick, so one made before climbing in can't throw you straight out)
     const shiftPress = input.consumePresses('ShiftLeft') + input.consumePresses('ShiftRight') > 0;
-    if (this.riding && inGame && shiftPress) this.dismount();
+    if (this.riding && inGame && shiftPress) {
+      const d = this.riding;
+      // 2.35: high up on a dragon, Sneak brings it down first, so you never step off into the air
+      if (d instanceof Dragon && !d.onGround && !d.inWater) { if (!d.landing) pushChat('Coming in to land. Jump to climb again.'); d.landing = true; this.engine.input.sneakLatch = false; }
+      else this.dismount();
+    } else if (this.riding instanceof Dragon && this.riding.landing && (this.riding.onGround || this.riding.inWater)) this.dismount();
     if (this.riding) {
       this.riding.control.forward = inGame ? move.forward : 0;
       this.riding.control.turn = inGame ? move.strafe : 0;
@@ -2694,6 +2701,39 @@ export class Game implements EntityHost, PrecipSource {
       }
       return true;
     }
+    // ---- 2.35: dragons: treats, food, the Dragon Saddle, sit / follow, and off you fly
+    if (m instanceof Dragon) {
+      const food = id && DRAGON_FOOD[id] !== undefined ? id : null;
+      if (!m.tamed) {
+        if (id === 'dragon_saddle') { if (!dry) pushChat('It won\'t wear a saddle until it trusts you. Feed it Dragon Treats while it rests on the ground.'); return true; }
+        if (!food || !DRAGON_TAMING_FOOD.includes(food)) return false;
+      }
+      if (dry) return true;
+      if (id === 'dragon_saddle' && !m.saddled) {
+        m.saddled = true;
+        if (!p.creative) this.consume(slot);
+        this.sound('place:wood', m.x, m.y + 1.2, m.z, 0.5, 1.2);
+        pushChat(`${who} is saddled! Use it again to climb on and fly. Sneak and use it to make it sit or follow.`);
+        return true;
+      }
+      if (id === 'shears' && m.saddled && !m.rider) {
+        m.saddled = false;
+        this.entities.spawnItem(makeStack('dragon_saddle'), m.x, m.y + 1.2, m.z);
+        pushChat('The saddle comes off.');
+        return true;
+      }
+      const r = food ? m.feed(this, food) : 'no';
+      if ((r === 'tamed' || r === 'failed' || r === 'healed') && !p.creative) this.consume(slot);
+      if (r === 'tamed') {
+        this.progress.grant('tame');
+        pushChat('The dragon is yours! Use it to make it sit or follow. Put a Dragon Saddle on it to fly.');
+      } else if (r === 'angry') pushChat('The dragon is too angry to eat.');
+      else if (r === 'no' || r === 'full') {
+        if (m.saddled && !p.sneaking) { if (!m.rider && !this.riding) this.mount(m); }
+        else { m.toggleSit(this); pushChat(m.sitting ? `${who} sits and stays.` : `${who} follows you.`); }
+      }
+      return true;
+    }
     // ---- 2.7: saddles and riding
     if (m.spec.rideable && !(m as { isBaby?: boolean }).isBaby) {
       if (id === 'saddle' && !m.saddled) {
@@ -3086,10 +3126,26 @@ export class Game implements EntityHost, PrecipSource {
       if (t && pressed && held.id === 'coal' && t.block === B.SNOW && this.buildSnowPal(t.x, t.y, t.z, slotIndex)) { this.hand.swing(); return; }
       if (t && pressed && (held.id === 'torch' || held.id === 'lava_bucket') && this.tryLightGate(t, slotIndex)) { this.hand.swing(); return; }
       if (t && pressed && held.id === 'star_lens' && this.tryLightStargate(t, slotIndex)) { this.hand.swing(); return; }
+      // 2.35: a Dragon Egg used on the ground hatches a dragon that is already yours
+      if (t && pressed && held.id.startsWith('dragon_egg_') && slotIndex !== OFFHAND) {
+        const el = held.id.slice('dragon_egg_'.length) as Element;
+        if (!DRAGON_ELEMENTS.includes(el)) return;
+        const dr = this.entities.spawnMob('dragon', t.px + 0.5, t.py, t.pz + 0.5, this) as Dragon;
+        dr.setElement(el);
+        dr.tame();
+        if (!p.creative) this.consume(slotIndex);
+        this.effect('poof', dr.x, dr.y + 0.6, dr.z, 20);
+        this.sound('drake_wings', dr.x, dr.y + 1, dr.z, 0.8, 1.5);
+        pushChat(`${el === 'ice' || el === 'electric' ? 'An' : 'A'} ${el} dragon hatches, and it is yours! Use it to make it sit or follow. Put a Dragon Saddle on it to fly.`);
+        this.hand.swing(); return;
+      }
       // 2.10: Fireworks
       if (held.id === 'firework' && pressed && slotIndex !== OFFHAND) { this.launchFirework(slotIndex); this.hand.swing(); return; }
-      // 2.34: Sky Rockets, shaped by a Burst Charge held in the off hand
-      if (held.id === 'sky_rocket' && pressed && slotIndex !== OFFHAND) { this.launchSkyRocket(slotIndex); this.hand.swing(); return; }
+      // 2.34: Sky Rockets — glide boost when airborne, normal launch on ground
+      if (held.id === 'sky_rocket' && pressed && slotIndex !== OFFHAND) {
+        if (this.player.gliding) { this.boostGlide(slotIndex); } else { this.launchSkyRocket(slotIndex); }
+        this.hand.swing(); return;
+      }
       // 2.4: Party Poppers and Party Bags
       if (held.id === 'party_popper' && pressed && slotIndex !== OFFHAND) { this.popParty(slotIndex); this.hand.swing(); return; }
       if (held.id === 'party_bag' && pressed && slotIndex !== OFFHAND) {
@@ -3455,7 +3511,8 @@ export class Game implements EntityHost, PrecipSource {
       const touch = this.engine.input.touchMode;
       if (b instanceof Mob) {
         this.progress.grant('saddle_up');
-        if (b.spec.needsLure) pushChat(touch ? 'Hold an Ember Lure and push forward: it follows where you look. Tap Sneak to get off.' : 'Hold an Ember Lure (stick, string and an Ember) and press W: it follows where you look. It stands about without one. Shift gets you off.');
+        if (b instanceof Dragon) pushChat(touch ? 'Push forward to fly where you look. Tap Jump to climb. Tap Sneak to land and get off.' : 'W flies where you look, Space climbs. Shift lands and gets you off.');
+        else if (b.spec.needsLure) pushChat(touch ? 'Hold an Ember Lure and push forward: it follows where you look. Tap Sneak to get off.' : 'Hold an Ember Lure (stick, string and an Ember) and press W: it follows where you look. It stands about without one. Shift gets you off.');
         else pushChat(touch ? 'Push forward to go; it follows where you look. Tap Jump to hop. Tap Sneak to get off.' : 'W goes, S brakes, Space jumps; it follows where you look. Shift gets you off.');
       } else if (b instanceof Minecart) pushChat(touch ? 'Push forward with the joystick; pull back to brake. Boost Rails make you fly! Tap Sneak to get out.' : 'W pushes, S brakes. Boost Rails make you fly and Station Rails stop you - press W to set off again. Shift gets you out.');
       else if (b instanceof Sledge) pushChat(touch ? 'Push off with the joystick and steer left and right. Snowy hills are fastest! Tap Sneak to get off.' : 'Push off with W, steer with A and D, brake with S. Snowy hills are fastest! Press Shift to get off.');
@@ -3651,6 +3708,63 @@ export class Game implements EntityHost, PrecipSource {
       if (shape) this.consume(OFFHAND);
     }
     this.useDelay = 10;
+  }
+
+  /** 2.34 Phase 4: mid-air glide boost — use a Sky Rocket while gliding for a speed burst. */
+  boostGlide(slot: number): void {
+    const p = this.player;
+    const st = this.inventory.get(slot);
+    if (!st || st.id !== 'sky_rocket') return;
+
+    // Check for a Burst Charge in the off hand (consumed for extra flair)
+    const CHARGES: Record<string, 'sphere' | 'star' | 'burst' | 'ring' | 'willow'> = {
+      charge_ball: 'sphere', charge_star: 'star', charge_burst: 'burst',
+      charge_ring: 'ring', charge_willow: 'willow',
+    };
+    const off = this.inventory.get(OFFHAND);
+    const hasCharge = off && CHARGES[off.id] ? true : false;
+
+    // Look direction
+    const [dx, dy, dz] = this.lookDir();
+    const boost = hasCharge ? 2.0 : 1.5;
+
+    // Apply velocity boost in look direction
+    p.vx += dx * boost;
+    p.vy += dy * boost;
+    p.vz += dz * boost;
+
+    // Rocket trail particles behind the player
+    const tx = p.x - dx * 0.8, ty = p.y + 0.4, tz = p.z - dz * 0.8;
+    for (let i = 0; i < 12; i++) {
+      const jx = (Math.random() - 0.5) * 0.3;
+      const jy = (Math.random() - 0.5) * 0.3;
+      const jz = (Math.random() - 0.5) * 0.3;
+      this.particles.spawn({
+        x: tx + jx, y: ty + jy, z: tz + jz,
+        vx: -dx * 0.15 + jx * 0.1, vy: -dy * 0.1 - 0.02, vz: -dz * 0.15 + jz * 0.1,
+        max: 18 + Math.floor(Math.random() * 10), size: 0.08,
+        r: 1, g: 0.7 + Math.random() * 0.3, b: 0.2, gravity: 0.003, glow: true,
+      });
+    }
+    // Extra smoke puffs
+    for (let i = 0; i < 6; i++) {
+      this.particles.spawn({
+        x: tx + (Math.random() - 0.5) * 0.4, y: ty + (Math.random() - 0.5) * 0.3,
+        z: tz + (Math.random() - 0.5) * 0.4,
+        vx: -dx * 0.05, vy: 0.01, vz: -dz * 0.05,
+        max: 24, size: 0.12, r: 0.7, g: 0.7, b: 0.7, gravity: -0.001, glow: false,
+      });
+    }
+
+    this.sound('rocket', p.x, p.y, p.z, 0.7, 1.3);
+    this.progress.grant('fireworks');
+    this.progress.add('glide_boosts', 1);
+
+    if (!p.creative) {
+      this.consume(slot);
+      if (hasCharge) this.consume(OFFHAND);
+    }
+    this.useDelay = 15;
   }
 
   /** A Party Popper: a bang, a burst of confetti, and nearby villagers cheer. */

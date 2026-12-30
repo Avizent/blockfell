@@ -279,3 +279,6 @@ shapeless(['blast_powder', 'gold_ingot'], 'charge_star', 2);
 shapeless(['blast_powder', 'bone_meal'], 'charge_burst', 2);
 shapeless(['blast_powder', 'iron_ingot'], 'charge_ring', 2);
 shapeless(['blast_powder', 'feather'], 'charge_willow', 2);
+// ---- 2.35: Dragon items
+shapeless(['apple', 'gold_ingot', 'raw_beef', 'amber'], 'dragon_treat', 2);
+shaped(['LLL', 'LSL', 'L L'], { L: 'leather', S: 'saddle' }, 'dragon_saddle');

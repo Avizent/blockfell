@@ -29,6 +29,7 @@ import { Wildling, isWildKind } from './Wildling';
 import { SplashPotion } from './SplashPotion';
 import { Sledge } from './Sledge';
 import { Horse } from './Horse';
+import { Dragon } from './Dragon';
 import { Minecart } from './Minecart';
 import { cleanStack } from '../inventory/Inventory';
 import { Boat } from './Boat';
@@ -59,7 +60,7 @@ function passiveFor(biome: number, ground: number): MobType | null {
   if (biome === BIOME_DESERT || biome === BIOME_BADLANDS) return ground === SAND || ground === RED_SAND ? (Math.random() < 0.18 ? 'emberling' : 'rabbit') : null;
   if (biome === BIOME_SNOWY) return pick<MobType>([['goat', 42], ['rabbit', 14], ['sheep', 14], ['hound', 16], ['fox', 14], ['stormkit', 9], ['pinecub', 7]]);
   if (biome === BIOME_REEDWOOD && ground !== STONE) return pick<MobType>([['grovebear', 70], ['parrot', 12], ['pig', 18]]);
-  if (biome === BIOME_MOUNTAINS) return pick<MobType>([['goat', 65], ['rabbit', 15], ['sheep', 20], ['stormkit', 12]]);
+  if (biome === BIOME_MOUNTAINS) return Math.random() < 0.012 ? 'dragon' : pick<MobType>([['goat', 65], ['rabbit', 15], ['sheep', 20], ['stormkit', 12]]);
   if (biome === BIOME_BEACH && ground === SAND && Math.random() < 0.3) return 'shellsnap';
   if (ground === STONE || ground === SNOW) return null;
   if (biome === BIOME_TAIGA) return pick<MobType>([['rabbit', 24], ['sheep', 20], ['pig', 12], ['cow', 12], ['goat', 9], ['hound', 13], ['fox', 10], ['hootlet', 6], ['pinecub', 8]]);
@@ -106,7 +107,7 @@ export class EntityManager implements EntityQueries {
     const m = type === 'villager' ? new Villager(host) : type === 'trader' ? new WanderingTrader(host) : type === 'claus' ? new Claus(host) : type === 'sentinel' ? new Sentinel(host) : type === 'deepwatcher' ? new Deepwatcher(host) : type === 'hound' ? new Hound(host)
       : type === 'ashboar' ? new Ashboar(host) : type === 'hollowdrake' ? new Hollowdrake(host) : type === 'drifter' ? new Drifter(host) : type === 'powderbug' ? new Powderbug(host) : type === 'gloommoth' ? new Gloommoth(host) : type === 'hootlet' || type === 'parrot' ? new Hootlet(host, type) : type === 'axolotl' ? new Axolotl(host) : type === 'squid' ? new Squid(host) : type === 'guardian' ? new Guardian(host)
       : type === 'sheep' ? new Sheep(host) : type === 'sporecap' ? new Sporecap(host) : FARM_TYPES.includes(type) ? new FarmAnimal(type, host)
-      : type === 'horse' ? new Horse(host) : type === 'fox' ? new Fox(host) : type === 'snowpal' ? new SnowPal(host) : isWildKind(type) ? new Wildling(type, host) : new Mob(type, host);
+      : type === 'horse' ? new Horse(host) : type === 'dragon' ? new Dragon(host) : type === 'fox' ? new Fox(host) : type === 'snowpal' ? new SnowPal(host) : isWildKind(type) ? new Wildling(type, host) : new Mob(type, host);
     m.setPos(x, y, z);
     // 2.3: snowy-white foxes in the snowy lands
     if (m instanceof Fox && host.world.dim === 'overworld') {
@@ -354,7 +355,7 @@ export class EntityManager implements EntityQueries {
       const spot = this.findSpawnSpot(host, 20, 56, false);
       const type = spot ? passiveFor(host.world.generator.column(Math.floor(spot.x), Math.floor(spot.z)).biome, spot.ground) : null;
       if (spot && type) {
-        const herd = type === 'fox' || type === 'horse' || type === 'hootlet' || type === 'parrot' || isWildKind(type) ? 1 + Math.floor(Math.random() * 2) : type === 'chicken' || type === 'rabbit' || type === 'goat' ? 1 + Math.floor(Math.random() * 3) : 2 + Math.floor(Math.random() * 3);
+        const herd = type === 'dragon' ? 1 : type === 'fox' || type === 'horse' || type === 'hootlet' || type === 'parrot' || isWildKind(type) ? 1 + Math.floor(Math.random() * 2) : type === 'chicken' || type === 'rabbit' || type === 'goat' ? 1 + Math.floor(Math.random() * 3) : 2 + Math.floor(Math.random() * 3);
         for (let i = 0; i < herd; i++) {
           const ox = spot.x + (Math.random() - 0.5) * 3, oz = spot.z + (Math.random() - 0.5) * 3;
           const y = this.groundAt(host, Math.floor(ox), Math.floor(oz), spot.y + 3);
@@ -648,6 +649,7 @@ export class EntityManager implements EntityQueries {
         if (m instanceof SnowPal && d.sp && typeof d.sp === 'object') m.restore(d.sp as Record<string, unknown>);
         if (d.sd === 1) { m.saddled = true; m.persistent = true; }
         if (m instanceof Horse && typeof d.cv === 'number') m.setCoat(d.cv);
+        if (m instanceof Dragon && d.dr && typeof d.dr === 'object') m.restore(d.dr as Record<string, unknown>);
         if (typeof d.n === 'string' && d.n.trim()) m.nameTag = d.n.trim().slice(0, NAME_TAG_MAX);
       } else if (d.t === 'painting' && typeof d.m === 'string') {
         const m = motifById(d.m);

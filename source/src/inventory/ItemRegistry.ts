@@ -484,3 +484,13 @@ add({ id: 'charge_star', name: 'Star Burst Charge', category: 'ingredients', max
 add({ id: 'charge_burst', name: 'Spark Burst Charge', category: 'ingredients', maxStack: 32 });
 add({ id: 'charge_ring', name: 'Ring Burst Charge', category: 'ingredients', maxStack: 32 });
 add({ id: 'charge_willow', name: 'Willow Burst Charge', category: 'ingredients', maxStack: 32 });
+
+// ---- 2.35: Dragon items
+add({ id: 'dragon_treat', name: 'Dragon Treat', category: 'ingredients', maxStack: 16 });
+add({ id: 'dragon_saddle', name: 'Dragon Saddle', category: 'tools', maxStack: 1 });
+add({ id: 'dragon_egg_fire', name: 'Fire Dragon Egg', category: 'spawn', maxStack: 1 });
+add({ id: 'dragon_egg_water', name: 'Water Dragon Egg', category: 'spawn', maxStack: 1 });
+add({ id: 'dragon_egg_grass', name: 'Grass Dragon Egg', category: 'spawn', maxStack: 1 });
+add({ id: 'dragon_egg_electric', name: 'Electric Dragon Egg', category: 'spawn', maxStack: 1 });
+add({ id: 'dragon_egg_ice', name: 'Ice Dragon Egg', category: 'spawn', maxStack: 1 });
+add({ id: 'dragon_egg_stone', name: 'Stone Dragon Egg', category: 'spawn', maxStack: 1 });

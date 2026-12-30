@@ -655,6 +655,7 @@ SPRITES.saddle = {
   ],
   pal: { o: [40, 24, 12], L: [178, 118, 68], M: [140, 86, 46], D: [100, 58, 28], B: [217, 180, 74], G: [170, 170, 178] },
 };
+SPRITES.dragon_saddle = { map: SPRITES.saddle.map, pal: { o: [24, 14, 34], L: [170, 96, 200], M: [116, 58, 150], D: [74, 34, 104], B: [255, 214, 80], G: [232, 190, 70] } };
 SPRITES.ember_lure = {
   map: diagGrid([
     ...Array.from({ length: 9 }, (_, i): [number, number, string] => [1 + i, 14 - i, i % 2 ? 'h' : 'H']),
@@ -854,12 +855,36 @@ export const EGG_COLORS: Record<string, [RGBA, RGBA]> = {
   pinecub: [[138, 106, 72], [79, 122, 60]],
   lanternling: [[95, 143, 134], [216, 255, 230]],
   bogfrog: [[92, 127, 58], [201, 214, 138]],
+  grovebear: [[112, 78, 48], [96, 146, 66]],
+  deepwatcher: [[20, 52, 66], [70, 214, 206]],
+  gravewight: [[62, 58, 74], [170, 220, 190]],
 };
 for (const [mob, [a, s]] of Object.entries(EGG_COLORS)) {
   const L: RGBA = [Math.min(255, a[0] + 30), Math.min(255, a[1] + 30), Math.min(255, a[2] + 30)];
   const D: RGBA = [Math.round(a[0] * 0.75), Math.round(a[1] * 0.75), Math.round(a[2] * 0.75)];
   SPRITES[`spawn_${mob}`] = { map: EGG, pal: { o: [30, 30, 30], A: a, s, L, D } };
 }
+// 2.35: Dragon Eggs (scaly, in each element's colours), the Dragon Treat and the Dragon Saddle
+for (const [el, [a, l, d]] of Object.entries({
+  fire: [[196, 48, 48], [240, 160, 64], [120, 24, 24]], water: [[42, 112, 184], [128, 220, 240], [22, 66, 120]],
+  grass: [[58, 140, 58], [170, 230, 120], [32, 86, 32]], electric: [[208, 176, 40], [255, 248, 130], [136, 104, 20]],
+  ice: [[144, 196, 224], [240, 252, 255], [80, 136, 170]], stone: [[132, 128, 124], [200, 190, 168], [84, 80, 76]],
+} as Record<string, [RGBA, RGBA, RGBA]>)) SPRITES[`dragon_egg_${el}`] = {
+  map: [
+    '................', '......oooo......', '.....oLLAAo.....', '....oLAAAADo....', '....oALAALDo....', '...oAAALLAADo...',
+    '...oLAAAAAALo...', '..oAALAALAALDo..', '..oAAALLAALADo..', '..oLAAAAAAAADo..', '..oALAALAALADo..', '..oAALLAALLDDo..',
+    '...oAAAAAADDo...', '....oADDDDDo....', '.....oooooo.....', '................',
+  ],
+  pal: { o: [26, 22, 30], A: a, L: l, D: d },
+};
+SPRITES.dragon_treat = {
+  map: [
+    '................', '................', '..........ooo...', '.........oWWWo..', '.........oWWo...', '....ooooooWo....',
+    '...oRRGRRRRo....', '..oRGRRRYRRDo...', '..oRRRYRRRGDo...', '..oRYRRRGRRDo...', '..oRRRGRRRDDo...', '...oRRRRYDDo....',
+    '....oDDDDDo.....', '.....ooooo......', '................', '................',
+  ],
+  pal: { o: [50, 22, 16], R: [186, 74, 52], D: [128, 44, 34], G: [255, 214, 80], Y: [255, 150, 40], W: [240, 232, 212] },
+};
 
 // ---- 1.6 boats and fishing
 SPRITES.boat = {
@@ -1485,4 +1510,46 @@ SPRITES['shield'] = {
     '................',
   ],
   pal: { o: [50, 30, 14], I: [190, 190, 198], i: [150, 150, 158], P: [170, 120, 64], p: [130, 88, 44] },
+};
+
+// 2.35: pictures for items that had been showing the missing-picture checkerboard
+SPRITES.sky_rocket = {
+  map: [
+    '...........ooo..', '..........oRRo..', '.........oRRRo..', '........oBWRo...', '.......oBWBo....', '......oBWBo.....',
+    '.....oBWBo......', '....oBWBo.......', '...oRBBo........', '...oRRo.........', '..oSoo..........', '..oS............',
+    '.oS.Y...........', '.oSO............', '..Y.............', '................',
+  ],
+  pal: { o: [28, 30, 52], R: [220, 64, 60], B: [62, 96, 190], W: [246, 240, 220], S: [140, 100, 56], Y: [255, 224, 90], O: [255, 150, 40] },
+};
+/** A round paper charge with a fuse; the mark on it is the shape it bursts into. */
+const CHARGE_MARKS: Record<string, [string[], RGBA, RGBA]> = {
+  ball: [['.WW.', 'WWWW', 'WWWW', '.WW.'], [214, 74, 66], [150, 40, 40]],
+  star: [['.W..', 'WWWW', '.WW.', 'W..W'], [222, 170, 40], [156, 108, 20]],
+  burst: [['W..W', '.WW.', '.WW.', 'W..W'], [230, 120, 40], [160, 74, 20]],
+  ring: [['.WW.', 'W..W', 'W..W', '.WW.'], [74, 120, 206], [40, 72, 140]],
+  willow: [['.WW.', 'W.W.', 'W.WW', 'W..W'], [78, 156, 84], [44, 100, 52]],
+};
+for (const [k, [mark, M, D]] of Object.entries(CHARGE_MARKS)) {
+  const rows = [
+    '................', '..........YO....', '.........S......', '........S.......', '.....oooooo.....', '....oMMMMMMo....', '...oMMMMMMMDo...', '...oMMMMMMMDo...',
+    '...oMMMMMMMDo...', '...oMMMMMMMDo...', '...oMMMMMMDDo...', '....oDDDDDDo....', '.....oooooo.....', '................', '................', '................',
+  ].map((r) => r.split(''));
+  mark.forEach((r, y) => r.split('').forEach((c, x) => { if (c === 'W') rows[6 + y][6 + x] = 'W'; }));
+  SPRITES[`charge_${k}`] = { map: rows.map((r) => r.join('')), pal: { o: [36, 26, 26], M, D, W: [255, 246, 222], S: [170, 150, 120], Y: [255, 224, 90], O: [255, 150, 40] } };
+}
+for (const [c, M] of Object.entries({ red: [204, 46, 46], green: [52, 150, 66], blue: [58, 98, 204], yellow: [236, 196, 56], white: [232, 234, 240], purple: [146, 70, 190] } as Record<string, RGBA>)) {
+  SPRITES[`ornament_${c}`] = {
+    map: [
+      '................', '.......GG.......', '......G..G......', '......GGGG......', '.....oooooo.....', '....oMMMMMMo....', '...oMWWMMMMDo...', '...oMWMMMMMDo...',
+      '...oMMMMMMMDo...', '...oMMMMMMMDo...', '...oMMMMMMDDo...', '....oMMDDDDo....', '.....oooooo.....', '................', '................', '................',
+    ],
+    pal: { o: [M[0] * 0.35 | 0, M[1] * 0.35 | 0, M[2] * 0.35 | 0], M, D: [M[0] * 0.7 | 0, M[1] * 0.7 | 0, M[2] * 0.7 | 0], W: [255, 255, 255], G: [224, 184, 74] },
+  };
+}
+SPRITES.santa_hat = {
+  map: [
+    '................', '................', '......oooo......', '.....oRRRRoo....', '....oRRRRRRRo...', '....oRRRRRDDRo..', '...oRRRRRRDoDo..', '...oRRRRRRDooWo.',
+    '..oRRRRRRRDoWWWo', '..oRRRRRRDDooWo.', '.ooooooooooooo..', '.oWWWWWWWWWWGo..', '.oWWWWWWWWWGGo..', '..ooooooooooo...', '................', '................',
+  ],
+  pal: { o: [54, 20, 24], R: [206, 44, 48], D: [150, 26, 34], W: [250, 250, 252], G: [212, 216, 226] },
 };
