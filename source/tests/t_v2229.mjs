@@ -39,7 +39,7 @@ const chart = await ev(async () => {
   };
 });
 check('the chart: Fire beats Grass (x2), Grass resists Fire (x0.5), neutral is x1', chart.fireVsGrass === 2 && chart.grassVsFire === 0.5 && chart.fireVsFire === 1 && chart.waterVsFire === 2 && chart.electricVsGrass === 1 && chart.noElement === 1, chart);
-check('every Wildling has an element and there are six typed orbs', chart.wildCount === 7 && chart.orbCount === 6, chart);
+check('every Wildling has an element and there are seven typed orbs', chart.wildCount === 7 && chart.orbCount === 7, chart);
 
 // 2. the typed orbs are crafted from a Capture Orb and an element ingredient
 const recipes = {};

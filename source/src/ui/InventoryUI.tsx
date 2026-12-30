@@ -566,7 +566,7 @@ export function TradeScreen() {
           {visitor ? `${v.name} (${(v as WanderingTrader).title})` : `${v.name}, ${LEVEL_NAMES[lvl - 1]} ${PROFESSION_NAMES[v.job!]}`}
         </div>
         {!visitor && <div className="trade-xp" style={{ left: '112rem', top: '17rem', width: '100rem' }}><div style={{ width: `${Math.round(Math.max(0, Math.min(1, xpFrac)) * 100)}rem` }} /></div>}
-        <div className="label" style={{ position: 'absolute', left: '112rem', top: '27rem', fontSize: '7rem', lineHeight: '10rem', width: '158rem' }}>
+        <div className="label" style={{ position: 'absolute', left: '112rem', top: '27rem', fontSize: '7rem', lineHeight: '10rem', width: '158rem', whiteSpace: 'normal' }}>
           {hov && hovCost ? (
             <>
               <div>Give {hovCost.cost[1]} {name(hovCost.cost[0])}{hovCost.cost2 ? ` and ${hovCost.cost2[1]} ${name(hovCost.cost2[0])}` : ''}</div>

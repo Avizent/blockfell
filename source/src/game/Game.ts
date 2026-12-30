@@ -13,7 +13,7 @@ import { ScreenHandler } from '../inventory/ScreenHandler';
 import { canInscribe, runeLevel, runeOffers } from '../inventory/Enchantments';
 import { EntityManager } from '../entities/EntityManager';
 import type { ItemEntity } from '../entities/Drops';
-import { EntityHost, lightToBrightness } from '../entities/Entity';
+import { type Entity, EntityHost, lightToBrightness } from '../entities/Entity';
 import { Mob, MOB_SPECS } from '../entities/Mob';
 import type { MobType } from '../entities/mobModels';
 import { DayNightSystem } from '../systems/DayNightSystem';
@@ -42,6 +42,8 @@ import { Boat, BOAT_HEIGHT, BOAT_WIDTH, BOAT_DRAFT, waterSurfaceAt } from '../en
 import { Bobber, rollCatch } from '../entities/Fishing';
 import { WanderingTrader } from '../entities/WanderingTrader';
 import { CLAUS_EVERY } from '../entities/Claus';
+import { DragonTrader } from '../entities/DragonTrader';
+import { findRoost } from '../world/Roost';
 import { Hootlet, HOOTLET_FOOD } from '../entities/Hootlet';
 import { Wildling, WILD_FOOD, WILD_INFO, WILD_KINDS, type WildKind } from '../entities/Wildling';
 import { isCaptureOrb } from '../entities/Elements';
@@ -62,8 +64,8 @@ import { Sentinel } from '../entities/Sentinel';
 import { MAP_ITEMS } from '../inventory/ItemRegistry';
 import { compassName } from '../render/mapImage';
 import { Hound, HOUND_FOOD, HOUND_TAMING_FOOD } from '../entities/Hound';
-import type { Element } from '../entities/Elements';
-import { Dragon, DRAGON_ELEMENTS, DRAGON_FOOD, DRAGON_TAMING_FOOD } from '../entities/Dragon';
+import { ELEMENT_NAME, type Element } from '../entities/Elements';
+import { Dragon, DRAGON_ARMOUR, DRAGON_ASK_LEVEL, DRAGON_LEVEL_XP, DRAGON_MAX_LEVEL, type DragonArmour, DRAGON_ELEMENTS, DRAGON_FOOD, DRAGON_TAMING_FOOD } from '../entities/Dragon';
 import { ArmourStand, STAND_HAND, STAND_HEIGHT, STAND_WIDTH } from '../entities/ArmourStand';
 import { Ashboar, ASHBOAR_FOOD } from '../entities/Ashboar';
 import { FarmAnimal, Sheep, Sporecap, FARM_FOOD, FARM_TYPES } from '../entities/FarmAnimal';
@@ -111,6 +113,10 @@ const STAR_AMBIENT = 0.6;
 export const DEEP_AMBIENT = 0.44;
 /** A standing or wall torch. */
 const isTorchBlock = (id: number): boolean => id === B.TORCH || id === B.WALL_TORCH.n || id === B.WALL_TORCH.e || id === B.WALL_TORCH.s || id === B.WALL_TORCH.w;
+
+/** 2.36: how far a sponge drinks, and how many blocks of water it holds. */
+const SPONGE_REACH = 7, SPONGE_MAX = 65;
+const SIDES: [number, number, number][] = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
 
 export class Game implements EntityHost, PrecipSource {
   readonly world: World;
@@ -943,6 +949,14 @@ export class Game implements EntityHost, PrecipSource {
         card = m instanceof Villager
           ? { name: m.name, title: m.title, activity: m.activity, village, standing: st.name, standingKey: st.key, rep, home: !!m.home, child: m.isChild }
           : { name: 'Sentinel', title: vid ? `Guardian of ${village}` : 'Guardian', activity: m.angry > 0 ? 'Angry with you' : 'On guard', village, standing: st.name, standingKey: st.key, rep, home: true, child: false };
+      } else if (m instanceof Dragon) {   // 2.36
+        const el = ELEMENT_NAME[m.element];
+        card = {
+          name: m.nameTag ?? `${el} Dragon`,
+          title: m.tamed ? `Level ${m.trainLevel} ${el}${m.trainLevel < DRAGON_MAX_LEVEL ? ` (${Math.floor(m.trainXp)}/${DRAGON_LEVEL_XP[m.trainLevel]})` : ' (master)'}` : m.anger > 0 ? 'Wild and angry!' : 'Wild',
+          activity: `Health ${Math.ceil(m.health)}/${m.maxHealth}${m.armour ? `, ${m.armour} armour` : ''}${m.tamed ? m.sitting ? ', sitting' : ', following' : ''}`,
+          village: '', standing: '', standingKey: 'neutral', rep: 0, home: true, child: false,
+        };
       }
     }
     const cur = ui.get().villagerCard;
@@ -1171,7 +1185,8 @@ export class Game implements EntityHost, PrecipSource {
     }
     if (done) {
       this.progress.grant('trade');
-      if (v instanceof WanderingTrader) this.progress.grant('trader');
+      if (v instanceof DragonTrader) this.progress.grant('dragon_trader');
+      else if (v instanceof WanderingTrader) this.progress.grant('trader');
       this.progress.add('trades', done);
       this.villages.onTrade(v, done);
       this.sound('villager_yes', v.x, v.y + 1.6, v.z, 0.7, 1);
@@ -1196,6 +1211,7 @@ export class Game implements EntityHost, PrecipSource {
     if (be.loot === 'starfall') { this.fillStarfallLoot(be, rng); return; }
     if (be.loot === 'ruin_star') { this.fillRuinStarLoot(be, rng); return; }
     if (be.loot === 'treasure') { this.fillTreasureLoot(be, rng); return; }
+    if (be.loot === 'roost') { this.fillRoostLoot(be, rng); return; }
     if (be.loot === 'mine') { this.fillMineLoot(be, rng); return; }
     if (be.loot === 'delve') { this.fillDelveLoot(be, rng); return; }
     const table: [string, number, number, number][] = be.loot === 'village' ? [
@@ -1238,6 +1254,19 @@ export class Game implements EntityHost, PrecipSource {
     else if (r < 0.75) put({ ...makeStack('bow'), ench: { might: 1 + Math.floor(rng() * 2) } });
     if (rng() < 0.2) put(makeStack('treasure_map'));
     if (rng() < 0.12) put(makeStack('moth_wings'));
+  }
+
+  /** 2.36 Dragon Roost chests: treats, gold and amber, now and then armour or - one time in five - an egg. */
+  private fillRoostLoot(be: ChestEntity, rng: () => number): void {
+    const put = (id: string, n: number) => {
+      for (let tries = 0; tries < 12; tries++) { const i = Math.floor(rng() * 27); if (!be.items[i]) { be.items[i] = makeStack(id, n); return; } }
+    };
+    const some = (a: number, b: number) => a + Math.floor(rng() * (b - a + 1));
+    put('amber', some(4, 10)); put('dragon_treat', some(2, 4));
+    for (const [id, a, b, chance] of [['gold_ingot', 2, 5, 0.8], ['training_treat', 1, 2, 0.6], ['raw_beef', 3, 6, 0.6], ['bone', 3, 8, 0.6], ['rune_shard', 2, 5, 0.4], ['diamond', 1, 2, 0.25]] as [string, number, number, number][]) if (rng() < chance) put(id, some(a, b));
+    if (rng() < 0.25) put('dragon_whistle', 1);
+    if (rng() < 0.2) put('dragon_armour_iron', 1);
+    if (rng() < 0.2) put(`dragon_egg_${DRAGON_ELEMENTS[some(0, DRAGON_ELEMENTS.length - 1)]}`, 1);
   }
 
   /** 2.15 mineshaft chests: what miners left behind - rails, a cart, tools, torches, and now and then a rune-carved find. */
@@ -1355,6 +1384,7 @@ export class Game implements EntityHost, PrecipSource {
     this.schedule(x + 1, y, z, 2); this.schedule(x - 1, y, z, 2);
     this.schedule(x, y, z + 1, 2); this.schedule(x, y, z - 1, 2);
     this.fluids.onBlockChanged(x, y, z, this.tickCount);
+    if (id === B.SPONGE || id === B.WET_SPONGE || B.IS_WATER[id]) this.checkSponges(x, y, z, id);
     if (id === B.SAND || id === B.GRAVEL) this.schedule(x, y, z, 2);
     if (id !== B.DEEPGATE && id !== B.STARGATE) this.checkGatesAround(x, y, z);
     if (B.GATE_RING.includes(id) && cause === 'player') this.lightWaitingTorch(x, y, z);
@@ -1362,6 +1392,45 @@ export class Game implements EntityHost, PrecipSource {
     if (B.getBlock(old).interact === 'sign' || B.getBlock(id).interact === 'sign') this.signs.refresh();
     if (id === B.SPAWNER || old === B.SPAWNER) this.spawners.onBlockChanged(x, y, z, old, id, cause);
     if (id === B.BELL || old === B.BELL) this.villages.onBlockChanged(x, y, z, old, id);
+  }
+
+  private soaking = false;
+  /** 2.36: a dry sponge put down in water, or reached by water, drinks it up; a wet one steams dry in the Cinderdeep. */
+  private checkSponges(x: number, y: number, z: number, id: number): void {
+    if (this.soaking) return;
+    if (id === B.WET_SPONGE) {
+      if (this.dim !== 'cinderdeep') return;
+      this.world.setBlock(x, y, z, B.SPONGE, 'player');
+      this.effect('smoke', x + 0.5, y + 1, z + 0.5, 10);
+      this.sound('fizz', x + 0.5, y + 0.5, z + 0.5, 0.5, 1.2);
+    } else if (id === B.SPONGE) this.soak(x, y, z);
+    else for (const [dx, dy, dz] of SIDES) if (this.world.getBlock(x + dx, y + dy, z + dz) === B.SPONGE) this.soak(x + dx, y + dy, z + dz);
+  }
+
+  /** Drinks up to SPONGE_MAX water blocks joined to the sponge, nearest first, no more than SPONGE_REACH steps away. */
+  private soak(x: number, y: number, z: number): void {
+    const w = this.world, seen = new Set([posKey(x, y, z)]);
+    let edge: [number, number, number][] = [[x, y, z]];
+    const drunk: [number, number, number][] = [];
+    for (let step = 0; step < SPONGE_REACH && edge.length && drunk.length < SPONGE_MAX; step++) {
+      const next: [number, number, number][] = [];
+      for (const [cx, cy, cz] of edge) for (const [dx, dy, dz] of SIDES) {
+        const nx = cx + dx, ny = cy + dy, nz = cz + dz, k = posKey(nx, ny, nz);
+        if (seen.has(k) || drunk.length >= SPONGE_MAX) continue;
+        seen.add(k);
+        if (!B.IS_WATER[w.getBlock(nx, ny, nz)]) continue;
+        drunk.push([nx, ny, nz]); next.push([nx, ny, nz]);
+      }
+      edge = next;
+    }
+    if (!drunk.length) return;
+    this.soaking = true;      // (its own changes must not set it off again)
+    for (const [bx, by, bz] of drunk) w.setBlock(bx, by, bz, B.AIR, 'player');
+    w.setBlock(x, y, z, B.WET_SPONGE, 'player');
+    this.soaking = false;
+    this.sound('bucket_fill', x + 0.5, y + 0.5, z + 0.5, 0.8, 0.8);
+    this.effect('splash', x + 0.5, y + 1, z + 0.5, 14);
+    this.progress.grant('sponge');
   }
 
   private runScheduled(): void {
@@ -1605,10 +1674,7 @@ export class Game implements EntityHost, PrecipSource {
     // (Shift presses are taken every tick, so one made before climbing in can't throw you straight out)
     const shiftPress = input.consumePresses('ShiftLeft') + input.consumePresses('ShiftRight') > 0;
     if (this.riding && inGame && shiftPress) {
-      const d = this.riding;
-      // 2.35: high up on a dragon, Sneak brings it down first, so you never step off into the air
-      if (d instanceof Dragon && !d.onGround && !d.inWater) { if (!d.landing) pushChat('Coming in to land. Jump to climb again.'); d.landing = true; this.engine.input.sneakLatch = false; }
-      else this.dismount();
+      this.getOff();
     } else if (this.riding instanceof Dragon && this.riding.landing && (this.riding.onGround || this.riding.inWater)) this.dismount();
     if (this.riding) {
       this.riding.control.forward = inGame ? move.forward : 0;
@@ -1645,6 +1711,9 @@ export class Game implements EntityHost, PrecipSource {
     this.tickWeather();
     this.tickTrader();
     this.tickClaus();
+    this.tickDragons();
+    this.tickDragonTrader();
+    this.tickRoost();
     this.tickChapel();
     this.tickMusic();
     this.entities.mobSpawning = this.rules.doMobSpawning;
@@ -2221,6 +2290,33 @@ export class Game implements EntityHost, PrecipSource {
     return this.wingsId() !== null;
   }
 
+  private blowWhistle(sit: boolean): void {
+    const p = this.player;
+    this.sound('hootlet', p.x, p.eyeY, p.z, 0.9, 1.7);
+    let n = 0;
+    for (const e of this.entities.list) {
+      if (!(e instanceof Dragon) || !e.tamed || !e.alive || e.rider) continue;
+      if (sit) { if (!e.sitting && e.distanceTo(p.x, p.y, p.z) < 32) { e.toggleSit(this); n++; } }
+      else { e.come(this); n++; }
+    }
+    const s = n === 1 ? '' : 's';
+    pushChat(!n ? (sit ? 'No dragons near enough to hear.' : 'You have no dragons here to call.') : sit ? `${n} dragon${s} settle${n === 1 ? 's' : ''} down to wait.` : `${n} dragon${s} come${n === 1 ? 's' : ''} to your call.`);
+  }
+
+  /** 2.36: tells the player when a dragon has gone up a level. */
+  private tickDragons(): void {
+    if (this.tickCount % 10) return;
+    for (const e of this.entities.list) {
+      if (!(e instanceof Dragon) || !e.levelled) continue;
+      e.levelled = false;
+      this.effect('happy', e.x, e.y + e.height + 0.5, e.z, 16);
+      this.sound('levelup', e.x, e.y + 1, e.z, 0.7, 0.8);
+      const extra = e.trainLevel === DRAGON_ASK_LEVEL ? ' Now it breathes when you ask: use an empty hand while flying.' : e.trainLevel === 4 ? ' Its breath now comes twice as fast.' : e.trainLevel === DRAGON_MAX_LEVEL ? ' It is a master of the skies!' : '';
+      pushChat(`${e.nameTag ?? 'Your dragon'} is now level ${e.trainLevel}: stronger, tougher and faster.${extra}`);
+      if (e.trainLevel === DRAGON_MAX_LEVEL) this.progress.grant('dragon_master');
+    }
+  }
+
   /** 2.10: which wings are worn and still good ('star_wings' / 'moth_wings'), or null. */
   wingsId(): 'star_wings' | 'moth_wings' | null {
     const w = this.inventory.get(ARMOR_START + 1);
@@ -2505,6 +2601,18 @@ export class Game implements EntityHost, PrecipSource {
     const mmbPress = inGame && input.consumeMouse(1);
     const rmbRelease = input.consumeMouseRelease(2);
 
+    // ---- 2.36: flying a trained dragon with an empty hand: it breathes where you look
+    if (rmbPress && this.riding instanceof Dragon && !this.inventory.selectedStack) {
+      const d = this.riding;
+      if (d.trainLevel < DRAGON_ASK_LEVEL) pushChat(`It doesn't know that yet: train it to level ${DRAGON_ASK_LEVEL} with Training Treats.`);
+      else {
+        const far = this.entities.rayHitMob(ex, ey, ez, dx, dy, dz, 18, d);
+        d.breatheAhead(this, far?.mob ?? null, ex + dx * 10, ey + dy * 10, ez + dz * 10);
+      }
+      this.useDelay = 4;
+      return;
+    }
+
     // ---- paintings: hit to take down, right-click to show another picture of the same size
     const pt = this.targetPainting;
     if (pt && (lmbPress || (rmbPress && !p.sneaking))) {
@@ -2705,7 +2813,7 @@ export class Game implements EntityHost, PrecipSource {
     if (m instanceof Dragon) {
       const food = id && DRAGON_FOOD[id] !== undefined ? id : null;
       if (!m.tamed) {
-        if (id === 'dragon_saddle') { if (!dry) pushChat('It won\'t wear a saddle until it trusts you. Feed it Dragon Treats while it rests on the ground.'); return true; }
+        if (id === 'dragon_saddle' || id === 'training_treat' || id?.startsWith('dragon_armour_')) { if (!dry) pushChat('It won\'t take that until it trusts you. Feed it Dragon Treats while it rests on the ground.'); return true; }
         if (!food || !DRAGON_TAMING_FOOD.includes(food)) return false;
       }
       if (dry) return true;
@@ -2716,16 +2824,36 @@ export class Game implements EntityHost, PrecipSource {
         pushChat(`${who} is saddled! Use it again to climb on and fly. Sneak and use it to make it sit or follow.`);
         return true;
       }
-      if (id === 'shears' && m.saddled && !m.rider) {
-        m.saddled = false;
-        this.entities.spawnItem(makeStack('dragon_saddle'), m.x, m.y + 1.2, m.z);
-        pushChat('The saddle comes off.');
+      if (id === 'shears' && (m.saddled || m.armour) && !m.rider) {   // the saddle first, then the armour
+        this.entities.spawnItem(makeStack(m.saddled ? 'dragon_saddle' : `dragon_armour_${m.armour}`), m.x, m.y + 1.2, m.z);
+        pushChat(m.saddled ? 'The saddle comes off.' : 'The armour comes off.');
+        if (m.saddled) m.saddled = false; else m.armour = null;
+        return true;
+      }
+      // 2.36: armour (a better suit swaps with the old one) and training
+      const suit = id?.startsWith('dragon_armour_') ? id.slice('dragon_armour_'.length) as DragonArmour : null;
+      if (suit && DRAGON_ARMOUR[suit]) {
+        if (m.armour === suit) { pushChat(`${who} is wearing that already.`); return true; }
+        if (m.armour) this.entities.spawnItem(makeStack(`dragon_armour_${m.armour}`), m.x, m.y + 1.2, m.z);
+        m.armour = suit;
+        if (!p.creative) this.consume(slot);
+        this.sound('place:stone', m.x, m.y + 1.2, m.z, 0.5, 1.5);
+        pushChat(`${who} is armoured: it now shrugs off ${Math.round(DRAGON_ARMOUR[suit] * 100)}% of every blow.`);
+        return true;
+      }
+      if (id === 'training_treat') {
+        if (m.trainLevel >= DRAGON_MAX_LEVEL) { pushChat(`${who} has learned everything there is to learn.`); return true; }
+        if (!p.creative) this.consume(slot);
+        this.sound('eat', m.x, m.y + 1, m.z, 0.7, 0.8);
+        this.effect('happy', m.x, m.y + m.height + 0.3, m.z, 6);
+        if (!m.gainXp(10)) pushChat(`${who} is learning: ${m.trainXp} of ${DRAGON_LEVEL_XP[m.trainLevel]} for level ${m.trainLevel + 1}.`);
         return true;
       }
       const r = food ? m.feed(this, food) : 'no';
       if ((r === 'tamed' || r === 'failed' || r === 'healed') && !p.creative) this.consume(slot);
       if (r === 'tamed') {
         this.progress.grant('tame');
+        this.progress.grant('dragon_friend');
         pushChat('The dragon is yours! Use it to make it sit or follow. Put a Dragon Saddle on it to fly.');
       } else if (r === 'angry') pushChat('The dragon is too angry to eat.');
       else if (r === 'no' || r === 'full') {
@@ -3126,6 +3254,8 @@ export class Game implements EntityHost, PrecipSource {
       if (t && pressed && held.id === 'coal' && t.block === B.SNOW && this.buildSnowPal(t.x, t.y, t.z, slotIndex)) { this.hand.swing(); return; }
       if (t && pressed && (held.id === 'torch' || held.id === 'lava_bucket') && this.tryLightGate(t, slotIndex)) { this.hand.swing(); return; }
       if (t && pressed && held.id === 'star_lens' && this.tryLightStargate(t, slotIndex)) { this.hand.swing(); return; }
+      // 2.36: the Dragon Whistle calls all your dragons (sneak: they all sit)
+      if (held.id === 'dragon_whistle' && pressed) { this.blowWhistle(p.sneaking); this.hand.swing(); return; }
       // 2.35: a Dragon Egg used on the ground hatches a dragon that is already yours
       if (t && pressed && held.id.startsWith('dragon_egg_') && slotIndex !== OFFHAND) {
         const el = held.id.slice('dragon_egg_'.length) as Element;
@@ -3133,6 +3263,7 @@ export class Game implements EntityHost, PrecipSource {
         const dr = this.entities.spawnMob('dragon', t.px + 0.5, t.py, t.pz + 0.5, this) as Dragon;
         dr.setElement(el);
         dr.tame();
+        this.progress.grant('dragon_friend');
         if (!p.creative) this.consume(slotIndex);
         this.effect('poof', dr.x, dr.y + 0.6, dr.z, 20);
         this.sound('drake_wings', dr.x, dr.y + 1, dr.z, 0.8, 1.5);
@@ -3520,6 +3651,16 @@ export class Game implements EntityHost, PrecipSource {
     }
   }
 
+  /** The Sneak key or button while riding: climb off - or, high up on a dragon, come in to land first. */
+  getOff(): void {
+    const d = this.riding;
+    if (d instanceof Dragon && !d.onGround && !d.inWater) {
+      if (!d.landing) pushChat('Coming in to land. Jump to climb again.');
+      d.landing = true;
+      this.engine.input.sneakLatch = false;
+    } else this.dismount();
+  }
+
   /** Climbs out of the boat: onto dry land next to it if there is some, otherwise into the water. */
   dismount(): void {
     const b = this.riding;
@@ -3558,6 +3699,7 @@ export class Game implements EntityHost, PrecipSource {
     if (b instanceof Mob) {
       if (d > 0.001) {
         this.progress.add('ride', d * 100);
+        if (b instanceof Dragon && !b.onGround) this.progress.grant('dragon_flight');
         if (b.mobType === 'horse') {
           this.progress.add('horse', d * 100);
           if ((this.progress.stats.horse ?? 0) >= 30000) this.progress.grant('gallop');
@@ -4420,6 +4562,50 @@ export class Game implements EntityHost, PrecipSource {
     pushChat('Claus has arrived in the snowy lands! Look for the red coat and the white pompom.');
     this.sound('villager', c.x, c.y + 1.6, c.z, 0.8, 1.0);
   }
+  /** 2.36: the Dragon Trader's first visit is after 10 minutes, then every 25 to 45. */
+  private dragonTraderWait = 12000;
+  private tickDragonTrader(): void {
+    if (this.dim !== OVERWORLD || this.player.dead) return;
+    if (--this.dragonTraderWait > 0) return;
+    this.dragonTraderWait = 400;
+    if (!this.isDay() || this.weather.rain > 0.3 || this.timeOfDayNow() > 9000 || this.screen) return;
+    const t = this.entities.trySpawnDragonTrader(this);
+    if (!t) return;
+    this.dragonTraderWait = 30000 + Math.floor(Math.random() * 24000);
+    pushChat('A Dragon Trader has arrived nearby, with dragon eggs for sale! Look for the green hood with horns.');
+    this.sound('drake_roar', t.x, t.y + 1.6, t.z, 0.5, 1.8);
+  }
+
+  /** 2.36: when each Roost last had its people and dragon brought (by its nest's position). */
+  private roostSeen = new Map<string, { keeper: number; dragon: number }>();
+  /** 2.36: every 5 seconds, see that a Roost nearby has its keeper, and now and then a wild dragon resting there. */
+  private tickRoost(): void {
+    if (this.dim !== OVERWORLD || this.tickCount % 100 !== 50) return;
+    const p = this.player, pcx = Math.floor(p.x / 16), pcz = Math.floor(p.z / 16);
+    for (let dz = -4; dz <= 4; dz++) for (let dx = -4; dx <= 4; dx++) {
+      if (!this.world.isLoaded((pcx + dx) * 16, (pcz + dz) * 16)) continue;
+      const n = findRoost(this.world, this.world.seed, pcx + dx, pcz + dz);
+      if (!n) continue;
+      const key = `${n.x},${n.y},${n.z}`;
+      let seen = this.roostSeen.get(key);
+      if (!seen) { seen = { keeper: -1e9, dragon: -1e9 }; this.roostSeen.set(key, seen); }
+      if (Math.hypot(p.x - n.x, p.y - n.y, p.z - n.z) < 9 && !p.dead) this.progress.grant('roost');
+      const near = (e: Entity, r: number) => !e.removed && Math.hypot(e.x - n.x, e.z - n.z) < r;
+      // the keeper: if he is lost, another comes half a day later
+      if (!this.entities.list.some((e) => e instanceof DragonTrader && e.post && near(e, 12))) {
+        if (this.tickCount - seen.keeper > 12000) {
+          seen.keeper = this.tickCount;
+          const t = this.entities.spawnMob('dragontrader', n.x + 0.5, n.y, n.z + 3.5, this) as DragonTrader;
+          t.keep(n.x, n.y, n.z);
+        }
+      } else seen.keeper = this.tickCount;
+      if (this.rules.doMobSpawning && this.tickCount - seen.dragon > 24000 && !this.entities.list.some((e) => e instanceof Dragon && !e.tamed && near(e, 48))) {
+        seen.dragon = this.tickCount;
+        this.entities.spawnMob('dragon', n.x - 1.5, n.y, n.z + 4.5, this);
+      }
+    }
+  }
+
   private tickTrader(): void {
     if (this.dim !== OVERWORLD || this.player.dead) return;
     if (--this.traderWait > 0) return;

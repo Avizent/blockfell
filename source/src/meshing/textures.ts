@@ -1692,6 +1692,30 @@ export function generateBlockTextures(): Map<string, PixelTex> {
   m.set('bamboo_top', bambooTop(R('bamboo_top')));
   m.set('delve_bricks', delveBricks(R('delve_bricks')));
   m.set('delve_glow', delveGlow(R('delve_glow')));
+  // 2.36: the nest, seen from above: woven straw round a warm hollow with shed scales in it
+  {
+    const t = new PixelTex(), r = R('dragon_nest');
+    for (let y = 0; y < TEX; y++) for (let x = 0; x < TEX; x++) {
+      const d = Math.hypot(x - 7.5, y - 7.5), k = 0.85 + r() * 0.3, weave = ((x + y) >> 1) % 2 ? 1 : 0.86;
+      const c: RGB = d < 4.2 ? [112, 62, 34] : d < 5.4 ? [146, 108, 40] : [206, 170, 72];
+      t.set(x, y, c.map((v) => Math.min(255, Math.round(v * k * (d < 4.2 ? 1 : weave)))) as RGB);
+    }
+    for (const [x, y, c] of [[6, 6, [240, 130, 50]], [9, 7, [90, 200, 220]], [7, 9, [240, 200, 80]], [9, 10, [220, 80, 60]], [6, 8, [160, 220, 120]]] as [number, number, RGB][]) t.set(x, y, c);
+    m.set('dragon_nest', t);
+  }
+  // 2.36: sponges: soft yellow, full of holes; darker and greener with a sheen when wet
+  for (const wet of [false, true]) {
+    const t = new PixelTex(), r = R('sponge');
+    const put = (x: number, y: number, c: RGB, k: number) => t.set(x & 15, y & 15, c.map((v) => Math.max(0, Math.min(255, Math.round(v * k)))) as RGB);
+    const base: RGB = wet ? [146, 148, 62] : [214, 196, 82], hole: RGB = wet ? [84, 96, 48] : [150, 126, 44], lip: RGB = wet ? [184, 192, 104] : [240, 228, 134];
+    for (let y = 0; y < TEX; y++) for (let x = 0; x < TEX; x++) put(x, y, base, 0.92 + r() * 0.16);
+    for (const [x, y, s] of [[2, 2, 2], [7, 1, 1], [11, 3, 3], [5, 6, 2], [1, 9, 1], [9, 8, 2], [13, 10, 1], [3, 12, 3], [8, 13, 1], [12, 13, 2], [14, 7, 1], [8, 4, 1]]) {
+      for (let j = 0; j < s; j++) for (let i = 0; i < s; i++) put(x + i, y + j, hole, 0.9 + r() * 0.2);
+      for (let i = 0; i < s; i++) put(x + i, y + s, lip, 1);
+    }
+    if (wet) for (const [x, y] of [[4, 1], [10, 6], [6, 10], [15, 12], [0, 5], [11, 11]]) { put(x, y, [120, 180, 220], 1); put(x, y + 1, [96, 150, 200], 1); }
+    m.set(wet ? 'wet_sponge' : 'sponge', t);
+  }
   for (const n of TEXTURE_NAMES) if (!m.has(n)) m.set(n, missing());
   return m;
 }

@@ -16,6 +16,7 @@ const PALETTES: Record<Element, { body: string; belly: string; wing: string; glo
   electric: { body: '#d0b028', belly: '#f4e890', wing: '#8c6a14', glow: '#fff860', horn: '#403010' },
   ice:      { body: '#90c4e0', belly: '#e0f2fa', wing: '#5090b4', glow: '#f0ffff', horn: '#3a6880' },
   stone:    { body: '#84807c', belly: '#b8b0a0', wing: '#565250', glow: '#e0c890', horn: '#302e2c' },
+  air:      { body: '#d8d4ea', belly: '#ffffff', wing: '#a8b4e4', glow: '#ffe9a8', horn: '#8a84b0' },
 };
 
 function dragonParts(element: Element): PartDef[] {
@@ -43,6 +44,15 @@ function dragonParts(element: Element): PartDef[] {
     { name: 'saddle', size: [11, 1, 7], pivot: [0, 4, 0], from: [-5.5, -0.2, -3], base: '#8c562e', parent: 'body' },
     { name: 'saddleBack', size: [8, 2, 1], pivot: [0, 0.8, -3], from: [-4, 0, 0], base: '#643a1c', parent: 'saddle' },
   ];
+  // armour (one set shows): a breastplate and flank plates on the body, and a brow plate
+  for (const [t, m, d] of [['iron', '#c8ccd2', '#8a9098'], ['gold', '#f0c848', '#b08420'], ['diamond', '#6ee0dc', '#30a0a4']] as const) {
+    parts.push({ name: `armour_${t}`, size: [12, 7, 6], pivot: [0, 0.4, 5.5], from: [-6, -4, -2.4], base: m, parent: 'body',
+      paint: (p) => { for (const f of ['front', 'left', 'right'] as const) { p.px(f, 0, 6, d, f === 'front' ? 12 : 6, 1); p.px(f, 0, 0, d, f === 'front' ? 12 : 6, 1); } } });
+    parts.push({ name: `armourRump_${t}`, size: [12, 6, 5], pivot: [0, 0.6, -6], from: [-6, -3.4, -2.5], base: m, parent: 'body',
+      paint: (p) => { for (const f of ['left', 'right'] as const) p.px(f, 0, 5, d, 5, 1); } });
+    parts.push({ name: `armourHead_${t}`, size: [8, 2, 6], pivot: [0, 2, 2], from: [-4, 0, -2], base: m, parent: 'head',
+      paint: (p) => p.px('front', 3, 0, d, 2, 2) });
+  }
   // crest: down the neck and tail (the back is kept clear for the rider)
   for (const [i, z] of [2, 6].entries()) parts.push({ name: `crestN${i}`, size: [1, 3, 2], pivot: [0, 2.3, z], from: [-0.5, 0, -1], base: c.glow, parent: 'neck' });
   for (const [i, z] of [-2, -6].entries()) parts.push({ name: `crestT${i}`, size: [1, 3, 2], pivot: [0, 2.3, z], from: [-0.5, 0, -1], base: c.glow, parent: 'tail1' });

@@ -19,6 +19,7 @@ import { Hootlet } from './Hootlet';
 import { Axolotl, Squid, Guardian } from './Aquatic';
 import { WanderingTrader } from './WanderingTrader';
 import { Claus } from './Claus';
+import { DragonTrader } from './DragonTrader';
 import { ORB_ELEMENT } from './Elements';
 import { FarmAnimal, Sheep, Sporecap, FARM_TYPES, FARM_GROW_TICKS, naturalWool } from './FarmAnimal';
 import { Fox } from './Fox';
@@ -104,7 +105,7 @@ export class EntityManager implements EntityQueries {
   }
 
   spawnMob(type: MobType, x: number, y: number, z: number, host: EntityHost): Mob {
-    const m = type === 'villager' ? new Villager(host) : type === 'trader' ? new WanderingTrader(host) : type === 'claus' ? new Claus(host) : type === 'sentinel' ? new Sentinel(host) : type === 'deepwatcher' ? new Deepwatcher(host) : type === 'hound' ? new Hound(host)
+    const m = type === 'villager' ? new Villager(host) : type === 'trader' ? new WanderingTrader(host) : type === 'claus' ? new Claus(host) : type === 'dragontrader' ? new DragonTrader(host) : type === 'sentinel' ? new Sentinel(host) : type === 'deepwatcher' ? new Deepwatcher(host) : type === 'hound' ? new Hound(host)
       : type === 'ashboar' ? new Ashboar(host) : type === 'hollowdrake' ? new Hollowdrake(host) : type === 'drifter' ? new Drifter(host) : type === 'powderbug' ? new Powderbug(host) : type === 'gloommoth' ? new Gloommoth(host) : type === 'hootlet' || type === 'parrot' ? new Hootlet(host, type) : type === 'axolotl' ? new Axolotl(host) : type === 'squid' ? new Squid(host) : type === 'guardian' ? new Guardian(host)
       : type === 'sheep' ? new Sheep(host) : type === 'sporecap' ? new Sporecap(host) : FARM_TYPES.includes(type) ? new FarmAnimal(type, host)
       : type === 'horse' ? new Horse(host) : type === 'dragon' ? new Dragon(host) : type === 'fox' ? new Fox(host) : type === 'snowpal' ? new SnowPal(host) : isWildKind(type) ? new Wildling(type, host) : new Mob(type, host);
@@ -554,12 +555,22 @@ export class EntityManager implements EntityQueries {
 
   /** 2.11: a visiting Wandering Trader arrives on open ground 24-40 blocks away (one at a time). Returns him, or null. */
   trySpawnTrader(host: EntityHost): WanderingTrader | null {
-    if (this.list.some((e) => e instanceof WanderingTrader && !e.removed)) return null;
+    if (this.list.some((e) => e instanceof WanderingTrader && !(e instanceof DragonTrader) && !e.removed)) return null;
     for (let tries = 0; tries < 300; tries++) {
       const spot = this.findSpawnSpot(host, 24, 40, false);
       if (!spot || spot.ground === STONE || spot.ground === SNOW) continue;
       const m = this.spawnMob('trader', spot.x, spot.y, spot.z, host);
       return m instanceof WanderingTrader ? m : null;
+    }
+    return null;
+  }
+
+  /** 2.36: a visiting Dragon Trader arrives 24-40 blocks away on any open ground, one at a time (keepers of Roosts don't count). */
+  trySpawnDragonTrader(host: EntityHost): DragonTrader | null {
+    if (this.list.some((e) => e instanceof DragonTrader && !e.post && !e.removed)) return null;
+    for (let tries = 0; tries < 300; tries++) {
+      const spot = this.findSpawnSpot(host, 24, 40, false);
+      if (spot) return this.spawnMob('dragontrader', spot.x, spot.y, spot.z, host) as DragonTrader;
     }
     return null;
   }

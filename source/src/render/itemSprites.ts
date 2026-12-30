@@ -858,6 +858,7 @@ export const EGG_COLORS: Record<string, [RGBA, RGBA]> = {
   grovebear: [[112, 78, 48], [96, 146, 66]],
   deepwatcher: [[20, 52, 66], [70, 214, 206]],
   gravewight: [[62, 58, 74], [170, 220, 190]],
+  dragontrader: [[70, 110, 96], [240, 190, 90]],
 };
 for (const [mob, [a, s]] of Object.entries(EGG_COLORS)) {
   const L: RGBA = [Math.min(255, a[0] + 30), Math.min(255, a[1] + 30), Math.min(255, a[2] + 30)];
@@ -869,6 +870,7 @@ for (const [el, [a, l, d]] of Object.entries({
   fire: [[196, 48, 48], [240, 160, 64], [120, 24, 24]], water: [[42, 112, 184], [128, 220, 240], [22, 66, 120]],
   grass: [[58, 140, 58], [170, 230, 120], [32, 86, 32]], electric: [[208, 176, 40], [255, 248, 130], [136, 104, 20]],
   ice: [[144, 196, 224], [240, 252, 255], [80, 136, 170]], stone: [[132, 128, 124], [200, 190, 168], [84, 80, 76]],
+  air: [[206, 208, 236], [255, 255, 255], [150, 158, 206]],
 } as Record<string, [RGBA, RGBA, RGBA]>)) SPRITES[`dragon_egg_${el}`] = {
   map: [
     '................', '......oooo......', '.....oLLAAo.....', '....oLAAAADo....', '....oALAALDo....', '...oAAALLAADo...',
@@ -1351,7 +1353,7 @@ SPRITES.capture_orb = {
 // 2.29: typed Capture Orbs share the Capture Orb shape; only the ball colour changes
 const ORB_COLOURS: Record<string, [number, number, number]> = {
   fire_orb: [255, 120, 40], water_orb: [60, 140, 255], grass_orb: [90, 200, 90],
-  electric_orb: [200, 120, 255], ice_orb: [170, 235, 255], stone_orb: [160, 160, 160],
+  electric_orb: [200, 120, 255], ice_orb: [170, 235, 255], stone_orb: [160, 160, 160], air_orb: [240, 240, 255],
 };
 for (const [id, c] of Object.entries(ORB_COLOURS)) {
   const dark = c.map((v) => Math.round(v * 0.65)) as [number, number, number];
@@ -1552,4 +1554,21 @@ SPRITES.santa_hat = {
     '..oRRRRRRRDoWWWo', '..oRRRRRRDDooWo.', '.ooooooooooooo..', '.oWWWWWWWWWWGo..', '.oWWWWWWWWWGGo..', '..ooooooooooo...', '................', '................',
   ],
   pal: { o: [54, 20, 24], R: [206, 44, 48], D: [150, 26, 34], W: [250, 250, 252], G: [212, 216, 226] },
+};
+
+// 2.36: dragon training and armour
+SPRITES.training_treat = { map: SPRITES.dragon_treat.map, pal: { o: [34, 24, 60], R: [122, 86, 200], D: [78, 50, 140], G: [120, 236, 240], Y: [255, 232, 130], W: [240, 232, 212] } };
+SPRITES.dragon_whistle = {
+  map: [
+    '................', '................', '................', '...........ooo..', '.........ooGGo..', '.......ooWWGGo..', '.....ooWWWWDo...', '....oWWWkWDo....',
+    '...oWWWWWDo.....', '..oWWkWWDo......', '..oWWWWDo.......', '..oDWDDo........', '...ooooS........', '........S.......', '.......SS.......', '................',
+  ],
+  pal: { o: [48, 40, 30], W: [240, 234, 214], D: [190, 178, 146], G: [244, 200, 70], k: [48, 40, 30], S: [160, 60, 60] },
+};
+for (const [t, M, L, D] of [['iron', [198, 202, 208], [236, 240, 244], [132, 138, 146]], ['gold', [238, 196, 66], [255, 238, 150], [170, 124, 30]], ['diamond', [102, 216, 214], [200, 255, 250], [44, 146, 152]]] as [string, RGBA, RGBA, RGBA][]) SPRITES[`dragon_armour_${t}`] = {
+  map: [
+    '................', '..........ooo...', '.........oLLMo..', '........oLMMMMo.', '.......oLMMDDDo.', '..ooooooMMMDoo..', '.oLLLLLMMMMDo...', '.oLMMMMMMMMDo...',
+    '.oMMoMMMMoMDo...', '.oMMoMMMMoMDo...', '.oMMMMMMMMDDo...', '.oDDDDDDDDDDo...', '.oMDooooooMDo...', '.oDDo....oDDo...', '..oo......oo....', '................',
+  ],
+  pal: { o: [34, 32, 40], M, L, D },
 };

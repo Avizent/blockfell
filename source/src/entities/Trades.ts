@@ -1,5 +1,6 @@
 import type { Profession } from '../world/BlockRegistry';
 import { mulberry32 } from '../core/rng';
+import { ELEMENTS } from './Elements';
 
 /**
  * VILLAGER TRADES
@@ -123,6 +124,7 @@ const TRADER_RARE: O[] = [
   buy('raw_glowfin', 3, 3, 4),
   buy('tide_shard', 2, 4, 3),
   buy('ink_sac', 6, 2, 3),
+  sell(6, 'sponge', 2, undefined, 2),
 ];
 export function traderTrades(rng: () => number): Trade[] {
   const rare = [...TRADER_RARE].sort(() => rng() - 0.5).slice(0, 4);
@@ -162,3 +164,32 @@ export function lookTradeFor(look: string | null, level: number, seed: number): 
   return { cost: o.cost, cost2: o.cost2, result: o.result, ench: o.ench, uses: 0, maxUses: o.max ?? 12, xp: TRADE_XP[level - 1], tier: level };
 }
 
+
+// ---------------------------------------------------------------- 2.36 dragon trader
+const DRAGON_GOODS: O[] = [
+  sell(4, 'dragon_treat', 2, undefined, 6),
+  sell(6, 'training_treat', 1, undefined, 8),
+  sell(14, 'dragon_saddle', 1, undefined, 2),
+  sell(5, 'sponge', 2, undefined, 4),
+];
+const DRAGON_RARE: O[] = [
+  sell(6, 'dragon_whistle', 1, undefined, 1),
+  sell(16, 'dragon_armour_iron', 1, undefined, 1),
+  sell(24, 'dragon_armour_gold', 1, undefined, 1),
+  { cost: ['amber', 24], cost2: ['diamond', 3], result: ['dragon_armour_diamond', 1], max: 1 },
+  buy('gold_ingot', 3, 2, 6),
+  buy('star_scale', 1, 4, 4),
+];
+const DRAGON_BUYS: O[] = [buy('raw_beef', 8, 2, 8), buy('raw_mutton', 8, 2, 8), buy('raw_porkchop', 8, 2, 8)];
+/** What the Dragon Trader has: `eggs` different eggs (one of each), the everyday goods, two rarer things and one thing he buys. */
+export function dragonTrades(rng: () => number, eggs: number): Trade[] {
+  const pick = <V,>(from: V[], n: number): V[] => {
+    const a = [...from], out: V[] = [];
+    while (out.length < n && a.length) out.push(a.splice(Math.floor(rng() * a.length), 1)[0]);
+    return out;
+  };
+  const eggOffers: O[] = pick(ELEMENTS, eggs).map((e) => ({ cost: ['amber', 20], cost2: ['gold_ingot', 4], result: [`dragon_egg_${e}`, 1], max: 1 }));
+  return [...eggOffers, ...DRAGON_GOODS, ...pick(DRAGON_RARE, 2), ...pick(DRAGON_BUYS, 1)].map((o) => ({
+    cost: o.cost, cost2: o.cost2, result: o.result, ench: o.ench, uses: 0, maxUses: o.max ?? 4, xp: 2, tier: 1,
+  }));
+}

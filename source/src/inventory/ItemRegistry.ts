@@ -494,3 +494,15 @@ add({ id: 'dragon_egg_grass', name: 'Grass Dragon Egg', category: 'spawn', maxSt
 add({ id: 'dragon_egg_electric', name: 'Electric Dragon Egg', category: 'spawn', maxStack: 1 });
 add({ id: 'dragon_egg_ice', name: 'Ice Dragon Egg', category: 'spawn', maxStack: 1 });
 add({ id: 'dragon_egg_stone', name: 'Stone Dragon Egg', category: 'spawn', maxStack: 1 });
+// ---- 2.36: Air, dragon training and armour
+add({ id: 'dragon_egg_air', name: 'Air Dragon Egg', category: 'spawn', maxStack: 1 });
+add({ id: 'air_orb', name: 'Air Orb', category: 'tools' });
+add({ id: 'training_treat', name: 'Training Treat', category: 'ingredients', maxStack: 16 });
+add({ id: 'dragon_whistle', name: 'Dragon Whistle', category: 'tools', maxStack: 1 });
+add({ id: 'dragon_armour_iron', name: 'Iron Dragon Armour', category: 'combat', maxStack: 1 });
+add({ id: 'dragon_armour_gold', name: 'Gold Dragon Armour', category: 'combat', maxStack: 1 });
+add({ id: 'dragon_armour_diamond', name: 'Diamond Dragon Armour', category: 'combat', maxStack: 1 });
+blockItem('dragon_nest', 'decoration');
+blockItem('sponge', 'functional');
+blockItem('wet_sponge', 'functional', { smelt: { result: 'sponge', xp: 0.15 } });
+add({ id: 'spawn_dragontrader', name: 'Dragon Trader Spawn Egg', kind: 'spawn', category: 'spawn', spawn: 'dragontrader' });

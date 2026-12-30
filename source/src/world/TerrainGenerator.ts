@@ -7,6 +7,7 @@ import { placeDungeon, placeLavaLake } from './Dungeons';
 import { placeMine, placeMineEntrance } from './Mines';
 import { placeDelve } from './Delve';
 import { chapelCandidate } from './Chapel';
+import { placeRoost } from './Roost';
 import type { DimensionGenerator } from './generators';
 import {
   BIOMES, BIOME_BADLANDS, BIOME_BEACH, BIOME_BIRCH, BIOME_DESERT, BIOME_FOREST, BIOME_MOUNTAINS, BIOME_OCEAN, BIOME_PLAINS, BIOME_REEDWOOD, BIOME_SWAMP,
@@ -18,7 +19,7 @@ import {
 /** 2.22: low ground this damp (humidity noise) becomes a swamp, at generator version 15 and later. */
 const SWAMP_HUMIDITY = 0.02;
 
-export const GEN_VERSION = 16;   // 16 = 2.30 village chapels (flat stone chapel with a Chapel Altar); 15 = 2.22 swamp biome (mud, low wet ground); 14 = 2.21 villages in the Reedwood Thicket and the spore swamp (jungle and swamp villagers); 13 = 2.21 gold, redstone, lapis and diamond ore, and granite/diorite/andesite; 12 = 2.20 Reedwood Thicket (bamboo) and the Sunken Delve; 11 = 2.16 mine pit-heads (ladder shafts to the surface); 10 = 2.15 mineshafts; 9 = 2.14 Powder Snow pits; 8 = 2.11 buried treasure
+export const GEN_VERSION = 17;   // 17 = 2.36 Dragon Roosts in the mountains; 16 = 2.30 village chapels (flat stone chapel with a Chapel Altar); 15 = 2.22 swamp biome (mud, low wet ground); 14 = 2.21 villages in the Reedwood Thicket and the spore swamp (jungle and swamp villagers); 13 = 2.21 gold, redstone, lapis and diamond ore, and granite/diorite/andesite; 12 = 2.20 Reedwood Thicket (bamboo) and the Sunken Delve; 11 = 2.16 mine pit-heads (ladder shafts to the surface); 10 = 2.15 mineshafts; 9 = 2.14 Powder Snow pits; 8 = 2.11 buried treasure
 
 /** 2.19: the shape of an overworld: the usual one, a Flat plain, or an archipelago of Islands. */
 export type WorldType = 'default' | 'flat' | 'islands';
@@ -54,7 +55,7 @@ export interface ColumnInfo {
 /** A generated structure that owns a container (chest) whose loot is created lazily. */
 export interface GeneratedContainer {
   x: number; y: number; z: number;
-  loot: 'ruin' | 'village' | 'dungeon' | 'shrine' | 'starfall' | 'ruin_star' | 'treasure' | 'mine' | 'delve';
+  loot: 'ruin' | 'village' | 'dungeon' | 'shrine' | 'starfall' | 'ruin_star' | 'treasure' | 'mine' | 'delve' | 'roost';
 }
 
 /** A Monster Cage placed by generation and the creature it makes. */
@@ -695,7 +696,10 @@ export class TerrainGenerator implements DimensionGenerator {
     if (minePlaced && this.version >= 11) placeMineEntrance(this.seed, cx, cz, blocks, (lx, lz) => cols[lx | (lz << 4)].height, SEA_LEVEL);
     if (this.villages) this.villages.stampChunk(cx, cz, blocks, containers);
     const chapel = this.opts.structures && this.version >= 16 && !this.villages?.inVillage(cx * 16 + 8, cz * 16 + 8, 24) && this.placeChapel(cx, cz, blocks, cols);
-    if (this.opts.structures && !chapel && !this.villages?.inVillage(cx * 16 + 8, cz * 16 + 8, 24)) this.placeRuin(cx, cz, blocks, cols, containers);
+    // 2.36: a Dragon Roost on a mountainside
+    const roost = this.opts.structures && this.version >= 17 && cols[8 | (8 << 4)].biome === BIOME_MOUNTAINS && !this.villages?.inVillage(cx * 16 + 8, cz * 16 + 8, 24)
+      && placeRoost(this.seed, cx, cz, blocks, (lx, lz) => cols[lx | (lz << 4)].height, containers);
+    if (this.opts.structures && !chapel && !roost && !this.villages?.inVillage(cx * 16 + 8, cz * 16 + 8, 24)) this.placeRuin(cx, cz, blocks, cols, containers);
     const tr = this.treasureAt(cx, cz);
     if (tr) {
       const i = localIndex(tr.x - cx * 16, tr.y, tr.z - cz * 16);

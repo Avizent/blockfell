@@ -74,6 +74,8 @@ const base = [
   'fireplace_front', 'gift_box_front', 'gift_box_side', 'gift_box_top',
   // 2.27
   'potted_spruce',
+  // 2.36: the Dragon Roost (added last)
+  'dragon_nest', 'sponge', 'wet_sponge',
 ];
 
 export const TEXTURE_NAMES: string[] = [

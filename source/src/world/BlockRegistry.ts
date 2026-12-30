@@ -1113,6 +1113,13 @@ export const CHRISTMAS_TREE = reg('christmas_tree', 'Christmas Tree', {
 // 2.30: the altar of a village chapel (world/Chapel.ts). Its own block so a chapel is found by its altar alone.
 export const CHAPEL_ALTAR = reg('chapel_altar', 'Chapel Altar', { side: 'sandstone_side', top: 'sandstone_top', bottom: 'sandstone_bottom', hardness: 1.5, tool: 'pickaxe', requiresTool: true, sound: 'stone' }).id;
 
+// 2.36: the heart of a Dragon Roost's nest (world/Roost.ts): a Roost is found by it.
+export const DRAGON_NEST = reg('dragon_nest', 'Dragon Nest', { top: 'dragon_nest', side: 'hay_side', hardness: 0.8, lightEmission: 6, sound: 'grass' }).id;
+
+// 2.36: sponges. A dry one drinks up the water around it and turns wet; a furnace (or the Cinderdeep's heat) dries it again.
+export const SPONGE = reg('sponge', 'Sponge', { tex: 'sponge', hardness: 0.6, sound: 'grass' }).id;
+export const WET_SPONGE = reg('wet_sponge', 'Wet Sponge', { tex: 'wet_sponge', hardness: 0.6, sound: 'grass' }).id;
+
 // 2.28 fix: the lookup tables are filled after every block is defined (2.21 ores and 2.26/2.27 blocks were missing from them)
 // ---- dense lookup tables for hot loops (meshing, lighting, physics, raycasting) ----
 export const IS_WATER = new Uint8Array(BLOCK_LIMIT);

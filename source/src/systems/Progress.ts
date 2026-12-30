@@ -118,6 +118,13 @@ export const ADVANCEMENTS: AdvancementDef[] = [
   { id: 'trident_hit', title: 'Three Prongs', description: 'Hit a creature with a thrown Trident', icon: 'trident', parent: 'long_reach' },
   { id: 'brew_splash', title: 'Splash Zone', description: 'Throw a splash potion', icon: 'splash_mending', parent: 'brew_drink' },
   { id: 'dye_sheep', title: 'Woolly Rainbow', description: 'Dye a sheep', icon: 'pink_dye', parent: 'dye' },
+  // 2.36: dragons
+  { id: 'dragon_friend', title: 'Fire and Friends', description: 'Tame a dragon, or hatch one from an egg', icon: 'dragon_treat' },
+  { id: 'dragon_flight', title: 'Up, Up and Away', description: 'Fly on the back of a dragon', icon: 'dragon_saddle', parent: 'dragon_friend' },
+  { id: 'dragon_master', title: 'Master of the Skies', description: 'Train a dragon to level 5', icon: 'training_treat', parent: 'dragon_flight' },
+  { id: 'dragon_trader', title: 'Handle With Care', description: 'Do a deal with a Dragon Trader', icon: 'dragon_egg_fire', parent: 'trade' },
+  { id: 'roost', title: 'Among the Clouds', description: 'Climb to a Dragon Roost', icon: 'dragon_nest', parent: 'summit' },
+  { id: 'sponge', title: 'Soaked Through', description: 'Dry up some water with a Sponge', icon: 'sponge' },
   // 2.4: tracks, carts and parties
   { id: 'cart', title: 'All Aboard', description: 'Ride a Minecart along a rail', icon: 'minecart', parent: 'iron' },
   { id: 'express', title: 'Express Service', description: 'Whizz along on a Boost Rail in a Minecart', icon: 'boost_rail', parent: 'cart' },

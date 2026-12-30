@@ -2,7 +2,7 @@ import { Mob } from './Mob';
 import type { EntityHost } from './Entity';
 import { dragonModel } from './dragonModel';
 import type { Element } from './Elements';
-import { damageMultiplier, mobElement } from './Elements';
+import { ELEMENTS, damageMultiplier, mobElement } from './Elements';
 import type { EffectKind } from '../render/Effects';
 import { IS_LAVA, IS_SOLID } from '../world/BlockRegistry';
 
@@ -12,8 +12,19 @@ import { IS_LAVA, IS_SOLID } from '../world/BlockRegistry';
  * A Dragon Treat tames a resting one (1 in 4); a Dragon Egg hatches one that is already yours. Yours
  * follows you, fights what you fight with its elemental breath, sits when told, and with a Dragon
  * Saddle on it can be flown: it goes where you look.
+ *
+ * TRAINING (2.36): a tamed dragon earns experience from Training Treats (10), foes it finishes off (5) and
+ * every 100 blocks it carries you (1), up to level 5. Every level: +8 health, +1 breath damage and +6% flying
+ * speed. Level 2: it breathes when its rider asks. Level 4: it breathes twice as often.
+ * ARMOUR (2.36): iron, gold or diamond dragon armour turns aside 25%, 35% or 50% of every blow.
  */
-export const DRAGON_ELEMENTS: Element[] = ['fire', 'water', 'grass', 'electric', 'ice', 'stone'];
+export const DRAGON_ELEMENTS: Element[] = ELEMENTS;
+/** Experience needed for levels 1 to 5. */
+export const DRAGON_LEVEL_XP = [10, 30, 60, 100, 150];
+export const DRAGON_MAX_LEVEL = DRAGON_LEVEL_XP.length;
+export type DragonArmour = 'iron' | 'gold' | 'diamond';
+export const DRAGON_ARMOUR: Record<DragonArmour, number> = { iron: 0.25, gold: 0.35, diamond: 0.5 };
+export const DRAGON_ASK_LEVEL = 2;
 export const DRAGON_TAMING_FOOD = ['dragon_treat'];
 /** Food for a tamed dragon, and the health each gives back. */
 export const DRAGON_FOOD: Record<string, number> = {
@@ -21,7 +32,7 @@ export const DRAGON_FOOD: Record<string, number> = {
 };
 export type DragonFeedResult = 'tamed' | 'failed' | 'healed' | 'full' | 'angry' | 'no';
 
-const BREATH: Record<Element, EffectKind> = { fire: 'flame', water: 'splash', grass: 'happy', electric: 'crit', ice: 'snow', stone: 'smoke' };
+const BREATH: Record<Element, EffectKind> = { fire: 'flame', water: 'splash', grass: 'happy', electric: 'crit', ice: 'snow', stone: 'smoke', air: 'poof' };
 const FLY_SPEED = 0.55;     // ridden, blocks a tick
 const CEILING = 150;
 type Phase = 'perch' | 'circle' | 'land';
@@ -32,8 +43,13 @@ export class Dragon extends Mob {
   sitting = false;
   /** Ticks left of being angry with the player (wild ones only). */
   anger = 0;
-  /** 0-5; saved now, used by training later. */
+  /** 0-5: see TRAINING above. */
   trainLevel = 0;
+  trainXp = 0;
+  armour: DragonArmour | null = null;
+  /** Set when it gains a level; the game tells the player and clears it. */
+  levelled = false;
+  private flown = 0;
   /** Ridden: coming down so the rider can get off. */
   landing = false;
   private foe: Mob | null = null;
@@ -52,6 +68,34 @@ export class Dragon extends Mob {
     this.knockbackTaken = 0.2;
   }
 
+  get maxHealth(): number { return this.spec.health + this.trainLevel * 8; }
+  get breathDamage(): number { return (this.spec.attack ?? 6) + this.trainLevel; }
+
+  /** Experience; returns true if it went up a level. */
+  gainXp(n: number): boolean {
+    if (!this.tamed || this.trainLevel >= DRAGON_MAX_LEVEL) return false;
+    this.trainXp += n;
+    let up = false;
+    while (this.trainLevel < DRAGON_MAX_LEVEL && this.trainXp >= DRAGON_LEVEL_XP[this.trainLevel]) {
+      this.trainLevel++;
+      this.health = Math.min(this.maxHealth, this.health + 8);
+      up = true;
+    }
+    if (up) this.levelled = true;
+    return up;
+  }
+
+  hurt(amount: number, host: EntityHost, kx: number, kz: number, byPlayer: boolean, attacker?: Mob): void {
+    super.hurt(amount * (1 - (this.armour ? DRAGON_ARMOUR[this.armour] : 0)), host, kx, kz, byPlayer, attacker);
+  }
+
+  /** What it was wearing is not lost with it. */
+  protected die(host: EntityHost, byPlayer: boolean): void {
+    if (this.saddled) host.spawnItem({ id: 'dragon_saddle', count: 1 }, this.x, this.y + 0.6, this.z);
+    if (this.armour) host.spawnItem({ id: `dragon_armour_${this.armour}`, count: 1 }, this.x, this.y + 0.6, this.z);
+    super.die(host, byPlayer);
+  }
+
   setElement(el: Element): void {
     this.element = el;
     this.setModel(dragonModel(el));
@@ -64,7 +108,7 @@ export class Dragon extends Mob {
     this.sitting = false;
     this.anger = 0;
     this.foe = null;
-    this.health = this.spec.health;
+    this.health = this.maxHealth;
   }
 
   feed(host: EntityHost, item: string): DragonFeedResult {
@@ -84,8 +128,8 @@ export class Dragon extends Mob {
     }
     const heal = DRAGON_FOOD[item];
     if (!heal) return 'no';
-    if (this.health >= this.spec.health) return 'full';
-    this.health = Math.min(this.spec.health, this.health + heal);
+    if (this.health >= this.maxHealth) return 'full';
+    this.health = Math.min(this.maxHealth, this.health + heal);
     host.effect('heart', this.x, this.y + this.height + 0.4, this.z, 3);
     host.sound('eat', this.x, this.y + 1, this.z, 0.7, 0.7);
     return 'healed';
@@ -143,19 +187,34 @@ export class Dragon extends Mob {
     const p = host.player;
     const tx = at ? at.x : p.x, ty = at ? at.y + at.height * 0.6 : p.y + 1, tz = at ? at.z : p.z;
     if (!this.canSee(host, tx, ty, tz)) return false;
-    this.breathCooldown = 40;
-    this.attackAnim = 12;
-    const hx = this.x - Math.sin(this.yaw) * 1.8, hy = this.y + this.height, hz = this.z - Math.cos(this.yaw) * 1.8;
-    for (let i = 1; i <= 8; i++) host.effect(BREATH[this.element], hx + (tx - hx) * i / 8, hy + (ty - hy) * i / 8, hz + (tz - hz) * i / 8, 3);
-    host.sound('drake_bolt', this.x, this.y + 1, this.z, 0.6, 1.3);
+    this.blast(host, tx, ty, tz);
     if (at) {
       const mult = damageMultiplier(this.element, mobElement(at.mobType));
-      at.hurt((this.spec.attack ?? 6) * mult, host, tx - this.x, tz - this.z, false, this);
+      at.hurt(this.breathDamage * mult, host, tx - this.x, tz - this.z, false, this);
       if (this.element === 'fire' && !at.spec.fireproof) at.fireTicks = Math.max(at.fireTicks, 60);
+      if (this.element === 'air' && at.alive) { const l = Math.hypot(tx - this.x, tz - this.z) || 1; at.vx += (tx - this.x) / l * 0.5; at.vz += (tz - this.z) / l * 0.5; }   // a gust
+      if (!at.alive && at.spec.hostile) this.gainXp(5);
     } else {
       const dmg = host.difficulty === 'easy' ? 3 : host.difficulty === 'hard' ? 7 : 5;
       host.damagePlayer(dmg, { x: this.x, y: this.y, z: this.z, kind: 'mob', mob: this });
     }
+    return true;
+  }
+
+  /** The breath itself: the stream of particles, the sound and the wait before the next. */
+  private blast(host: EntityHost, tx: number, ty: number, tz: number): void {
+    this.breathCooldown = this.trainLevel >= 4 ? 20 : 40;
+    this.attackAnim = 12;
+    const hx = this.x - Math.sin(this.yaw) * 1.8, hy = this.y + this.height, hz = this.z - Math.cos(this.yaw) * 1.8;
+    for (let i = 1; i <= 8; i++) host.effect(BREATH[this.element], hx + (tx - hx) * i / 8, hy + (ty - hy) * i / 8, hz + (tz - hz) * i / 8, 3);
+    host.sound('drake_bolt', this.x, this.y + 1, this.z, 0.6, 1.3);
+  }
+
+  /** Its rider asks for a breath: at a creature in their sights, or just ahead. */
+  breatheAhead(host: EntityHost, at: Mob | null, tx: number, ty: number, tz: number): boolean {
+    if (this.breathCooldown > 0) return false;
+    if (at && at !== this && at.alive && !at.petOfPlayer && !at.spec.folk) return this.breathe(host, at);
+    this.blast(host, tx, ty, tz);
     return true;
   }
 
@@ -193,7 +252,7 @@ export class Dragon extends Mob {
     this.turnTowards(this.riderYaw, 0.15);
     if (c.jump) this.landing = false;
     const pitch = host.player.pitch;
-    const f = Math.max(0, c.forward);
+    const f = Math.max(0, c.forward) * (1 + this.trainLevel * 0.06);
     let wx = -Math.sin(this.yaw) * Math.cos(pitch) * f * FLY_SPEED;
     let wz = -Math.cos(this.yaw) * Math.cos(pitch) * f * FLY_SPEED;
     let wy = Math.sin(pitch) * f * FLY_SPEED;
@@ -211,6 +270,15 @@ export class Dragon extends Mob {
     this.vz += (wz - this.vz) * 0.15;
     this.vy = this.onGround && wy < 0 ? wy : this.vy + (wy - this.vy) * 0.2;
     this.glide(host);
+    this.flown += Math.hypot(this.x - this.prevX, this.y - this.prevY, this.z - this.prevZ);
+    if (this.flown >= 100) { this.flown -= 100; this.gainXp(1); }
+  }
+
+  /** Called by a Dragon Whistle: comes to its owner from anywhere. */
+  come(host: EntityHost): void {
+    if (!this.tamed || this.rider) return;
+    this.sitting = false; this.foe = null;
+    if (this.distanceTo(host.player.x, host.player.y, host.player.z) > 24) this.catchUp(host);
   }
 
   private tickTamed(host: EntityHost): void {
@@ -301,13 +369,14 @@ export class Dragon extends Mob {
     set('tail1', 'x', air ? 0 : 0.2);
     if (air) for (const n of ['legFL', 'legFR', 'legBL', 'legBR']) set(n, 'x', 0.9);
     else if (sit) { set('legFL', 'x', -1.45); set('legFR', 'x', -1.45); set('legBL', 'x', 1.45); set('legBR', 'x', 1.45); }
+    for (const t2 of ['iron', 'gold', 'diamond']) for (const n of ['armour', 'armourRump', 'armourHead']) { const o = P.get(`${n}_${t2}`); if (o) o.visible = this.armour === t2; }
     root.position.y = sit ? -0.5 : 0;   // lies down with its legs out
   }
 
   // ------------------------------------------------------------------ saving
   serialize(): Record<string, unknown> | null {
     const s = super.serialize();
-    if (s) s.dr = { element: this.element, tamed: this.tamed, sitting: this.sitting, trainLevel: this.trainLevel };
+    if (s) s.dr = { element: this.element, tamed: this.tamed, sitting: this.sitting, trainLevel: this.trainLevel, trainXp: this.trainXp, armour: this.armour };
     return s;
   }
 
@@ -319,6 +388,8 @@ export class Dragon extends Mob {
       this.health = h;   // (tame() heals; loading a world must not)
       this.sitting = d.sitting === true;
     }
-    if (typeof d.trainLevel === 'number') this.trainLevel = Math.max(0, Math.min(5, Math.floor(d.trainLevel)));
+    if (typeof d.trainLevel === 'number') this.trainLevel = Math.max(0, Math.min(DRAGON_MAX_LEVEL, Math.floor(d.trainLevel)));
+    if (typeof d.trainXp === 'number') this.trainXp = Math.max(0, d.trainXp);
+    if (typeof d.armour === 'string' && d.armour in DRAGON_ARMOUR) this.armour = d.armour as DragonArmour;
   }
 }

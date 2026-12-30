@@ -2,31 +2,33 @@ import type { WildKind } from './Wildling';
 import type { MobType } from './mobModels';
 
 /**
- * ELEMENTS (2.29) - six plain elements for Wildlings and some hostile creatures. ORIGINAL design.
+ * ELEMENTS (2.29; Air added in 2.36) - seven plain elements for Wildlings and some hostile creatures. ORIGINAL design.
  *
  * The type chart: each element BEATS two others. Against a beaten type an attack does double damage;
  * against an element that beats it, half. Everything else is neutral (x1).
  *
  *   Fire beats Grass, Ice     Water beats Fire, Stone     Grass beats Water, Stone
- *   Electric beats Water      Ice beats Grass            Stone beats Fire, Electric
+ *   Electric beats Water, Air Ice beats Grass            Stone beats Fire, Electric, Air
+ *   Air beats Grass, Ice
  *
  * Each Wildling has one element. A Capture Orb can be crafted into a typed orb (Fire, Water, Grass, Electric,
  * Ice, Stone Orb). A typed orb catches more easily when its element beats the Wildling's, or matches it; it
  * catches less easily when the Wildling resists it.
  */
-export type Element = 'fire' | 'water' | 'grass' | 'electric' | 'ice' | 'stone';
-export const ELEMENTS: Element[] = ['fire', 'water', 'grass', 'electric', 'ice', 'stone'];
+export type Element = 'fire' | 'water' | 'grass' | 'electric' | 'ice' | 'stone' | 'air';
+export const ELEMENTS: Element[] = ['fire', 'water', 'grass', 'electric', 'ice', 'stone', 'air'];
 export const ELEMENT_NAME: Record<Element, string> = {
-  fire: 'Fire', water: 'Water', grass: 'Grass', electric: 'Electric', ice: 'Ice', stone: 'Stone',
+  fire: 'Fire', water: 'Water', grass: 'Grass', electric: 'Electric', ice: 'Ice', stone: 'Stone', air: 'Air',
 };
 
 const BEATS: Record<Element, Element[]> = {
   fire: ['grass', 'ice'],
   water: ['fire', 'stone'],
   grass: ['water', 'stone'],
-  electric: ['water'],
+  electric: ['water', 'air'],
   ice: ['grass'],
-  stone: ['fire', 'electric'],
+  stone: ['fire', 'electric', 'air'],
+  air: ['grass', 'ice'],
 };
 
 /** Damage multiplier for `attack` against `defend`: 2 (super effective), 0.5 (resisted) or 1 (neutral). */
@@ -58,6 +60,7 @@ const MOB_ELEMENT: Partial<Record<MobType, Element>> = {
   hound: 'fire', cinderling: 'fire', smoulderer: 'fire', ashboar: 'fire', lavastrider: 'fire',
   powderbug: 'ice', dustwalker: 'stone', sentinel: 'stone', hollowdrake: 'stone',
   guardian: 'water', deepwatcher: 'water', sporecap: 'grass', grovebear: 'grass',
+  gloommoth: 'air', drifter: 'air',
 };
 export function mobElement(type: string): Element | null {
   return MOB_ELEMENT[type as MobType] ?? null;
@@ -65,7 +68,7 @@ export function mobElement(type: string): Element | null {
 
 /** The typed Capture Orbs, and the element each one carries. */
 export const ORB_ELEMENT: Record<string, Element> = {
-  fire_orb: 'fire', water_orb: 'water', grass_orb: 'grass', electric_orb: 'electric', ice_orb: 'ice', stone_orb: 'stone',
+  fire_orb: 'fire', water_orb: 'water', grass_orb: 'grass', electric_orb: 'electric', ice_orb: 'ice', stone_orb: 'stone', air_orb: 'air',
 };
 export function isCaptureOrb(id: string): boolean {
   return id === 'capture_orb' || id in ORB_ELEMENT;

@@ -8,9 +8,9 @@ import { DYE_RGB, type DyeColor } from '../world/dyes';
  * feet centre is the origin and it faces +Z.
  */
 export type MobType = 'claus' | 'bogfrog' | 'grovebear' | 'deepwatcher' | 'gravewight' | 'pig' | 'cow' | 'sheep' | 'chicken' | 'shambler' | 'skeleton' | 'goat' | 'rabbit' | 'crawler' | 'dustwalker' | 'villager' | 'sentinel' | 'hound'
-  | 'cinderling' | 'smoulderer' | 'ashboar' | 'hollowdrake' | 'drifter' | 'fox' | 'snowpal' | 'horse' | 'lavastrider' | 'sporecap' | 'powderbug' | 'gloommoth' | 'hootlet' | 'trader' | 'axolotl' | 'squid' | 'guardian' | 'emberling' | 'mossback' | 'stormkit' | 'shellsnap' | 'pinecub' | 'lanternling' | 'parrot' | 'dragon';
+  | 'cinderling' | 'smoulderer' | 'ashboar' | 'hollowdrake' | 'drifter' | 'fox' | 'snowpal' | 'horse' | 'lavastrider' | 'sporecap' | 'powderbug' | 'gloommoth' | 'hootlet' | 'trader' | 'axolotl' | 'squid' | 'guardian' | 'emberling' | 'mossback' | 'stormkit' | 'shellsnap' | 'pinecub' | 'lanternling' | 'parrot' | 'dragon' | 'dragontrader';
 /** 2.21: jungle, swamp, desert and zombie are biome and undead looks (a villager keeps its job, and trades as usual). */
-export type VillagerLook = 'santa' | 'none' | 'farmer' | 'smith' | 'mason' | 'scribe' | 'fletcher' | 'mapmaker' | 'trader' | 'jungle' | 'swamp' | 'desert' | 'zombie' | 'taiga' | 'elf';
+export type VillagerLook = 'santa' | 'none' | 'farmer' | 'smith' | 'mason' | 'scribe' | 'fletcher' | 'mapmaker' | 'trader' | 'jungle' | 'swamp' | 'desert' | 'zombie' | 'taiga' | 'elf' | 'dragon';
 
 const quad = (name: string, x: number, z: number, h: number, w: number, base: string, paint?: PartDef['paint']): PartDef => ({
   name, size: [w, h, w], pivot: [x, h, z], from: [-w / 2, -h, -w / 2], base, paint,
@@ -423,6 +423,7 @@ function villager(look: VillagerLook): PartDef[] {
     zombie: { skin: '#7aa36a', tunic: '#4f6b4a', trim: '#2e3f2c', pants: '#2f3a4a', hair: '#2a2a20' },
     taiga: { skin: '#e2c0a0', tunic: '#4a5f63', trim: '#c9d6d8', pants: '#3a4448', hair: '#5a4632' },
     elf: { skin: '#f2c8a2', tunic: '#2f8a3c', trim: '#d8302e', pants: '#7a1e1e', hair: '#e8e0d0' },
+    dragon: { skin: '#b9805a', tunic: '#3f6b60', trim: '#e0a040', pants: '#3a2e2a', hair: '#4a4440' },
     santa: { skin: '#f2c8a2', tunic: '#c8242c', trim: '#ffffff', pants: '#2a2a2a', hair: '#f4f4f4' },
   };
   const o = outfit[look];
@@ -484,6 +485,16 @@ function villager(look: VillagerLook): PartDef[] {
       paint: (p) => { p.px('front', 0, 3, o.trim, 9, 1); } });
     extra.push({ name: 'capTip', size: [5, 3, 5], pivot: [0, 0, 0], from: [-2.5, 10, -3], base: o.tunic, parent: 'head' });
     extra.push({ name: 'pompom', size: [2, 2, 2], pivot: [0, 0, 0], from: [-1, 13, -1], base: '#ffffff', parent: 'head' });
+  } else if (look === 'dragon') {
+    // 2.36, the Dragon Trader: a hood of green scales with two horns and a crest, and a scaled cape with an egg slung on it
+    extra.push({ name: 'hood', size: [9, 5, 9], pivot: [0, 0, 0], from: [-4.5, 6, -4.5], base: '#4c8a78', parent: 'head',
+      paint: (p) => { p.px('front', 0, 4, o.trim, 9, 1); for (const f of ['left', 'right', 'back'] as const) for (let y = 0; y < 4; y += 2) for (let x = y / 2 % 2; x < 9; x += 2) p.px(f, x, y, '#2f5c50'); } });
+    for (const [n, x] of [['L', 3.5], ['R', -5.5]] as const) extra.push({ name: `horn${n}`, size: [2, 5, 2], pivot: [0, 0, 0], from: [x, 10, -3], base: '#e6dcc0', parent: 'head' });
+    extra.push({ name: 'crest', size: [1, 3, 7], pivot: [0, 0, 0], from: [-0.5, 11, -4], base: o.trim, parent: 'head' });
+    extra.push({ name: 'cape', size: [10, 15, 1], pivot: [0, 24, -2], from: [-5, -15, -1.4], base: '#4c8a78', parent: 'body',
+      paint: (p) => { for (let y = 0; y < 15; y += 2) for (let x = y / 2 % 2; x < 10; x += 2) p.px('back', x, y, '#2f5c50'); p.px('back', 0, 14, o.trim, 10, 1); } });
+    extra.push({ name: 'sling', size: [5, 6, 4], pivot: [0, 24, -2], from: [-2.5, -11, -5.2], base: '#c8483c', parent: 'body',
+      paint: (p) => { for (const f of ['back', 'left', 'right'] as const) { p.px(f, 1, 1, '#f0a850'); p.px(f, 3, 3, '#f0a850'); p.px(f, 1, 4, '#f0a850'); } } });
   } else if (look === 'trader') {
     // a deep orange hood with a gold edge, and a great bedroll-and-bundle pack on the back
     extra.push({ name: 'hood', size: [9, 5, 9], pivot: [0, 0, 0], from: [-4.5, 6, -4.5], base: o.tunic, parent: 'head',
@@ -1209,6 +1220,7 @@ export function mobModel(type: MobType): BuiltModel {
   if (type === 'villager') return villagerModel('none');
   if (type === 'trader') return villagerModel('trader');
   if (type === 'claus') return villagerModel('santa');
+  if (type === 'dragontrader') return villagerModel('dragon');
   if (type === 'hound') return houndModel(false);
   if (type === 'hollowdrake') return drakeModel();
   if (type === 'sheep') return sheepModel('white', false);
@@ -1217,7 +1229,7 @@ export function mobModel(type: MobType): BuiltModel {
   if (type === 'parrot') return parrotModel(false);
   if (type === 'axolotl') return axolotlModel('pink');
   if (type === 'dragon') return buildModel([], 64, 64, 808); // placeholder; Dragon class builds its own model
-  const parts = { bogfrog, grovebear, deepwatcher, gravewight, pig, cow, chicken, shambler, skeleton, goat, rabbit, crawler, dustwalker, sentinel, cinderling, smoulderer, ashboar, drifter, snowpal, horse, lavastrider, sporecap, powderbug, gloommoth, squid, guardian, emberling, mossback, stormkit, shellsnap, pinecub, lanternling }[type as Exclude<MobType, 'claus' | 'parrot' | 'villager' | 'trader' | 'hound' | 'hollowdrake' | 'sheep' | 'fox' | 'hootlet' | 'axolotl' | 'dragon'>]();
+  const parts = { bogfrog, grovebear, deepwatcher, gravewight, pig, cow, chicken, shambler, skeleton, goat, rabbit, crawler, dustwalker, sentinel, cinderling, smoulderer, ashboar, drifter, snowpal, horse, lavastrider, sporecap, powderbug, gloommoth, squid, guardian, emberling, mossback, stormkit, shellsnap, pinecub, lanternling }[type as Exclude<MobType, 'claus' | 'parrot' | 'villager' | 'trader' | 'hound' | 'hollowdrake' | 'sheep' | 'fox' | 'hootlet' | 'axolotl' | 'dragon' | 'dragontrader'>]();
   m = buildModel(parts, 64, 64, type.length * 13);
   if (type === 'ashboar' || type === 'lavastrider') glowSeams(m);
   if (type === 'gloommoth') { m.material.emissiveMap = m.texture; m.material.emissive.setRGB(1, 1, 1); m.material.emissiveIntensity = 0.25; }

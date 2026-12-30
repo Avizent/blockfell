@@ -51,7 +51,7 @@ const gen = await ev(async () => {
   }
   return { candidates, placed, shapeOk, first, altarId: B.CHAPEL_ALTAR, version: GEN_VERSION };
 });
-check('the generator version is 16 and chapels are placed in candidate chunks', gen.version === 16 && gen.placed >= 1, gen);
+check('the generator version is 16 or later and chapels are placed in candidate chunks', gen.version >= 16 && gen.placed >= 1, gen);
 check('every placed chapel has the room shape (stone floor, planked roof, doorway, walls)', gen.placed >= 1 && gen.shapeOk === gen.placed, gen);
 
 // 2. Walk into a real chapel of this world and check the visit and the blessing.

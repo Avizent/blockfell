@@ -282,3 +282,8 @@ shapeless(['blast_powder', 'feather'], 'charge_willow', 2);
 // ---- 2.35: Dragon items
 shapeless(['apple', 'gold_ingot', 'raw_beef', 'amber'], 'dragon_treat', 2);
 shaped(['LLL', 'LSL', 'L L'], { L: 'leather', S: 'saddle' }, 'dragon_saddle');
+// ---- 2.36: the Air Orb, dragon training and armour
+shapeless(['capture_orb', 'feather'], 'air_orb');
+shapeless(['dragon_treat', 'rune_shard'], 'training_treat');
+shaped([' G', 'B '], { G: 'gold_ingot', B: 'bone' }, 'dragon_whistle');
+for (const [t, m] of [['iron', 'iron_ingot'], ['gold', 'gold_ingot'], ['diamond', 'diamond']]) shaped(['M M', 'MLM', 'M M'], { M: m, L: 'leather' }, `dragon_armour_${t}`);

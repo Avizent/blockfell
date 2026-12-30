@@ -79,6 +79,7 @@ export const MOB_SPECS: Record<MobType, MobSpec> = {
   // 2.9
   powderbug: { name: 'Powderbug', hostile: true, health: 12, speed: 0.22, width: 0.9, height: 0.8, drops: [['blast_powder', 0, 2], ['string', 0, 1]], xp: [5, 5], attack: 0, sound: 'powderbug' },
   trader: { name: 'Wandering Trader', hostile: false, health: 20, speed: 0.25, width: 0.6, height: 1.95, drops: [], xp: [0, 0], sound: 'villager', folk: 'villager' },
+  dragontrader: { name: 'Dragon Trader', hostile: false, health: 30, speed: 0.25, width: 0.6, height: 1.95, drops: [], xp: [0, 0], sound: 'villager', folk: 'villager' },
   claus: { name: 'Claus', hostile: false, health: 20, speed: 0.25, width: 0.6, height: 1.95, drops: [], xp: [0, 0], sound: 'villager', folk: 'villager' },
   parrot: { name: 'Parrot', hostile: false, health: 6, speed: 0.28, width: 0.4, height: 0.7, drops: [['feather', 1, 2]], xp: [1, 3], sound: 'parrot' },
   hootlet: { name: 'Hootlet', hostile: false, health: 8, speed: 0.3, width: 0.4, height: 0.6, drops: [['feather', 0, 2]], xp: [1, 3], sound: 'hootlet' },
@@ -86,7 +87,7 @@ export const MOB_SPECS: Record<MobType, MobSpec> = {
   // 2.13: the water creatures
   axolotl: { name: 'Axolotl', hostile: false, health: 14, speed: 0.06, width: 0.7, height: 0.5, drops: [], xp: [1, 3], sound: 'axolotl' },
   squid: { name: 'Squid', hostile: false, health: 10, speed: 0.08, width: 0.9, height: 0.9, drops: [['ink_sac', 1, 3]], xp: [1, 3], sound: 'squid' },
-  guardian: { name: 'Guardian', hostile: true, health: 30, speed: 0.1, width: 0.9, height: 0.9, drops: [['tide_shard', 0, 2], ['raw_trout', 0, 1]], xp: [10, 10], attack: 5, sound: 'guardian' },
+  guardian: { name: 'Guardian', hostile: true, health: 30, speed: 0.1, width: 0.9, height: 0.9, drops: [['tide_shard', 0, 2], ['raw_trout', 0, 1], ['wet_sponge', 1, 1, 0.35]], xp: [10, 10], attack: 5, sound: 'guardian' },
   // 2.17: Wildlings (catch them with Capture Orbs)
   emberling: { name: 'Emberling', hostile: false, health: 10, speed: 0.26, width: 0.55, height: 0.4, drops: [], xp: [1, 3], sound: 'emberling', fireproof: true, glows: true },
   mossback: { name: 'Mossback', hostile: false, health: 20, speed: 0.14, width: 0.8, height: 0.6, drops: [], xp: [1, 3], sound: 'mossback' },

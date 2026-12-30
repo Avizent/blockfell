@@ -270,7 +270,7 @@ function GameControls() {
         {...button(() => {
           // in a boat the Sneak button climbs out
           const g = engine.game;
-          if (g?.riding) { g.dismount(); setSneak(false); return; }
+          if (g?.riding) { g.getOff(); setSneak(false); return; }
           input.sneakLatch = !input.sneakLatch; setSneak(input.sneakLatch);
         })}><Icon kind="sneak" /></div>
       {/* R: holds the right mouse button (use, eat, draw, trade with a villager you are aiming at) */}
