@@ -15,6 +15,8 @@ export interface ItemStack {
   color?: number;
   /** 2.11: the tune recorded on a Music Disc. */
   tune?: import('./tunes').Tune;
+  /** 2.37: the Sky Rocket a crossbow is loaded with: its tier and its Burst Charge's item id. */
+  rocket?: { tier: number; charge?: string };
   /** 2.4: what a Party Bag holds (nine slots; null = empty). */
   bag?: Slot[];
 }

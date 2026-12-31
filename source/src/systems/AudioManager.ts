@@ -286,6 +286,7 @@ export class AudioManager {
       case 'rocket': this.noiseBurst(dest, t, 0.7, 1800 * pitch, 0.6, 'bandpass', 0.35, 0.5); this.tone(dest, t, 0.6, 300 * pitch, 900 * pitch, 'sawtooth', 0.05); break;
       case 'firework': this.noiseBurst(dest, t, 0.18, 300, 1, 'lowpass', 0.9); this.tone(dest, t, 0.25, 140 * pitch, 50, 'square', 0.2); this.noiseBurst(dest, t + 0.05, 0.9, 5200 * pitch, 0.7, 'highpass', 0.3, 0.9);
         [1568, 1976, 2349].forEach((f, i) => this.tone(dest, t + 0.1 + i * 0.07, 0.4, f * pitch, f * pitch * 0.9, 'sine', 0.05)); break;
+      case 'crackle': for (let i = 0; i < 7; i++) this.noiseBurst(dest, t + i * 0.035 + Math.random() * 0.03, 0.03, (3800 + Math.random() * 2600) * pitch, 2, 'bandpass', 0.22); break;
       case 'jar': this.noiseBurst(dest, t, 0.2, 1500 * pitch, 0.7, 'bandpass', 0.3); this.tone(dest, t, 0.14, 1200 * pitch, 1800 * pitch, 'sine', 0.08); break;
       default: this.creature(dest, t, name, pitch);
     }

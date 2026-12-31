@@ -118,6 +118,8 @@ export const ADVANCEMENTS: AdvancementDef[] = [
   { id: 'trident_hit', title: 'Three Prongs', description: 'Hit a creature with a thrown Trident', icon: 'trident', parent: 'long_reach' },
   { id: 'brew_splash', title: 'Splash Zone', description: 'Throw a splash potion', icon: 'splash_mending', parent: 'brew_drink' },
   { id: 'dye_sheep', title: 'Woolly Rainbow', description: 'Dye a sheep', icon: 'pink_dye', parent: 'dye' },
+  { id: 'rocket_shot', title: 'Rocket Science', description: 'Fire a Sky Rocket from a crossbow', icon: 'sky_rocket', parent: 'crossbow' },
+  { id: 'launcher', title: 'Mission Control', description: 'Send up a rocket from a Launcher', icon: 'launcher', parent: 'rocket_shot' },
   // 2.36: dragons
   { id: 'dragon_friend', title: 'Fire and Friends', description: 'Tame a dragon, or hatch one from an egg', icon: 'dragon_treat' },
   { id: 'dragon_flight', title: 'Up, Up and Away', description: 'Fly on the back of a dragon', icon: 'dragon_saddle', parent: 'dragon_friend' },

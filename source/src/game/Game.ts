@@ -42,13 +42,14 @@ import { Boat, BOAT_HEIGHT, BOAT_WIDTH, BOAT_DRAFT, waterSurfaceAt } from '../en
 import { Bobber, rollCatch } from '../entities/Fishing';
 import { WanderingTrader } from '../entities/WanderingTrader';
 import { CLAUS_EVERY } from '../entities/Claus';
+import { Signals, isSignalPart } from './Signals';
 import { DragonTrader } from '../entities/DragonTrader';
 import { findRoost } from '../world/Roost';
 import { Hootlet, HOOTLET_FOOD } from '../entities/Hootlet';
 import { Wildling, WILD_FOOD, WILD_INFO, WILD_KINDS, type WildKind } from '../entities/Wildling';
 import { isCaptureOrb } from '../entities/Elements';
 import { Axolotl, Guardian, isFishItem } from '../entities/Aquatic';
-import { Fireworks } from './Fireworks';
+import { Fireworks, chargeOf, rocketTier } from './Fireworks';
 import { FISH } from '../inventory/fish';
 import { DYE_COLORS } from '../world/dyes';
 import { FluidSystem, waterFlow } from '../world/Fluids';
@@ -282,7 +283,7 @@ export class Game implements EntityHost, PrecipSource {
     r.scene.add(this.entities.group);
     this.body = new PlayerBody(r.scene);
     this.particles = new Particles(r.scene);
-    this.fireworks = new Fireworks({ particles: this.particles, sound: (n, x, y, z, v, pt) => this.sound(n, x, y, z, v, pt) });
+    this.fireworks = new Fireworks({ particles: this.particles, sound: (n, x, y, z, v, pt) => this.sound(n, x, y, z, v, pt) , viewer: () => ({ x: this.player.x, y: this.player.eyeY, z: this.player.z }), rocketHits: (x, y, z) => this.rocketHits(x, y, z), rocketBurst: (x, y, z, d) => this.rocketBurst(x, y, z, d) });
     this.precip = new Precipitation(r.scene);
     this.signs = new SignRenderer(r.atlas);
     r.scene.add(this.signs.group);
@@ -304,6 +305,7 @@ export class Game implements EntityHost, PrecipSource {
     this.entities.simulationDistance = engine.options.simulationDistance * 16;
     this.entities.mobSpawning = this.rules.doMobSpawning;
 
+    this.signals = new Signals(this.world, (x, y, z, live) => this.signalLauncher(x, y, z, live));
     this.world.events.on('blockChanged', (e) => this.onBlockChanged(e.x, e.y, e.z, e.old, e.id, e.cause));
 
     // ---- player state
@@ -826,7 +828,7 @@ export class Game implements EntityHost, PrecipSource {
     ui.set({ overlay: this.openKind });
   }
 
-  openBlockUI(x: number, y: number, z: number, kind: 'crafting' | 'furnace' | 'chest' | 'runes' | 'brewing' | 'tree'): void {
+  openBlockUI(x: number, y: number, z: number, kind: 'crafting' | 'furnace' | 'chest' | 'runes' | 'brewing' | 'tree' | 'launcher'): void {
     const h = this.makeHandler();
     const key = posKey(x, y, z);
     if (kind === 'runes') {
@@ -850,6 +852,11 @@ export class Game implements EntityHost, PrecipSource {
       h.addGroup('chest', c, 0, 27);
       this.sound('chest_open', x + 0.5, y + 0.5, z + 0.5, 0.6);
       this.progress.grant('chest');
+    } else if (kind === 'launcher') {
+      const c = new Container(9);
+      c.slots = this.launcherAt(x, y, z).items;
+      h.addGroup('chest', c, 0, 9);
+      this.sound('chest_open', x + 0.5, y + 0.5, z + 0.5, 0.4, 1.4);
     } else if (kind === 'tree') {
       // 2.27: a Christmas Tree's 28 ornament slots
       let be = this.world.blockEntities.get(key) as TreeEntity | undefined;
@@ -1385,6 +1392,7 @@ export class Game implements EntityHost, PrecipSource {
     this.schedule(x, y, z + 1, 2); this.schedule(x, y, z - 1, 2);
     this.fluids.onBlockChanged(x, y, z, this.tickCount);
     if (id === B.SPONGE || id === B.WET_SPONGE || B.IS_WATER[id]) this.checkSponges(x, y, z, id);
+    if (isSignalPart(old) || isSignalPart(id)) this.signals.update(x, y, z);
     if (id === B.SAND || id === B.GRAVEL) this.schedule(x, y, z, 2);
     if (id !== B.DEEPGATE && id !== B.STARGATE) this.checkGatesAround(x, y, z);
     if (B.GATE_RING.includes(id) && cause === 'player') this.lightWaitingTorch(x, y, z);
@@ -1392,6 +1400,91 @@ export class Game implements EntityHost, PrecipSource {
     if (B.getBlock(old).interact === 'sign' || B.getBlock(id).interact === 'sign') this.signs.refresh();
     if (id === B.SPAWNER || old === B.SPAWNER) this.spawners.onBlockChanged(x, y, z, old, id, cause);
     if (id === B.BELL || old === B.BELL) this.villages.onBlockChanged(x, y, z, old, id);
+  }
+
+  // ======================================================================= signals (2.37)
+  private signals!: Signals;
+  /** Buttons and plates that are down: when to look at them again. */
+  private pressed = new Map<string, number>();
+
+  private throwLever(x: number, y: number, z: number): void {
+    const on = this.world.getBlock(x, y, z) === B.LEVER;
+    this.sound('click', x + 0.5, y + 0.3, z + 0.5, 0.6, on ? 1.1 : 0.8);
+    this.world.setBlock(x, y, z, on ? B.LEVER_ON : B.LEVER, 'player');
+  }
+
+  /** A button stays down for a second; a plate for as long as something stands on it. */
+  private pressSwitch(x: number, y: number, z: number, up: number, down: number): void {
+    this.pressed.set(posKey(x, y, z), this.tickCount + 20);
+    if (this.world.getBlock(x, y, z) !== up) return;
+    this.sound('click', x + 0.5, y + 0.1, z + 0.5, 0.5, 1.2);
+    this.world.setBlock(x, y, z, down, 'player');
+  }
+
+  private tickSwitches(): void {
+    const step = (e: { x: number; y: number; z: number }) => {
+      const x = Math.floor(e.x), y = Math.floor(e.y + 0.02), z = Math.floor(e.z), id = this.world.getBlock(x, y, z);
+      if ((id === B.PRESSURE_PLATE || id === B.PRESSURE_PLATE_ON) && e.y - y < 0.2) this.pressSwitch(x, y, z, B.PRESSURE_PLATE, B.PRESSURE_PLATE_ON);
+    };
+    if (!this.player.dead && !this.player.flying) step(this.player);
+    if (this.tickCount % 4 === 0) for (const e of this.entities.list) if (e instanceof Mob && !e.removed) step(e);
+    for (const [k, t] of this.pressed) {
+      if (t > this.tickCount) continue;
+      this.pressed.delete(k);
+      const [x, y, z] = k.split(',').map(Number), id = this.world.getBlock(x, y, z);
+      if (id !== B.STONE_BUTTON_ON && id !== B.PRESSURE_PLATE_ON) continue;
+      this.sound('click', x + 0.5, y + 0.1, z + 0.5, 0.4, 0.9);
+      this.world.setBlock(x, y, z, id === B.STONE_BUTTON_ON ? B.STONE_BUTTON : B.PRESSURE_PLATE, 'player');
+    }
+  }
+
+  /** A Launcher's nine slots (kept as a small chest, so it saves and spills like one). */
+  private launcherAt(x: number, y: number, z: number): ChestEntity {
+    const k = posKey(x, y, z);
+    let be = this.world.blockEntities.get(k) as ChestEntity | undefined;
+    if (!be || be.type !== 'chest') { be = { type: 'chest', items: new Array(9).fill(null) }; this.world.blockEntities.set(k, be); }
+    return be;
+  }
+
+  /** The signal at a Launcher: it goes off as it arrives, and not again until it has gone and come back. */
+  private signalLauncher(x: number, y: number, z: number, live: boolean): void {
+    const be = this.launcherAt(x, y, z);
+    if (!!be.live === live) return;
+    be.live = live;
+    if (live) this.fireLauncher(x, y, z);
+  }
+
+  /**
+   * One shot from a Launcher: the first thing in it that isn't a Burst Charge. Sky Rockets and Fireworks go up
+   * from the top (a Sky Rocket takes the first Burst Charge with it), arrows fly from the front, anything else drops out.
+   */
+  fireLauncher(x: number, y: number, z: number): void {
+    const be = this.launcherAt(x, y, z), items = be.items;
+    const i = items.findIndex((s) => s && !chargeOf(s.id));
+    const f = B.getBlock(this.world.getBlock(x, y, z)).facing;
+    if (i < 0 || !f) { this.sound('click', x + 0.5, y + 0.5, z + 0.5, 0.6, 1.5); return; }
+    const take = (n: number): ItemStack => { const s = items[n]!; const one = { ...s, count: 1 }; if (--s.count <= 0) items[n] = null; return one; };
+    const [dx, dz] = B.FACING_VEC[f], st = items[i]!, tier = rocketTier(st.id);
+    if (tier || st.id === 'firework') {
+      if (B.IS_SOLID[this.world.getBlock(x, y + 1, z)]) { this.sound('click', x + 0.5, y + 0.5, z + 0.5, 0.6, 1.5); return; }   // no way out
+      take(i);
+      if (tier) {
+        const c = items.findIndex((s) => chargeOf(s?.id));
+        this.fireworks.launchSky(x + 0.5, y + 1.1, z + 0.5, 0, c >= 0 ? chargeOf(take(c).id) : null, tier);
+      } else this.fireworks.launch(x + 0.5, y + 1.1, z + 0.5);
+      this.sound('rocket', x + 0.5, y + 1, z + 0.5, 0.7, 1);
+      this.effect('smoke', x + 0.5, y + 1.1, z + 0.5, 6);
+      this.progress.grant('launcher');
+    } else if (st.id === 'arrow' || st.id === 'flame_arrow') {
+      take(i);
+      this.entities.spawnArrow(x + 0.5 + dx * 0.7, y + 0.5, z + 0.5 + dz * 0.7, dx * 2.2, 0.12, dz * 2.2, true, 2, null, st.id === 'flame_arrow');
+      this.sound('bow', x + 0.5, y + 0.5, z + 0.5, 0.8, 0.9);
+    } else {
+      const e = this.entities.spawnItem(take(i), x + 0.5 + dx * 0.75, y + 0.4, z + 0.5 + dz * 0.75);
+      if (e) { e.vx = dx * 0.2; e.vz = dz * 0.2; e.vy = 0.1; }
+      this.sound('click', x + 0.5, y + 0.5, z + 0.5, 0.6, 1);
+    }
+    if (this.openKind === 'launcher') this.pushHud(true);
   }
 
   private soaking = false;
@@ -1737,6 +1830,7 @@ export class Game implements EntityHost, PrecipSource {
     this.tickRandom();
     if (this.sleepTicks > 0) this.tickSleep();
     this.fireworks.tick();
+    this.tickSwitches();
     this.particles.tick((x, y, z) => B.IS_SOLID[this.world.getBlock(x, y, z)] === 1 && this.world.getBlock(x, y, z) !== UNLOADED);
     this.hand.tick(this.inventory.selectedStack);
     this.progress.add('play_time');
@@ -3273,7 +3367,7 @@ export class Game implements EntityHost, PrecipSource {
       // 2.10: Fireworks
       if (held.id === 'firework' && pressed && slotIndex !== OFFHAND) { this.launchFirework(slotIndex); this.hand.swing(); return; }
       // 2.34: Sky Rockets — glide boost when airborne, normal launch on ground
-      if (held.id === 'sky_rocket' && pressed && slotIndex !== OFFHAND) {
+      if (rocketTier(held.id) && pressed && slotIndex !== OFFHAND) {
         if (this.player.gliding) { this.boostGlide(slotIndex); } else { this.launchSkyRocket(slotIndex); }
         this.hand.swing(); return;
       }
@@ -3403,7 +3497,8 @@ export class Game implements EntityHost, PrecipSource {
     else if (kind === 'bell') this.villages.ring(x, y, z);
     else if (kind === 'cake') this.eatCake(x, y, z);
     else if (kind === 'tunebox') this.openTuneBox(x, y, z);
-    else if (kind === 'tree') this.openBlockUI(x, y, z, 'tree');
+    else if (kind === 'lever') this.throwLever(x, y, z);
+    else if (kind === 'button') this.pressSwitch(x, y, z, B.STONE_BUTTON, B.STONE_BUTTON_ON);
     else if (kind === 'jukebox') this.useJukebox(x, y, z);
     else if (kind === 'note') this.tuneNote(x, y, z);
     else if (kind === 'storm_bell') { if (this.star) this.star.ringBell(x, y, z); else pushChat('The Storm Bell is silent here.'); }
@@ -3831,23 +3926,19 @@ export class Game implements EntityHost, PrecipSource {
   /** 2.34: launch a Sky Rocket. A Burst Charge in the off hand is used up and sets the star it bursts into. */
   launchSkyRocket(slot: number): void {
     const p = this.player;
-    const st = this.inventory.get(slot);
-    if (!st || st.id !== 'sky_rocket') return;
-    const CHARGES: Record<string, 'sphere' | 'star' | 'burst' | 'ring' | 'willow'> = {
-      charge_ball: 'sphere', charge_star: 'star', charge_burst: 'burst', charge_ring: 'ring', charge_willow: 'willow',
-    };
-    const off = this.inventory.get(OFFHAND);
-    const shape = off && CHARGES[off.id] ? CHARGES[off.id] : undefined;
+    const tier = rocketTier(this.inventory.get(slot)?.id);
+    if (!tier) return;
+    const charge = chargeOf(this.inventory.get(OFFHAND)?.id);
     const [dx, , dz] = this.lookDir();
     const h = Math.hypot(dx, dz) || 1;
     const bx = p.x + (dx / h) * 1.6, bz = p.z + (dz / h) * 1.6;
-    this.fireworks.launchSky(bx, p.y + 0.4, bz, 0, shape);
+    this.fireworks.launchSky(bx, p.y + 0.4, bz, 0, charge, tier);
     this.sound('rocket', bx, p.y, bz, 0.6, 1.1);
     this.progress.grant('fireworks');
     this.progress.add('fireworks_launched', 1);
     if (!p.creative) {
       this.consume(slot);
-      if (shape) this.consume(OFFHAND);
+      if (charge) this.consume(OFFHAND);
     }
     this.useDelay = 10;
   }
@@ -3855,20 +3946,14 @@ export class Game implements EntityHost, PrecipSource {
   /** 2.34 Phase 4: mid-air glide boost — use a Sky Rocket while gliding for a speed burst. */
   boostGlide(slot: number): void {
     const p = this.player;
-    const st = this.inventory.get(slot);
-    if (!st || st.id !== 'sky_rocket') return;
-
-    // Check for a Burst Charge in the off hand (consumed for extra flair)
-    const CHARGES: Record<string, 'sphere' | 'star' | 'burst' | 'ring' | 'willow'> = {
-      charge_ball: 'sphere', charge_star: 'star', charge_burst: 'burst',
-      charge_ring: 'ring', charge_willow: 'willow',
-    };
-    const off = this.inventory.get(OFFHAND);
-    const hasCharge = off && CHARGES[off.id] ? true : false;
+    const tier = rocketTier(this.inventory.get(slot)?.id);
+    if (!tier) return;
+    // a Burst Charge in the off hand is used up for an extra push
+    const hasCharge = !!chargeOf(this.inventory.get(OFFHAND)?.id);
 
     // Look direction
     const [dx, dy, dz] = this.lookDir();
-    const boost = hasCharge ? 2.0 : 1.5;
+    const boost = (hasCharge ? 2.0 : 1.5) * (1 + (tier - 1) * 0.25);
 
     // Apply velocity boost in look direction
     p.vx += dx * boost;
@@ -4229,11 +4314,13 @@ export class Game implements EntityHost, PrecipSource {
       if (rmbPress && this.useDelay === 0) this.fireCrossbow(held);
       return;
     }
-    if (rmb && this.ammoKind()) {
+    const off = this.inventory.get(OFFHAND), tier = rocketTier(off?.id);   // 2.37: a Sky Rocket in the off hand goes in first
+    if (rmb && (tier || this.ammoKind())) {
       this.crossTicks++;
       this.hand.drawing = Math.round(this.crossTicks * 20 / CROSSBOW_LOAD);
       if (this.crossTicks === 1) this.sound('click', this.player.x, this.player.eyeY, this.player.z, 0.4, 0.8);
       if (this.crossTicks >= CROSSBOW_LOAD) {
+        if (tier) { this.loadRocket(held, tier); return; }
         const k = this.takeAmmo();
         this.crossTicks = 0; this.hand.drawing = 0;
         if (k) {
@@ -4246,6 +4333,38 @@ export class Game implements EntityHost, PrecipSource {
     } else if (this.crossTicks > 0) { this.crossTicks = 0; this.hand.drawing = 0; }
   }
 
+  /** 2.37: winds a Sky Rocket into the crossbow, with the first Burst Charge on the hotbar (if any). */
+  private loadRocket(held: ItemStack, tier: number): void {
+    const inv = this.inventory;
+    this.crossTicks = 0; this.hand.drawing = 0;
+    const at = inv.slots.slice(0, 9).findIndex((s) => chargeOf(s?.id));
+    const charge = at >= 0 ? inv.slots[at]!.id : undefined;
+    if (!this.player.creative) { this.consume(OFFHAND); if (charge) this.consume(at); }
+    inv.slots[inv.selected] = { ...held, id: 'crossbow_loaded_rocket', rocket: { tier, ...(charge ? { charge } : {}) } };
+    inv.changed();
+    this.sound('click', this.player.x, this.player.eyeY, this.player.z, 0.6, 1.3);
+    this.useDelay = 6;
+  }
+
+  /** 2.37: anything a crossbow rocket goes off against (never the player, their pets or villagers). */
+  rocketHits(x: number, y: number, z: number): boolean {
+    const id = this.world.getBlock(Math.floor(x), Math.floor(y), Math.floor(z));
+    if (id === UNLOADED || B.IS_SOLID[id]) return true;
+    return this.entities.list.some((e) => e instanceof Mob && this.rocketHarms(e) && Math.abs(e.x - x) < e.width / 2 + 0.2 && Math.abs(e.z - z) < e.width / 2 + 0.2 && y > e.y - 0.2 && y < e.y + e.height + 0.2);
+  }
+
+  private rocketHarms(m: Mob): boolean { return m.alive && !m.removed && !m.petOfPlayer && !m.spec.folk; }
+
+  rocketBurst(x: number, y: number, z: number, damage: number): void {
+    const R = 4;
+    for (const e of [...this.entities.list]) {
+      if (!(e instanceof Mob) || !this.rocketHarms(e)) continue;
+      const d = Math.hypot(e.x - x, e.y + e.height / 2 - y, e.z - z);
+      if (d > R) continue;
+      e.hurt(damage * (1 - (d / R) * 0.5), this, e.x - x, e.z - z, true);
+    }
+  }
+
   private fireCrossbow(held: ItemStack): void {
     const p = this.player;
     const flame = held.id === 'crossbow_loaded_flame';
@@ -4253,14 +4372,22 @@ export class Game implements EntityHost, PrecipSource {
     const [dx, dy, dz] = this.lookDir();
     const v = 4.2;
     const might = runeLevel(held, 'might');
-    this.entities.spawnArrow(ex + dx * 0.5, ey - 0.1 + dy * 0.5, ez + dz * 0.5, dx * v, dy * v, dz * v, true, 2.5 * (might ? 1 + 0.25 * (might + 1) : 1), null, flame);
-    this.sound('bow', p.x, p.eyeY, p.z, 0.9, 0.7);
-    this.inventory.slots[this.inventory.selected] = { ...held, id: 'crossbow' };
+    const { rocket, ...bow } = held;
+    if (held.id === 'crossbow_loaded_rocket') {
+      this.fireworks.shoot(ex + dx * 0.8, ey - 0.1 + dy * 0.8, ez + dz * 0.8, dx, dy, dz, chargeOf(rocket?.charge), rocket?.tier ?? 1);
+      this.sound('rocket', p.x, p.eyeY, p.z, 0.8, 1.2);
+      this.progress.grant('rocket_shot');
+      this.progress.add('fireworks_launched', 1);
+    } else {
+      this.entities.spawnArrow(ex + dx * 0.5, ey - 0.1 + dy * 0.5, ez + dz * 0.5, dx * v, dy * v, dz * v, true, 2.5 * (might ? 1 + 0.25 * (might + 1) : 1), null, flame);
+      this.sound('bow', p.x, p.eyeY, p.z, 0.9, 0.7);
+      this.progress.add('arrows_shot');
+    }
+    this.inventory.slots[this.inventory.selected] = { ...bow, id: 'crossbow' };
     this.inventory.changed();
     if (!p.creative && this.inventory.damageItem(this.inventory.selected, 1)) this.sound('tool_break');
     this.useDelay = 8;
     this.hand.swing();
-    this.progress.add('arrows_shot');
     this.progress.grant('crossbow');
   }
 

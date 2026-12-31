@@ -522,7 +522,7 @@ export class Engine implements EngineServices {
   closeOverlay(): void {
     const s = ui.get();
     if (s.overlay === 'theend') { this.finishTheEnd(); return; }
-    if (this.game && (s.overlay === 'inventory' || s.overlay === 'creative' || s.overlay === 'crafting' || s.overlay === 'furnace' || s.overlay === 'brewing' || s.overlay === 'chest' || s.overlay === 'bag' || s.overlay === 'runes' || s.overlay === 'trade')) {
+    if (this.game && (s.overlay === 'inventory' || s.overlay === 'creative' || s.overlay === 'crafting' || s.overlay === 'furnace' || s.overlay === 'brewing' || s.overlay === 'chest' || s.overlay === 'bag' || s.overlay === 'tree' || s.overlay === 'launcher' || s.overlay === 'runes' || s.overlay === 'trade')) {
       this.game.closeScreen();
     }
     if (this.game && s.overlay === 'sleep') { ui.set({ overlay: null }); this.game.wake(false); }
@@ -535,7 +535,7 @@ export class Engine implements EngineServices {
     this.updateFocus();
   }
 
-  openBlockScreen(x: number, y: number, z: number, kind: 'crafting' | 'furnace' | 'chest' | 'runes' | 'brewing'): void {
+  openBlockScreen(x: number, y: number, z: number, kind: 'crafting' | 'furnace' | 'chest' | 'runes' | 'brewing' | 'tree' | 'launcher'): void {
     if (!this.game) return;
     this.game.openBlockUI(x, y, z, kind);
     this.input.exitLock();
@@ -581,7 +581,7 @@ export class Engine implements EngineServices {
     if (s.screen !== 'game' || !this.game) return false;
     if (e.repeat && code !== 'F3') return false;
     const o = s.overlay;
-    const containerOpen = o === 'inventory' || o === 'creative' || o === 'crafting' || o === 'furnace' || o === 'brewing' || o === 'chest' || o === 'bag' || o === 'runes' || o === 'trade' || o === 'map';
+    const containerOpen = o === 'inventory' || o === 'creative' || o === 'crafting' || o === 'furnace' || o === 'brewing' || o === 'chest' || o === 'bag' || o === 'tree' || o === 'launcher' || o === 'runes' || o === 'trade' || o === 'map';
     if (code === 'Escape') {
       if (o === 'death') return true;
       // the Esc press that released pointer lock already opened the pause menu

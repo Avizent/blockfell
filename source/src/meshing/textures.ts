@@ -1716,6 +1716,30 @@ export function generateBlockTextures(): Map<string, PixelTex> {
     if (wet) for (const [x, y] of [[4, 1], [10, 6], [6, 10], [15, 12], [0, 5], [11, 11]]) { put(x, y, [120, 180, 220], 1); put(x, y + 1, [96, 150, 200], 1); }
     m.set(wet ? 'wet_sponge' : 'sponge', t);
   }
+  // 2.37: redstone dust: a rough cross that meets its neighbours at the edges
+  for (const on of [false, true]) {
+    const t = new PixelTex(), r = R('wire');
+    for (let y = 0; y < TEX; y++) for (let x = 0; x < TEX; x++) {
+      const line = x === 7 || x === 8 || y === 7 || y === 8, blob = Math.hypot(x - 7.5, y - 7.5) < 3.2;
+      const k = 0.75 + r() * 0.35, stray = r() < 0.12 && (Math.abs(x - 7.5) < 2.6 || Math.abs(y - 7.5) < 2.6);
+      if (line || blob || stray) t.set(x, y, (on ? [255, 60, 44] : [122, 18, 16]).map((v) => Math.min(255, Math.round(v * k))) as RGB);
+      else t.set(x, y, [0, 0, 0], 0);
+    }
+    m.set(on ? 'wire_on' : 'wire_off', t);
+  }
+  {
+    // a pressed plate: stone with a glowing rim; the Launcher's mouth, and its top with a round hatch the rockets leave by
+    const plate = new PixelTex(), front = new PixelTex(), top = new PixelTex(), r = R('launcher');
+    for (let y = 0; y < TEX; y++) for (let x = 0; x < TEX; x++) {
+      const g = 112 + r() * 24, grey: RGB = [g, g, g + 2].map(Math.round) as RGB, rim = Math.min(x, y, 15 - x, 15 - y);
+      plate.set(x, y, rim === 1 ? [226, 70, 54] : grey);
+      const df = Math.hypot(x - 7.5, y - 7.5), edge: RGB = rim === 0 ? [74, 74, 78] : grey;
+      front.set(x, y, df < 3 ? [22, 20, 24] : df < 4.3 ? [200, 60, 48] : df < 5.2 ? [70, 68, 72] : edge);
+      top.set(x, y, df < 3.6 ? ((x + y) % 4 < 2 ? [40, 38, 44] : [56, 54, 60]) : df < 4.7 ? [232, 186, 70] : df < 5.6 ? [70, 68, 72] : edge);
+    }
+    for (const [x, y] of [[2, 2], [13, 2], [2, 13], [13, 13]]) { front.set(x, y, [168, 168, 174]); top.set(x, y, [168, 168, 174]); }
+    m.set('wire_plate', plate); m.set('launcher_front', front); m.set('launcher_top', top);
+  }
   for (const n of TEXTURE_NAMES) if (!m.has(n)) m.set(n, missing());
   return m;
 }

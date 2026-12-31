@@ -632,17 +632,19 @@ function spearCells(): [number, number, string][] {
 }
 for (const mat of ['wooden', 'stone', 'iron', 'diamond']) SPRITES[`${mat}_spear`] = { map: diagGrid(spearCells()), pal: toolPal(mat) };
 /** The crossbow: a stock running up and to the right, two curved arms across its front and a string; loaded, a bolt lies along it. */
-function crossbowCells(loaded: 0 | 1 | 2): [number, number, string][] {
+function crossbowCells(loaded: 0 | 1 | 2 | 3): [number, number, string][] {
   const c: [number, number, string][] = [];
   for (let i = 0; i <= 8; i++) c.push([1 + i, 14 - i, i < 4 ? 'H' : 'h']);              // the stock, up to the bow
   for (let t = 0; t <= 8; t++) c.push([6 + t, 1 + t, 'S']);                             // the string, tip to tip
   const arms: [number, number][] = [[9, 8], [10, 9], [12, 9], [14, 9], [7, 6], [6, 3], [6, 1]];
   for (const [x, y] of arms) c.push([x, y, 'A']);
   c.push([11, 9, 'A'], [13, 9, 'A'], [7, 5, 'A'], [6, 2, 'A'], [7, 4, 'A']);
-  if (loaded) { c.push([9, 6, 'R'], [10, 5, 'R'], [11, 4, loaded === 2 ? 'F' : 'T'], [12, 3, loaded === 2 ? 'F' : 'T']); }
+  if (loaded === 3) c.push([9, 6, 'K'], [10, 5, 'K'], [11, 4, 'W'], [12, 3, 'K'], [13, 2, 'K'], [12, 4, 'K'], [11, 5, 'K']);
+  else if (loaded) { c.push([9, 6, 'R'], [10, 5, 'R'], [11, 4, loaded === 2 ? 'F' : 'T'], [12, 3, loaded === 2 ? 'F' : 'T']); }
   return c;
 }
-const CB_PAL = { o: O, H: H2, h: H1, A: [150, 150, 158] as RGBA, S: [240, 240, 240] as RGBA, R: [196, 160, 110] as RGBA, T: [200, 200, 208] as RGBA, F: [255, 150, 40] as RGBA };
+const CB_PAL = { o: O, H: H2, h: H1, A: [150, 150, 158] as RGBA, S: [240, 240, 240] as RGBA, R: [196, 160, 110] as RGBA, T: [200, 200, 208] as RGBA, F: [255, 150, 40] as RGBA, K: [220, 64, 60] as RGBA, W: [246, 240, 220] as RGBA };
+SPRITES.crossbow_loaded_rocket = { map: diagGrid(crossbowCells(3)), pal: CB_PAL };
 SPRITES.crossbow = { map: diagGrid(crossbowCells(0)), pal: CB_PAL };
 SPRITES.crossbow_loaded = { map: diagGrid(crossbowCells(1)), pal: CB_PAL };
 SPRITES.crossbow_loaded_flame = { map: diagGrid(crossbowCells(2)), pal: CB_PAL };
@@ -1572,3 +1574,13 @@ for (const [t, M, L, D] of [['iron', [198, 202, 208], [236, 240, 244], [132, 138
   ],
   pal: { o: [34, 32, 40], M, L, D },
 };
+
+// 2.37: taller rockets (a second and third colour), and charges with trails (a streaked tail) and twinkle (white glints)
+SPRITES.sky_rocket_2 = { map: SPRITES.sky_rocket.map, pal: { ...SPRITES.sky_rocket.pal, B: [60, 160, 96], R: [240, 170, 50] } };
+SPRITES.sky_rocket_3 = { map: SPRITES.sky_rocket.map, pal: { ...SPRITES.sky_rocket.pal, B: [140, 74, 190], R: [70, 210, 220] } };
+for (const k of Object.keys(CHARGE_MARKS)) for (const [suffix, trail, twinkle] of [['trail', true, false], ['twinkle', false, true], ['trail_twinkle', true, true]] as [string, boolean, boolean][]) {
+  const base = SPRITES[`charge_${k}`], rows = base.map.map((r) => r.split(''));
+  if (trail) for (const [x, y] of [[4, 13], [5, 14], [7, 13], [7, 14], [9, 13], [9, 14], [11, 13], [12, 14]]) rows[y][x] = y === 13 ? 'O' : 'Y';
+  if (twinkle) for (const [x, y] of [[2, 3], [1, 4], [2, 4], [3, 4], [2, 5], [14, 8], [13, 9], [14, 9], [15, 9], [14, 10], [4, 1]]) rows[y][x] = 'Z';
+  SPRITES[`charge_${k}_${suffix}`] = { map: rows.map((r) => r.join('')), pal: { ...base.pal, Z: [255, 255, 255] } };
+}

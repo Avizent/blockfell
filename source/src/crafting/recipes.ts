@@ -135,10 +135,10 @@ shaped([' S ', 'W W', 'WWW'], { S: 'string', W: 'wool' }, 'party_bag');
 shaped(['G G', ' G '], { G: 'glass' }, 'glass_bottle', 3);
 shaped([' I ', 'CCC'], { I: 'iron_ingot', C: 'cobblestone' }, 'brewing_stand');
 shaped([' S ', ' W ', 'WWW'], { S: 'string', W: 'wool' }, 'party_hat');
-shapeless(['string', 'red_dye', 'yellow_dye', 'blue_dye'], 'party_popper', 3);
+shaped(['RYB', ' S '], { S: 'string', R: 'red_dye', Y: 'yellow_dye', B: 'blue_dye' }, 'balloons', 2);
+shapeless(['string', 'red_dye', 'yellow_dye', 'blue_dye'], 'party_popper', 3);   // (after Balloons, which are the same things in a set shape)
 shapeless(['string', 'blast_powder'], 'party_popper', 2);   // 2.9
 shaped(['SSS', 'RYB'], { S: 'string', R: 'red_dye', Y: 'yellow_dye', B: 'blue_dye' }, 'bunting', 3);
-shaped(['RYB', ' S '], { S: 'string', R: 'red_dye', Y: 'yellow_dye', B: 'blue_dye' }, 'balloons', 2);
 shaped(['AAA', 'BTB', 'WWW'], { A: 'apple', B: 'bread', T: 'torch', W: 'wheat' }, 'cake');
 shapeless(['starbloom'], 'purple_dye', 2);
 
@@ -273,7 +273,7 @@ shaped(['RRR', 'RWR'], { R: woolKey('red'), W: 'wool' }, 'santa_hat');
 for (const c of ['red', 'green', 'blue', 'yellow', 'white', 'purple']) shapeless([`${c}_dye`, 'amber'], `ornament_${c}`, 2);
 shapeless(['flower_pot', 'spruce_leaves'], 'potted_spruce');
 // ---- 2.34: Sky Rockets and Burst Charges
-shapeless(['blast_powder', 'stick', 'string'], 'sky_rocket', 2);
+shapeless(['blast_powder', 'stick', 'string', 'feather'], 'sky_rocket', 2);   // 2.37: a feather, or it was only ever a Firework
 shapeless(['blast_powder', 'flint'], 'charge_ball', 2);
 shapeless(['blast_powder', 'gold_ingot'], 'charge_star', 2);
 shapeless(['blast_powder', 'bone_meal'], 'charge_burst', 2);
@@ -282,6 +282,21 @@ shapeless(['blast_powder', 'feather'], 'charge_willow', 2);
 // ---- 2.35: Dragon items
 shapeless(['apple', 'gold_ingot', 'raw_beef', 'amber'], 'dragon_treat', 2);
 shaped(['LLL', 'LSL', 'L L'], { L: 'leather', S: 'saddle' }, 'dragon_saddle');
+// ---- 2.37: more powder sends a Sky Rocket higher; coal gives a charge trails, amber makes it twinkle
+shapeless(['blast_powder', 'blast_powder', 'stick', 'string', 'feather'], 'sky_rocket_2', 2);
+shapeless(['blast_powder', 'blast_powder', 'blast_powder', 'stick', 'string', 'feather'], 'sky_rocket_3', 2);
+for (const k of ['ball', 'star', 'burst', 'ring', 'willow']) {
+  shapeless([`charge_${k}`, 'coal'], `charge_${k}_trail`);
+  shapeless([`charge_${k}`, 'amber'], `charge_${k}_twinkle`);
+  shapeless([`charge_${k}_trail`, 'amber'], `charge_${k}_trail_twinkle`);
+  shapeless([`charge_${k}_twinkle`, 'coal'], `charge_${k}_trail_twinkle`);
+  shapeless([`charge_${k}`, 'coal', 'amber'], `charge_${k}_trail_twinkle`);
+}
+// signals: a switch, a line of redstone dust, a Launcher
+shaped(['S', 'C'], { S: 'stick', C: 'cobblestone' }, 'lever');
+shapeless(['stone'], 'stone_button');
+shaped(['SS'], { S: 'stone' }, 'pressure_plate');
+shaped(['CCC', 'CBC', 'CRC'], { C: 'cobblestone', B: 'bow', R: 'redstone' }, 'launcher');
 // ---- 2.36: the Air Orb, dragon training and armour
 shapeless(['capture_orb', 'feather'], 'air_orb');
 shapeless(['dragon_treat', 'rune_shard'], 'training_treat');

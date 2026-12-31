@@ -48,6 +48,7 @@ export function App() {
           {overlay === 'crafting' && <CraftingTableScreen />}
           {overlay === 'chest' && <ChestScreen />}
           {overlay === 'bag' && <BagScreen />}
+          {overlay === 'launcher' && <BagScreen title="Launcher" />}
           {overlay === 'tree' && <TreeScreen />}
           {overlay === 'furnace' && <FurnaceScreen />}
           {overlay === 'brewing' && <BrewingScreen />}

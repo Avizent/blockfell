@@ -11,6 +11,8 @@ export const UNLOADED = 255;
 
 export interface ChestEntity {
   type: 'chest';
+  /** 2.37: a Launcher (nine slots): a signal has reached it and it has gone off. */
+  live?: boolean;
   items: Slot[];
   loot?: string;            // pending loot table, generated when first opened
 }

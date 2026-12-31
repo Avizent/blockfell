@@ -204,6 +204,7 @@ if (run('weather')) {
   const P = await pad(9);
   const rod = await ev(([P]) => {
     const bf = window.__bf, g = bf.game;
+    for (let y = P.y + 1; y < 128; y++) bf.setBlock(P.x + 6, y, P.z, 'air');   // (no tree over it)
     bf.setBlock(P.x + 6, P.y, P.z, 'lightning_rod');
     bf.setBlock(P.x - 6, P.y, P.z, 'air');
     return g.findRod(P.x + 2, P.z);

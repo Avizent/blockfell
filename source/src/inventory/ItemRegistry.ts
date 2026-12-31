@@ -164,7 +164,7 @@ add({ id: 'iron_ingot', name: 'Iron Ingot', category: 'ingredients' });
 // 2.21: gold, redstone, lapis and diamond
 add({ id: 'raw_gold', name: 'Raw Gold', category: 'ingredients', smelt: { result: 'gold_ingot', xp: 1 } });
 add({ id: 'gold_ingot', name: 'Gold Ingot', category: 'ingredients' });
-add({ id: 'redstone', name: 'Redstone Dust', category: 'ingredients' });
+add({ id: 'redstone', name: 'Redstone Dust', category: 'ingredients', block: B.REDSTONE_WIRE });   // 2.37: can be laid on the ground
 add({ id: 'lapis_lazuli', name: 'Lapis Lazuli', category: 'ingredients' });
 add({ id: 'diamond', name: 'Diamond', category: 'ingredients' });
 add({ id: 'flint', name: 'Flint', category: 'ingredients' });
@@ -220,6 +220,7 @@ add({ id: 'saddle', name: 'Saddle', maxStack: 1, category: 'tools' });
 add({ id: 'ember_lure', name: 'Ember Lure', maxStack: 1, category: 'tools' });
 add({ id: 'crossbow', name: 'Crossbow', kind: 'crossbow', maxStack: 1, category: 'combat', durability: 465, fuel: 300 });
 add({ id: 'crossbow_loaded', name: 'Crossbow (loaded)', kind: 'crossbow', maxStack: 1, category: 'hidden' as unknown as Category, durability: 465, fuel: 300 });
+add({ id: 'crossbow_loaded_rocket', name: 'Crossbow (loaded, rocket)', kind: 'crossbow', maxStack: 1, category: 'hidden' as unknown as Category, durability: 465, fuel: 300 });
 add({ id: 'crossbow_loaded_flame', name: 'Crossbow (loaded, flame)', kind: 'crossbow', maxStack: 1, category: 'hidden' as unknown as Category, durability: 465, fuel: 300 });
 
 // ---- armour
@@ -484,6 +485,15 @@ add({ id: 'charge_star', name: 'Star Burst Charge', category: 'ingredients', max
 add({ id: 'charge_burst', name: 'Spark Burst Charge', category: 'ingredients', maxStack: 32 });
 add({ id: 'charge_ring', name: 'Ring Burst Charge', category: 'ingredients', maxStack: 32 });
 add({ id: 'charge_willow', name: 'Willow Burst Charge', category: 'ingredients', maxStack: 32 });
+for (const k of ['lever', 'stone_button', 'pressure_plate', 'launcher']) blockItem(k, 'functional');
+// ---- 2.37: higher Sky Rockets, and charges that trail and twinkle
+add({ id: 'sky_rocket_2', name: 'High Sky Rocket', category: 'tools', maxStack: 32 });
+add({ id: 'sky_rocket_3', name: 'Sky-High Rocket', category: 'tools', maxStack: 32 });
+for (const [k, n] of [['ball', 'Ball'], ['star', 'Star'], ['burst', 'Spark'], ['ring', 'Ring'], ['willow', 'Willow']]) {
+  add({ id: `charge_${k}_trail`, name: `${n} Charge with Trails`, category: 'ingredients', maxStack: 32 });
+  add({ id: `charge_${k}_twinkle`, name: `Twinkling ${n} Charge`, category: 'ingredients', maxStack: 32 });
+  add({ id: `charge_${k}_trail_twinkle`, name: `Twinkling ${n} Charge with Trails`, category: 'ingredients', maxStack: 32 });
+}
 
 // ---- 2.35: Dragon items
 add({ id: 'dragon_treat', name: 'Dragon Treat', category: 'ingredients', maxStack: 16 });

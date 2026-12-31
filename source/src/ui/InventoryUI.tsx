@@ -375,13 +375,13 @@ export function TreeScreen() {
 }
 
 /** 2.4: a Party Bag's nine slots, with the player's inventory under them. */
-export function BagScreen() {
+export function BagScreen({ title = 'Party Bag' }: { title?: string }) {
   const [c] = useController();
   if (!c) return null;
   return (
     <Ctx.Provider value={c}>
       <Panel w={176} h={134} c={c}>
-        <div className="label" style={{ position: 'absolute', left: '8rem', top: '5rem' }}>Party Bag</div>
+        <div className="label" style={{ position: 'absolute', left: '8rem', top: '5rem' }}>{title}</div>
         {c.h.group('chest').map((r, i) => <SlotBox key={r.id} r={r} x={7 + (i % 9) * 18} y={17 + Math.floor(i / 9) * 18} />)}
         <div className="label" style={{ position: 'absolute', left: '8rem', top: '40rem' }}>Inventory</div>
         <PlayerSlots c={c} y={51} />

@@ -21,7 +21,7 @@ export const RENDER_RAIL = 7;       // 2.4: flat track whose shape comes from th
 export type ToolType = 'pickaxe' | 'axe' | 'shovel' | 'sword' | null;
 export type SoundType = 'stone' | 'wood' | 'grass' | 'gravel' | 'sand' | 'glass' | 'wool' | 'snow';
 export type Facing = 'n' | 'e' | 's' | 'w';
-export type Interaction = 'crafting' | 'furnace' | 'chest' | 'runes' | 'door' | 'bed' | 'gate' | 'trapdoor' | 'sign' | 'pot' | 'bell' | 'storm_bell' | 'cake' | 'brewing' | 'tunebox' | 'jukebox' | 'note' | 'tree' | null;
+export type Interaction = 'crafting' | 'furnace' | 'chest' | 'runes' | 'door' | 'bed' | 'gate' | 'trapdoor' | 'sign' | 'pot' | 'bell' | 'storm_bell' | 'cake' | 'brewing' | 'tunebox' | 'jukebox' | 'note' | 'tree' | 'lever' | 'button' | 'launcher' | null;
 export type Shape = 'slab' | 'stairs' | 'door' | 'bed' | 'wall_torch'
   | 'fence' | 'pane' | 'gate' | 'ladder' | 'trapdoor' | 'sign' | 'wall_sign' | 'lantern' | 'pot' | 'rail' | 'bunting' | 'cake' | 'carpet' | 'banner' | null;
 
@@ -1119,6 +1119,27 @@ export const DRAGON_NEST = reg('dragon_nest', 'Dragon Nest', { top: 'dragon_nest
 // 2.36: sponges. A dry one drinks up the water around it and turns wet; a furnace (or the Cinderdeep's heat) dries it again.
 export const SPONGE = reg('sponge', 'Sponge', { tex: 'sponge', hardness: 0.6, sound: 'grass' }).id;
 export const WET_SPONGE = reg('wet_sponge', 'Wet Sponge', { tex: 'wet_sponge', hardness: 0.6, sound: 'grass' }).id;
+
+// 2.37: signals (game/Signals.ts): dust on the ground, three switches, and the Launcher
+const FLOOR: Opts = { render: RENDER_MODEL, opaque: false, solid: false, lightOpacity: 0, collision: null, shape: 'carpet', sound: 'stone' };
+const WIRE: Opts = { ...FLOOR, cutout: true, hardness: 0, model: [0, 0, 0, 16, 1, 16], drops: [{ item: 'redstone', min: 1, max: 1 }], item: 'redstone' };
+export const REDSTONE_WIRE = reg('redstone_wire', 'Redstone Dust', { ...WIRE, tex: 'wire_off' }).id;
+export const REDSTONE_WIRE_ON = reg('redstone_wire_on', 'Redstone Dust', { ...WIRE, tex: 'wire_on', variantOf: 'redstone_wire', lightEmission: 5 }).id;
+const same6 = (t: string): string[] => Array(6).fill(t);
+const LEVER_BASE: Opts = { ...FLOOR, hardness: 0.5, tex: 'cobblestone', interact: 'lever', drops: [{ item: 'lever', min: 1, max: 1 }], item: 'lever', selection: [0.2, 0, 0.2, 0.8, 0.7, 0.8] };
+export const LEVER = reg('lever', 'Lever', { ...LEVER_BASE, model: [4, 0, 5, 12, 3, 11, 5, 3, 7, 7, 7, 9, 4, 7, 7, 6, 10, 9, 3, 10, 7, 5, 12, 9], modelFaces: [null, same6('planks'), same6('planks'), same6('wool_red')] }).id;
+export const LEVER_ON = reg('lever_on', 'Lever', { ...LEVER_BASE, variantOf: 'lever', lightEmission: 4, model: [4, 0, 5, 12, 3, 11, 9, 3, 7, 11, 7, 9, 10, 7, 7, 12, 10, 9, 11, 10, 7, 13, 12, 9], modelFaces: [null, same6('planks'), same6('planks'), same6('wool_red')] }).id;
+const BUTTON_BASE: Opts = { ...FLOOR, hardness: 0.5, tex: 'stone', interact: 'button', drops: [{ item: 'stone_button', min: 1, max: 1 }], item: 'stone_button', selection: [0.25, 0, 0.25, 0.75, 0.2, 0.75] };
+export const STONE_BUTTON = reg('stone_button', 'Stone Button', { ...BUTTON_BASE, model: [5, 0, 5, 11, 3, 11] }).id;
+export const STONE_BUTTON_ON = reg('stone_button_on', 'Stone Button', { ...BUTTON_BASE, variantOf: 'stone_button', model: [5, 0, 5, 11, 1, 11] }).id;
+const PLATE_BASE: Opts = { ...FLOOR, hardness: 0.5, tex: 'stone', drops: [{ item: 'pressure_plate', min: 1, max: 1 }], item: 'pressure_plate', selection: [0.06, 0, 0.06, 0.94, 0.1, 0.94] };
+export const PRESSURE_PLATE = reg('pressure_plate', 'Pressure Plate', { ...PLATE_BASE, model: [1, 0, 1, 15, 1, 15] }).id;
+export const PRESSURE_PLATE_ON = reg('pressure_plate_on', 'Pressure Plate', { ...PLATE_BASE, variantOf: 'pressure_plate', tex: 'wire_plate', model: [1, 0, 1, 15, 1, 15] }).id;
+/** Launcher: nine slots; sends up a rocket, shoots an arrow or throws out an item each time a signal arrives. */
+export const LAUNCHER = orientable('launcher', 'Launcher', {
+  front: 'launcher_front', side: 'furnace_side', top: 'launcher_top', bottom: 'furnace_top', hardness: 3.5, tool: 'pickaxe',
+  requiresTool: true, interact: 'launcher', drops: [{ item: 'launcher', min: 1, max: 1 }],
+});
 
 // 2.28 fix: the lookup tables are filled after every block is defined (2.21 ores and 2.26/2.27 blocks were missing from them)
 // ---- dense lookup tables for hot loops (meshing, lighting, physics, raycasting) ----

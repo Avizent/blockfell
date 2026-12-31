@@ -76,6 +76,8 @@ const base = [
   'potted_spruce',
   // 2.36: the Dragon Roost (added last)
   'dragon_nest', 'sponge', 'wet_sponge',
+  // 2.37: redstone dust, dark and live; a pressed plate; the Launcher
+  'wire_off', 'wire_on', 'wire_plate', 'launcher_front', 'launcher_top',
 ];
 
 export const TEXTURE_NAMES: string[] = [
