@@ -50,3 +50,33 @@ export function insideChapel(altar: { x: number; y: number; z: number }, px: num
   const fx = Math.floor(px), fy = Math.floor(py), fz = Math.floor(pz);
   return fx >= altar.x - 2 && fx <= altar.x + 2 && fz >= altar.z && fz <= altar.z + 4 && fy >= altar.y && fy <= altar.y + 3;
 }
+
+/**
+ * 2.44: a church the player built. Any shape will do, so long as the Church Altar and the player are under the same
+ * sort of roof and there are enough building stones about it. One wait is shared by every church built, so more
+ * altars do not mean more blessings.
+ */
+export const CHURCH_STONES = 60;
+const STONES = new Set<number>([B.STONE_BRICKS, B.BRICKS, B.COBBLESTONE, B.MOSSY_COBBLESTONE, B.SANDSTONE, B.CINDERSTONE_BRICKS, B.STARSTONE_BRICKS]);
+type Blocks = { getBlock(x: number, y: number, z: number): number };
+const roofed = (w: Blocks, x: number, y: number, z: number): boolean => {
+  for (let i = 1; i <= 16; i++) if (B.IS_SOLID[w.getBlock(x, y + i, z)]) return true;
+  return false;
+};
+
+/** What the church round this altar still lacks: null = nothing. */
+export function churchLacks(w: Blocks, x: number, y: number, z: number): { roof: boolean; stones: number } | null {
+  let n = 0;
+  for (let dy = -1; dy <= 10; dy++) for (let dz = -9; dz <= 9; dz++) for (let dx = -9; dx <= 9; dx++) if (STONES.has(w.getBlock(x + dx, y + dy, z + dz)) && ++n >= CHURCH_STONES) { dy = 99; dz = 99; break; }
+  const roof = !roofed(w, x, y, z);
+  return roof || n < CHURCH_STONES ? { roof, stones: Math.max(0, CHURCH_STONES - n) } : null;
+}
+
+/** The Church Altar the player is standing by (within 5 blocks), if they are under a roof. */
+export function churchAltarNear(w: Blocks, px: number, py: number, pz: number): { x: number; y: number; z: number } | null {
+  const fx = Math.floor(px), fy = Math.floor(py + 0.01), fz = Math.floor(pz);
+  for (let dy = -1; dy <= 3; dy++) for (let dz = -5; dz <= 5; dz++) for (let dx = -5; dx <= 5; dx++) {
+    if (w.getBlock(fx + dx, fy + dy, fz + dz) === B.CHURCH_ALTAR) return roofed(w, fx, fy + 1, fz) ? { x: fx + dx, y: fy + dy, z: fz + dz } : null;
+  }
+  return null;
+}

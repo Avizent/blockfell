@@ -21,7 +21,7 @@ export const RENDER_RAIL = 7;       // 2.4: flat track whose shape comes from th
 export type ToolType = 'pickaxe' | 'axe' | 'shovel' | 'sword' | null;
 export type SoundType = 'stone' | 'wood' | 'grass' | 'gravel' | 'sand' | 'glass' | 'wool' | 'snow';
 export type Facing = 'n' | 'e' | 's' | 'w';
-export type Interaction = 'crafting' | 'furnace' | 'chest' | 'runes' | 'door' | 'bed' | 'gate' | 'trapdoor' | 'sign' | 'pot' | 'bell' | 'storm_bell' | 'cake' | 'brewing' | 'tunebox' | 'jukebox' | 'note' | 'tree' | 'lever' | 'button' | 'launcher' | 'bush' | 'delay' | 'collector' | 'race' | 'hive' | null;
+export type Interaction = 'crafting' | 'furnace' | 'chest' | 'runes' | 'door' | 'bed' | 'gate' | 'trapdoor' | 'sign' | 'pot' | 'bell' | 'storm_bell' | 'cake' | 'brewing' | 'tunebox' | 'jukebox' | 'note' | 'tree' | 'lever' | 'button' | 'launcher' | 'bush' | 'delay' | 'collector' | 'race' | 'hive' | 'altar' | null;
 export type Shape = 'slab' | 'stairs' | 'door' | 'bed' | 'wall_torch'
   | 'fence' | 'pane' | 'gate' | 'ladder' | 'trapdoor' | 'sign' | 'wall_sign' | 'lantern' | 'pot' | 'rail' | 'bunting' | 'cake' | 'carpet' | 'banner' | 'delay' | 'pusher' | 'collector' | null;
 
@@ -1227,6 +1227,9 @@ for (let s = 0; s < 4; s++) BEE_HIVE.push(reg(`bee_hive:${s}`, 'Bee Hive', { sid
 export const TURTLE_EGGS: number[] = [];
 for (let s = 0; s < 3; s++) TURTLE_EGGS.push(reg(`turtle_eggs:${s}`, 'Turtle Eggs', { ...FLOOR, tex: `turtle_egg_${s}`, hardness: 0.3, variantOf: 'turtle_eggs', item: 'turtle_eggs', drops: [], model: [3, 0, 4, 7, 5, 8, 9, 0, 3, 12, 4, 6, 8, 0, 9, 12, 5, 13], selection: [0.15, 0, 0.15, 0.85, 0.35, 0.85] }).id);
 export const WAX_CANDLE = reg('wax_candle', 'Wax Candle', { ...FLOOR, tex: 'wax', hardness: 0.1, lightEmission: 12, sound: 'wool', drops: [{ item: 'wax_candle', min: 1, max: 1 }], item: 'wax_candle', model: [6, 0, 6, 10, 7, 10, 7.5, 7, 7.5, 8.5, 9, 8.5], modelFaces: [null, same6('wax_flame')] }).id;
+
+// 2.44: an altar players can make, so that a church they build gives blessings too (world/Chapel.ts)
+export const CHURCH_ALTAR = reg('church_altar', 'Church Altar', { side: 'altar_side', top: 'altar_top', bottom: 'sandstone_bottom', hardness: 1.5, tool: 'pickaxe', requiresTool: true, sound: 'stone', interact: 'altar' }).id;
 
 // 2.28 fix: the lookup tables are filled after every block is defined (2.21 ores and 2.26/2.27 blocks were missing from them)
 // ---- dense lookup tables for hot loops (meshing, lighting, physics, raycasting) ----

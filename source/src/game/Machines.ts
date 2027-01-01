@@ -13,7 +13,7 @@ import type { Game } from './Game';
 /** Most blocks a Pusher can shift. */
 export const PUSH_MAX = 8;
 /** Blocks that never move, besides anything that holds things, opens a screen or can't be broken. */
-const FIXED = new Set<number>([B.SPAWNER, B.DEEPGATE, B.STARGATE, B.CHAPEL_ALTAR, B.DRAGON_NEST, B.CINDERSTONE, B.LIGHTNING_ROD, ...B.GATE_RING]);
+const FIXED = new Set<number>([B.SPAWNER, B.DEEPGATE, B.STARGATE, B.CHAPEL_ALTAR, B.CHURCH_ALTAR, B.DRAGON_NEST, B.CINDERSTONE, B.LIGHTNING_ROD, ...B.GATE_RING]);
 
 /** Puts as much of `st` as fits into `items`; returns how many went in. */
 export function addTo(items: Slot[], st: ItemStack, from = 0, to = items.length): number {

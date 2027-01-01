@@ -43,6 +43,9 @@ export function addSignal(m: Map<string, PixelTex>, R: (n: string) => () => numb
   make('hive_top', (x, y, r) => { const d = Math.hypot(x - 7.5, y - 7.5); return k([216, 168, 90], (Math.floor(d) % 3 === 2 ? 0.76 : 1) * (0.93 + r() * 0.12)); });
   for (let s = 0; s < 3; s++) make(`turtle_egg_${s}`, (x, y, r) => (s > 0 && (x * 3 + y * 5) % 11 < s ? [94, 82, 62] : k([238, 232, 206], 0.93 + r() * 0.1 - ((x + y * 3) % 9 === 0 ? 0.14 : 0))));
   make('wax', (_x, y, r) => k([246, 214, 128], 0.9 + r() * 0.12 - (y % 5 === 0 ? 0.06 : 0)));
+  // 2.44: the Church Altar: pale stone, a white cloth with a gold hem
+  make('altar_side', (x, y, r) => y < 7 ? (y === 6 || (y === 5 && x % 3 === 1) ? k([232, 184, 62], 0.92 + r() * 0.12) : k([240, 236, 226], 0.95 + r() * 0.06)) : k([214, 202, 168], (y === 15 || x === 0 || x === 15 ? 0.8 : 1) * (0.93 + r() * 0.1)));
+  make('altar_top', (x, y, r) => { const d = Math.min(x, y, 15 - x, 15 - y); return d === 1 || (Math.abs(x - 7.5) + Math.abs(y - 7.5) < 3.2) ? k([232, 184, 62], 0.92 + r() * 0.12) : k([240, 236, 226], 0.95 + r() * 0.06); });
   make('wax_flame', (_x, y) => (y % 2 ? [255, 206, 84] : [255, 244, 190]));
   make('race_flag', (x, y, r) => k((Math.floor(x / 2) + Math.floor(y / 2)) % 2 ? [34, 34, 40] : [244, 244, 240], 0.94 + r() * 0.06));
   make('collector_side', (x, y, r) => k(y < 2 || edge(x, y) === 0 ? [58, 60, 68] : [84, 88, 98], 0.9 + r() * 0.18));

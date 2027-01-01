@@ -19,7 +19,7 @@ import type { MobType } from '../entities/mobModels';
 import { DayNightSystem } from '../systems/DayNightSystem';
 import { Progress } from '../systems/Progress';
 import { PotionEffects } from '../systems/PotionEffects';
-import { findChapelAltar, insideChapel, CHAPEL_MAX_CREDITS, CHAPEL_COOLDOWN, CHAPEL_HALO_TICKS, CHAPEL_SWIFT_TICKS } from '../world/Chapel';
+import { findChapelAltar, insideChapel, churchAltarNear, churchLacks, CHAPEL_MAX_CREDITS, CHAPEL_COOLDOWN, CHAPEL_HALO_TICKS, CHAPEL_SWIFT_TICKS } from '../world/Chapel';
 import { type EffectId, EFFECT_BY_ID, effectOfItem, brewResult, BREW_FUEL_CHARGES, BREW_TICKS, SPLASH_RADIUS } from '../inventory/potions';
 import type { WorldRecord, WorldExtra, GameRules } from '../systems/SaveManager';
 import { DEFAULT_RULES } from '../systems/SaveManager';
@@ -333,6 +333,7 @@ export class Game implements EntityHost, PrecipSource {
       if (s.runeSeed !== undefined) p.runeSeed = s.runeSeed;
       p.name = typeof s.name === 'string' ? s.name.slice(0, NAME_TAG_MAX) : '';
       this.churchCredits = Math.max(0, Math.min(CHAPEL_MAX_CREDITS, Math.floor(Number(s.churchCredits) || 0)));
+      this.churchWait = Math.max(0, Math.min(CHAPEL_COOLDOWN, Math.floor(Number(s.churchWait) || 0)));
       p.flying = s.flying && s.gameMode === 'creative';
       p.gameMode = s.gameMode;
       p.dead = s.dead;
@@ -735,7 +736,7 @@ export class Game implements EntityHost, PrecipSource {
       player: {
         x: this.leavingAt?.x ?? p.x, y: this.leavingAt?.y ?? p.y, z: this.leavingAt?.z ?? p.z, yaw: p.yaw, pitch: p.pitch,
         health: p.health, food: p.food, saturation: p.saturation, exhaustion: p.exhaustion, air: p.air,
-        xpLevel: p.xpLevel, xpProgress: p.xpProgress, xpTotal: p.xpTotal, runeSeed: p.runeSeed, name: p.name, churchCredits: this.churchCredits,
+        xpLevel: p.xpLevel, xpProgress: p.xpProgress, xpTotal: p.xpTotal, runeSeed: p.runeSeed, name: p.name, churchCredits: this.churchCredits, churchWait: this.churchWait,
         flying: p.flying, gameMode: p.gameMode, dead: p.dead,
         spawn: { x: p.spawnX, y: p.spawnY, z: p.spawnZ },
         bed: p.bed,
@@ -3642,6 +3643,7 @@ export class Game implements EntityHost, PrecipSource {
     else if (kind === 'bush') this.pickBerries(x, y, z);
     else if (kind === 'race') this.races.open(x, y, z);
     else if (kind === 'hive') this.useHive(x, y, z);
+    else if (kind === 'altar') this.useAltar(x, y, z);
     else if (kind === 'delay') this.machines.setDelay(x, y, z);
     else if (kind === 'jukebox') this.useJukebox(x, y, z);
     else if (kind === 'note') this.tuneNote(x, y, z);
@@ -4795,12 +4797,15 @@ export class Game implements EntityHost, PrecipSource {
   /** 2.30: chapel credits (up to three), the ticks left of the blow-turning halo, and the last visit to each chapel. */
   churchCredits = 0;
   churchHalo = 0;
+  /** 2.44: ticks until a church the player built will bless again. */
+  churchWait = 0;
   private chapelVisits = new Map<string, number>();
   private chapelWait = 10;
 
   /** 2.30: the halo counts down every tick; every 10 ticks, see whether the player stands inside a chapel. */
   private tickChapel(): void {
     if (this.churchHalo > 0) this.churchHalo--;
+    if (this.churchWait > 0) this.churchWait--;
     if (this.dim !== OVERWORLD || this.player.dead) return;
     if (--this.chapelWait > 0) return;
     this.chapelWait = 10;
@@ -4820,6 +4825,25 @@ export class Game implements EntityHost, PrecipSource {
       }
       return;
     }
+    // 2.44: a church of the player's own
+    if (this.churchWait > 0 || this.churchCredits >= CHAPEL_MAX_CREDITS) return;
+    const own = churchAltarNear(this.world, p.x, p.y, p.z);
+    if (!own || churchLacks(this.world, own.x, own.y, own.z)) return;
+    this.churchWait = CHAPEL_COOLDOWN;
+    this.churchCredits++;
+    this.progress.grant('church');
+    pushChat(`Your church blesses you. Credit ${this.churchCredits} of ${CHAPEL_MAX_CREDITS}: the next blow will be turned aside.`);
+    this.sound('villager', p.x, p.y + 1, p.z, 0.5, 1.4);
+    this.effect('happy', own.x + 0.5, own.y + 1.2, own.z + 0.5, 8);
+  }
+  /** 2.44: using a Church Altar says what the church still needs, or when it will bless again. */
+  private useAltar(x: number, y: number, z: number): void {
+    const l = churchLacks(this.world, x, y, z);
+    if (this.dim !== OVERWORLD) pushChat('The altar is silent here. It only works in the ordinary world.');
+    else if (l) pushChat(`This church still needs ${[l.roof ? 'a roof over the altar' : '', l.stones ? `${l.stones} more bricks, cobblestone or sandstone around it` : ''].filter(Boolean).join(' and ')}.`);
+    else if (this.churchCredits >= CHAPEL_MAX_CREDITS) pushChat(`You already hold ${CHAPEL_MAX_CREDITS} blessings.`);
+    else if (this.churchWait > 0) pushChat(`Your church will bless you again in ${Math.max(1, Math.ceil(this.churchWait / 1200))} minute${this.churchWait > 1200 ? 's' : ''}.`);
+    else pushChat('Stand inside, near the altar and under the roof, to be blessed.');
   }
 
   private tickClaus(): void {

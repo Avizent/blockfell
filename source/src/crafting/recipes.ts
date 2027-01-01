@@ -297,6 +297,8 @@ shaped(['S', 'C'], { S: 'stick', C: 'cobblestone' }, 'lever');
 shapeless(['stone'], 'stone_button');
 shaped(['SS'], { S: 'stone' }, 'pressure_plate');
 shaped(['CCC', 'CBC', 'CRC'], { C: 'cobblestone', B: 'bow', R: 'redstone' }, 'launcher');
+// ---- 2.44: an altar for a church of your own (dear on purpose)
+shaped(['GDG', 'GSG', 'SSS'], { G: 'gold_ingot', D: 'diamond', S: 'sandstone' }, 'church_altar');
 // ---- 2.43: hives, honey, turtles
 shaped(['PPP', 'HHH', 'PPP'], { P: 'planks', H: 'honeycomb' }, 'bee_hive');
 shaped(['S', 'H'], { S: 'string', H: 'honeycomb' }, 'wax_candle', 2);

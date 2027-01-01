@@ -87,6 +87,8 @@ const base = [
   'race_flag',
   // 2.43
   'hive_side', 'hive_full', 'hive_top', 'turtle_egg_0', 'turtle_egg_1', 'turtle_egg_2', 'wax', 'wax_flame',
+  // 2.44
+  'altar_side', 'altar_top',
 ];
 
 export const TEXTURE_NAMES: string[] = [

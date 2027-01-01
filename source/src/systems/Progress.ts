@@ -120,6 +120,8 @@ export const ADVANCEMENTS: AdvancementDef[] = [
   { id: 'dye_sheep', title: 'Woolly Rainbow', description: 'Dye a sheep', icon: 'pink_dye', parent: 'dye' },
   { id: 'rocket_shot', title: 'Rocket Science', description: 'Fire a Sky Rocket from a crossbow', icon: 'sky_rocket', parent: 'crossbow' },
   { id: 'launcher', title: 'Mission Control', description: 'Send up a rocket from a Launcher', icon: 'launcher', parent: 'rocket_shot' },
+  // 2.44
+  { id: 'church', title: 'Bless This House', description: 'Be blessed in a church you built yourself', icon: 'church_altar', parent: 'harvest' },
   // 2.43: new animals
   { id: 'honey', title: 'Sweet and Easy', description: 'Take honey from a hive without being stung', icon: 'honey', parent: 'harvest' },
   { id: 'penguin', title: 'Well Dressed', description: 'Help penguins have a chick', icon: 'raw_trout', parent: 'farm_baby' },

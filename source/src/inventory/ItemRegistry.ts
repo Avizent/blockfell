@@ -491,6 +491,7 @@ for (const k of ['lever', 'stone_button', 'pressure_plate', 'launcher']) blockIt
 familyItem('bee_hive', B.BEE_HIVE[0], 'natural');
 familyItem('turtle_eggs', B.TURTLE_EGGS[0], 'natural');
 blockItem('wax_candle', 'decoration');
+blockItem('church_altar', 'functional');
 add({ id: 'honey', name: 'Honey', kind: 'food', category: 'food', maxStack: 16, food: { hunger: 6, saturation: 4.8 } });
 add({ id: 'honey_cake', name: 'Honey Cake', kind: 'food', category: 'food', food: { hunger: 7, saturation: 8.4 } });
 add({ id: 'honeycomb', name: 'Honeycomb', category: 'ingredients' });
