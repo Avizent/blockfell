@@ -180,6 +180,7 @@ function tooltipLines(s: Slot, def: ItemDef): ReactNode {
   if (def.armor) extra.push(`+${def.armor.points} armour`);
   if (s.color !== undefined) extra.push(dyedLabel(s.color));
   if (s.tune) extra.push(`\u266a ${s.tune.name} (${s.tune.tempo} bpm)`);
+  if (s.mix) extra.push(`Its other parent: ${s.mix[0].toUpperCase()}${s.mix.slice(1)}`);
   if (s.id === 'party_bag') {
     const n = (s.bag ?? []).filter((x) => x).length;
     extra.push(n === 0 ? 'Empty - right-click to fill it' : `Holds ${n} ${n === 1 ? 'kind of thing' : 'kinds of things'}`);

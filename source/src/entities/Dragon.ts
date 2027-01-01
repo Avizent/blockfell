@@ -1,8 +1,8 @@
 import { Mob } from './Mob';
 import type { EntityHost } from './Entity';
-import { dragonModel } from './dragonModel';
+import { DRAGON_SCALE, dragonModel } from './dragonModel';
 import type { Element } from './Elements';
-import { ELEMENTS, damageMultiplier, mobElement } from './Elements';
+import { ELEMENTS, ELEMENT_NAME, damageMultiplier, mobElement } from './Elements';
 import type { EffectKind } from '../render/Effects';
 import { IS_LAVA, IS_SOLID } from '../world/BlockRegistry';
 
@@ -16,6 +16,9 @@ import { IS_LAVA, IS_SOLID } from '../world/BlockRegistry';
  * TRAINING (2.36): a tamed dragon earns experience from Training Treats (10), foes it finishes off (5) and
  * every 100 blocks it carries you (1), up to level 5. Every level: +8 health, +1 breath damage and +6% flying
  * speed. Level 2: it breathes when its rider asks. Level 4: it breathes twice as often.
+ * BREEDING (2.41): two grown dragons of yours that are in full health and given a Dragon Treat each lay an egg
+ * between them. The young one takes one element from each: with two it breathes whichever works better. It needs
+ * YOUNG_TICKS to grow up; until then it cannot be ridden.
  * ARMOUR (2.36): iron, gold or diamond dragon armour turns aside 25%, 35% or 50% of every blow.
  */
 export const DRAGON_ELEMENTS: Element[] = ELEMENTS;
@@ -30,7 +33,10 @@ export const DRAGON_TAMING_FOOD = ['dragon_treat'];
 export const DRAGON_FOOD: Record<string, number> = {
   dragon_treat: 12, steak: 8, cooked_porkchop: 8, cooked_mutton: 6, cooked_chicken: 6,
 };
-export type DragonFeedResult = 'tamed' | 'failed' | 'healed' | 'full' | 'angry' | 'no';
+/** How long a hatched dragon takes to grow up, and how long parents rest between eggs. */
+export const YOUNG_TICKS = 12000, NEST_REST = 12000;
+const LOVE = 900;
+export type DragonFeedResult = 'love' | 'grew' | 'tamed' | 'failed' | 'healed' | 'full' | 'angry' | 'no';
 
 const BREATH: Record<Element, EffectKind> = { fire: 'flame', water: 'splash', grass: 'happy', electric: 'crit', ice: 'snow', stone: 'smoke', air: 'poof' };
 const FLY_SPEED = 0.55;     // ridden, blocks a tick
@@ -39,6 +45,13 @@ type Phase = 'perch' | 'circle' | 'land';
 
 export class Dragon extends Mob {
   element: Element;
+  /** 2.41: a second element, from the other parent. */
+  element2: Element | null = null;
+  /** Ticks until it is grown. */
+  young = 0;
+  /** Ticks it will go on looking for a mate, and ticks of rest after an egg. */
+  love = 0;
+  rest = 0;
   tamed = false;
   sitting = false;
   /** Ticks left of being angry with the player (wild ones only). */
@@ -68,6 +81,14 @@ export class Dragon extends Mob {
     this.knockbackTaken = 0.2;
   }
 
+  get isBaby(): boolean { return this.young > 0; }
+  get elements(): Element[] { return this.element2 ? [this.element, this.element2] : [this.element]; }
+  get elementName(): string { return this.elements.map((e) => ELEMENT_NAME[e]).join(' and '); }
+  /** Its stronger breath against this creature. */
+  private bestElement(at: Mob): Element {
+    const d = mobElement(at.mobType);
+    return this.elements.reduce((a, b) => (damageMultiplier(b, d) > damageMultiplier(a, d) ? b : a));
+  }
   get maxHealth(): number { return this.spec.health + this.trainLevel * 8; }
   get breathDamage(): number { return (this.spec.attack ?? 6) + this.trainLevel; }
 
@@ -96,9 +117,10 @@ export class Dragon extends Mob {
     super.die(host, byPlayer);
   }
 
-  setElement(el: Element): void {
+  setElement(el: Element, second: Element | null = null): void {
     this.element = el;
-    this.setModel(dragonModel(el));
+    this.element2 = second === el ? null : second;
+    this.setModel(dragonModel(el, this.element2));
   }
 
   tame(): void {
@@ -128,6 +150,19 @@ export class Dragon extends Mob {
     }
     const heal = DRAGON_FOOD[item];
     if (!heal) return 'no';
+    if (this.young > 0) {
+      this.young = Math.max(0, this.young - (item === 'dragon_treat' ? 2400 : 600));
+      this.health = Math.min(this.maxHealth, this.health + heal);
+      host.effect('happy', this.x, this.y + this.height + 0.2, this.z, 6);
+      host.sound('eat', this.x, this.y + 1, this.z, 0.6, 1.2);
+      return 'grew';
+    }
+    if (item === 'dragon_treat' && this.health >= this.maxHealth && this.love <= 0 && this.rest <= 0 && !this.rider) {
+      this.love = LOVE;
+      host.effect('heart', this.x, this.y + this.height + 0.4, this.z, 8);
+      host.sound('eat', this.x, this.y + 1, this.z, 0.7, 0.7);
+      return 'love';
+    }
     if (this.health >= this.maxHealth) return 'full';
     this.health = Math.min(this.maxHealth, this.health + heal);
     host.effect('heart', this.x, this.y + this.height + 0.4, this.z, 3);
@@ -189,10 +224,10 @@ export class Dragon extends Mob {
     if (!this.canSee(host, tx, ty, tz)) return false;
     this.blast(host, tx, ty, tz);
     if (at) {
-      const mult = damageMultiplier(this.element, mobElement(at.mobType));
+      const el = this.bestElement(at), mult = damageMultiplier(el, mobElement(at.mobType));
       at.hurt(this.breathDamage * mult, host, tx - this.x, tz - this.z, false, this);
-      if (this.element === 'fire' && !at.spec.fireproof) at.fireTicks = Math.max(at.fireTicks, 60);
-      if (this.element === 'air' && at.alive) { const l = Math.hypot(tx - this.x, tz - this.z) || 1; at.vx += (tx - this.x) / l * 0.5; at.vz += (tz - this.z) / l * 0.5; }   // a gust
+      if (el === 'fire' && !at.spec.fireproof) at.fireTicks = Math.max(at.fireTicks, 60);
+      if (el === 'air' && at.alive) { const l = Math.hypot(tx - this.x, tz - this.z) || 1; at.vx += (tx - this.x) / l * 0.5; at.vz += (tz - this.z) / l * 0.5; }   // a gust
       if (!at.alive && at.spec.hostile) this.gainXp(5);
     } else {
       const dmg = host.difficulty === 'easy' ? 3 : host.difficulty === 'hard' ? 7 : 5;
@@ -206,7 +241,7 @@ export class Dragon extends Mob {
     this.breathCooldown = this.trainLevel >= 4 ? 20 : 40;
     this.attackAnim = 12;
     const hx = this.x - Math.sin(this.yaw) * 1.8, hy = this.y + this.height, hz = this.z - Math.cos(this.yaw) * 1.8;
-    for (let i = 1; i <= 8; i++) host.effect(BREATH[this.element], hx + (tx - hx) * i / 8, hy + (ty - hy) * i / 8, hz + (tz - hz) * i / 8, 3);
+    for (let i = 1; i <= 8; i++) host.effect(BREATH[this.elements[i % this.elements.length]], hx + (tx - hx) * i / 8, hy + (ty - hy) * i / 8, hz + (tz - hz) * i / 8, 3);
     host.sound('drake_bolt', this.x, this.y + 1, this.z, 0.6, 1.3);
   }
 
@@ -237,6 +272,8 @@ export class Dragon extends Mob {
     if (!this.tickCommon(host)) return;
     if (!this.home) this.home = { x: this.x, y: this.y, z: this.z };
     if (this.breathCooldown > 0) this.breathCooldown--;
+    if (this.young > 0 && --this.young === 0) host.effect('star', this.x, this.y + 1.5, this.z, 20);
+    if (this.rest > 0) this.rest--;
     if (!this.onGround) {
       this.flap += 0.22;
       if (this.age % 40 === 0) host.sound('drake_wings', this.x, this.y + 1, this.z, 0.25, 1.5);
@@ -281,8 +318,28 @@ export class Dragon extends Mob {
     if (this.distanceTo(host.player.x, host.player.y, host.player.z) > 24) this.catchUp(host);
   }
 
+  /** In love: goes to another of yours that is too, and they lay an egg. Returns true while it is busy with that. */
+  private court(host: EntityHost): boolean {
+    this.love--;
+    if (this.age % 20 === 0) host.effect('heart', this.x, this.y + this.height + 0.3, this.z, 2);
+    const mate = host.entities.mobsNear(this.x, this.y, this.z, 16).find((m): m is Dragon => m instanceof Dragon && m !== this && m.tamed && m.alive && !m.removed && m.love > 0 && !m.rider);
+    if (!mate) return false;
+    if (this.distanceTo(mate.x, mate.y, mate.z) > 3.6) { this.flyTo(mate.x, mate.y + 0.6, mate.z, 0.3); this.glide(host); return true; }
+    this.stand(host);
+    // (only one of the two lays it)
+    this.love = mate.love = 0; this.rest = mate.rest = NEST_REST;
+    const pick = (d: Dragon) => d.elements[Math.floor(Math.random() * d.elements.length)];
+    const pair = Math.random() < 0.5 ? [pick(this), pick(mate)] : [pick(mate), pick(this)];
+    host.spawnItem({ id: `dragon_egg_${pair[0]}`, count: 1, mix: pair[1] }, (this.x + mate.x) / 2, (this.y + mate.y) / 2 + 0.6, (this.z + mate.z) / 2);
+    host.effect('heart', (this.x + mate.x) / 2, this.y + 1.5, (this.z + mate.z) / 2, 14);
+    host.sound('levelup', this.x, this.y + 1, this.z, 0.5, 1.3);
+    host.dragonEgg?.(pair[0], pair[0] !== pair[1] ? pair[1] : null);
+    return true;
+  }
+
   private tickTamed(host: EntityHost): void {
     const p = host.player;
+    if (this.love > 0 && this.court(host)) return;
     if (this.sitting || p.dead) { this.stand(host); return; }
     if (++this.scan >= 10) {
       this.scan = 0;
@@ -349,6 +406,8 @@ export class Dragon extends Mob {
     super.render(alpha, host);
     const root = this.object.children[0];
     root.rotation.order = 'YXZ';
+    const size = DRAGON_SCALE * (this.young > 0 ? 0.42 + 0.4 * (1 - this.young / YOUNG_TICKS) : 1);
+    if (root.scale.x !== size) root.scale.setScalar(size);
     const air = !this.onGround && this.deathTime === 0;
     const wantTilt = air ? Math.max(-0.5, Math.min(0.5, -this.vy * 1.2)) : 0;
     this.tilt += (wantTilt - this.tilt) * 0.1;
@@ -376,12 +435,14 @@ export class Dragon extends Mob {
   // ------------------------------------------------------------------ saving
   serialize(): Record<string, unknown> | null {
     const s = super.serialize();
-    if (s) s.dr = { element: this.element, tamed: this.tamed, sitting: this.sitting, trainLevel: this.trainLevel, trainXp: this.trainXp, armour: this.armour };
+    if (s) s.dr = { element: this.element, tamed: this.tamed, sitting: this.sitting, trainLevel: this.trainLevel, trainXp: this.trainXp, armour: this.armour, ...(this.element2 ? { element2: this.element2 } : {}), ...(this.young > 0 ? { young: this.young } : {}), ...(this.rest > 0 ? { rest: this.rest } : {}) };
     return s;
   }
 
   restore(d: Record<string, unknown>): void {
-    if (DRAGON_ELEMENTS.includes(d.element as Element)) this.setElement(d.element as Element);
+    if (DRAGON_ELEMENTS.includes(d.element as Element)) this.setElement(d.element as Element, DRAGON_ELEMENTS.includes(d.element2 as Element) ? d.element2 as Element : null);
+    if (typeof d.young === 'number') this.young = Math.max(0, Math.min(YOUNG_TICKS, d.young));
+    if (typeof d.rest === 'number') this.rest = Math.max(0, Math.min(NEST_REST, d.rest));
     if (d.tamed === true) {
       const h = this.health;
       this.tame();

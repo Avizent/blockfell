@@ -30,6 +30,10 @@ export interface PlayerSave {
   spawn: { x: number; y: number; z: number };
   bed?: { x: number; y: number; z: number } | null;
   /** 2.24: grave chests holding this player's dropped belongings (missing = none). */
+  /** 2.41: best dragon races. */
+  races?: unknown;
+  /** 2.42: quests in hand. */
+  quests?: unknown;
   graves?: { x: number; y: number; z: number; dim?: DimId }[];
   inventory: Slot[]; selected: number;
   /** Sitting in a boat when saved (1.6): climbs back in on load. */

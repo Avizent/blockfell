@@ -8,7 +8,7 @@ import { DYE_RGB, type DyeColor } from '../world/dyes';
  * feet centre is the origin and it faces +Z.
  */
 export type MobType = 'claus' | 'bogfrog' | 'grovebear' | 'deepwatcher' | 'gravewight' | 'pig' | 'cow' | 'sheep' | 'chicken' | 'shambler' | 'skeleton' | 'goat' | 'rabbit' | 'crawler' | 'dustwalker' | 'villager' | 'sentinel' | 'hound'
-  | 'cinderling' | 'smoulderer' | 'ashboar' | 'hollowdrake' | 'drifter' | 'fox' | 'snowpal' | 'horse' | 'lavastrider' | 'sporecap' | 'powderbug' | 'gloommoth' | 'hootlet' | 'trader' | 'axolotl' | 'squid' | 'guardian' | 'emberling' | 'mossback' | 'stormkit' | 'shellsnap' | 'pinecub' | 'lanternling' | 'parrot' | 'dragon' | 'dragontrader';
+  | 'cinderling' | 'smoulderer' | 'ashboar' | 'hollowdrake' | 'drifter' | 'fox' | 'snowpal' | 'horse' | 'lavastrider' | 'sporecap' | 'powderbug' | 'gloommoth' | 'hootlet' | 'trader' | 'axolotl' | 'squid' | 'guardian' | 'emberling' | 'mossback' | 'stormkit' | 'shellsnap' | 'pinecub' | 'lanternling' | 'parrot' | 'dragon' | 'dragontrader' | 'bee' | 'penguin' | 'turtle' | 'dolphin';
 /** 2.21: jungle, swamp, desert and zombie are biome and undead looks (a villager keeps its job, and trades as usual). */
 export type VillagerLook = 'santa' | 'none' | 'farmer' | 'smith' | 'mason' | 'scribe' | 'fletcher' | 'mapmaker' | 'trader' | 'jungle' | 'swamp' | 'desert' | 'zombie' | 'taiga' | 'elf' | 'dragon';
 
@@ -946,6 +946,53 @@ function shellsnap(): PartDef[] {
   ];
 }
 
+/** 2.43: a round, striped bee with two small wings; a ball of pollen shows when it carries some. ORIGINAL design. */
+function bee(): PartDef[] {
+  const gold = '#f0b93a', dark = '#3a2a1c', face = '#4a3422', wing = '#dff2ff';
+  return [
+    { name: 'body', size: [6, 5, 8], pivot: [0, 3, 0], from: [-3, 0, -4], base: gold, noise: 0.08, paint: (p) => { for (const f of ['top', 'left', 'right', 'bottom'] as const) { const along = f === 'top' || f === 'bottom'; for (const z of [2, 5]) p.px(f, along ? 0 : z, along ? z : 0, dark, along ? 6 : 1, along ? 1 : 5); } p.fill('front', face, 0.05); p.px('front', 0, 1, '#ffffff', 1, 2); p.px('front', 5, 1, '#ffffff', 1, 2); p.px('front', 1, 1, '#101010', 1, 2); p.px('front', 4, 1, '#101010', 1, 2); } },
+    { name: 'sting', size: [1, 1, 2], pivot: [0, 2, -4], from: [-0.5, -0.5, -2], base: dark, parent: 'body' },
+    { name: 'feelL', size: [1, 2, 1], pivot: [1.5, 5, 3.5], from: [-0.5, 0, 0], base: dark, parent: 'body' }, { name: 'feelR', size: [1, 2, 1], pivot: [-1.5, 5, 3.5], from: [-0.5, 0, 0], base: dark, parent: 'body' },
+    { name: 'wingL', size: [5, 0.6, 4], pivot: [1, 5, 0], from: [0, 0, -2], base: wing, parent: 'body' }, { name: 'wingR', size: [5, 0.6, 4], pivot: [-1, 5, 0], from: [-5, 0, -2], base: wing, parent: 'body' },
+    { name: 'pollen', size: [3, 2, 3], pivot: [0, 0, 0], from: [-1.5, -2, -1.5], base: '#ffe45c', noise: 0.15, parent: 'body' },
+  ];
+}
+/** 2.43: a plump upright penguin in slate and cream, with a coral beak and a pale brow. ORIGINAL design. */
+function penguin(): PartDef[] {
+  const coat = '#33465e', cream = '#f5efe0', coral = '#e8744a', brow = '#9fd0e0';
+  return [
+    { name: 'body', size: [8, 10, 6], pivot: [0, 2, 0], from: [-4, 0, -3], base: coat, noise: 0.07, paint: (p) => { p.px('front', 1, 1, cream, 6, 9); p.px('front', 2, 0, cream, 4, 1); p.px('bottom', 1, 1, cream, 6, 4); } },
+    { name: 'head', size: [6, 5, 5], pivot: [0, 12, 0], from: [-3, 0, -2.5], base: coat, noise: 0.06, paint: (p) => { p.px('front', 1, 2, cream, 4, 3); p.px('front', 1, 2, '#101010', 1, 1); p.px('front', 4, 2, '#101010', 1, 1); p.px('front', 0, 1, brow, 2, 1); p.px('front', 4, 1, brow, 2, 1); p.px('left', 1, 1, brow, 3, 1); p.px('right', 1, 1, brow, 3, 1); } },
+    { name: 'beak', size: [2, 1, 3], pivot: [0, 1.6, 2.5], from: [-1, -0.5, 0], base: coral, parent: 'head' },
+    { name: 'wingL', size: [1, 7, 4], pivot: [4, 9, 0], from: [0, -7, -2], base: coat, parent: 'body' }, { name: 'wingR', size: [1, 7, 4], pivot: [-4, 9, 0], from: [-1, -7, -2], base: coat, parent: 'body' },
+    { name: 'tail', size: [4, 1, 2], pivot: [0, 1, -3], from: [-2, 0, -2], base: coat, parent: 'body' },
+    { name: 'legL', size: [3, 2, 4], pivot: [2, 2, 0.5], from: [-1.5, -2, -1.5], base: coral }, { name: 'legR', size: [3, 2, 4], pivot: [-2, 2, 0.5], from: [-1.5, -2, -1.5], base: coral },
+  ];
+}
+/** 2.43: a broad, low sea turtle with a teal patchwork shell and paddle legs. ORIGINAL design. */
+function turtle(): PartDef[] {
+  const shell = '#2f8a78', plate = '#5cc0a0', rim = '#d8c48a', skin = '#8fb86a', dark = '#3e5a34';
+  return [
+    { name: 'body', size: [14, 4, 16], pivot: [0, 2, 0], from: [-7, 0.5, -8], base: shell, noise: 0.09, paint: (p) => { p.px('top', 2, 2, plate, 4, 4); p.px('top', 8, 2, plate, 4, 4); p.px('top', 5, 7, plate, 4, 4); p.px('top', 1, 11, plate, 3, 3); p.px('top', 10, 11, plate, 3, 3); p.fill('bottom', rim, 0.05); for (const f of ['left', 'right', 'front', 'back'] as const) p.px(f, 0, 3, rim, 16, 1); } },
+    { name: 'dome', size: [10, 2, 11], pivot: [0, 4.5, 0], from: [-5, 0, -5.5], base: shell, noise: 0.09, parent: 'body', paint: (p) => { p.px('top', 3, 3, plate, 4, 5); p.px('top', 0, 0, plate, 2, 2); p.px('top', 8, 0, plate, 2, 2); p.px('top', 0, 9, plate, 2, 2); p.px('top', 8, 9, plate, 2, 2); } },
+    { name: 'head', size: [5, 4, 6], pivot: [0, 4, 7.5], from: [-2.5, -2, 0], base: skin, noise: 0.07, paint: (p) => { p.px('left', 3, 1, '#101010', 1, 1); p.px('right', 2, 1, '#101010', 1, 1); p.px('front', 1, 3, dark, 3, 1); p.px('top', 1, 1, dark, 1, 1); p.px('top', 3, 3, dark, 1, 1); } },
+    { name: 'legFL', size: [8, 1.6, 4], pivot: [6, 2.6, 5], from: [0, -1, -2], base: skin, noise: 0.1 }, { name: 'legFR', size: [8, 1.6, 4], pivot: [-6, 2.6, 5], from: [-8, -1, -2], base: skin, noise: 0.1 },
+    { name: 'legBL', size: [4, 1.6, 5], pivot: [5, 2.6, -6], from: [-1, -1, -4], base: skin, noise: 0.1 }, { name: 'legBR', size: [4, 1.6, 5], pivot: [-5, 2.6, -6], from: [-3, -1, -4], base: skin, noise: 0.1 },
+  ];
+}
+/** 2.43: a sleek dolphin: blue-grey back, pale belly, a curved fin and a smile. ORIGINAL design. */
+function dolphin(): PartDef[] {
+  const back = '#5f86a8', belly = '#e4eef2', fin = '#48698a';
+  return [
+    { name: 'body', size: [9, 8, 17], pivot: [0, 4, 0], from: [-4.5, -4, -8], base: back, noise: 0.05, paint: (p) => { p.fill('bottom', belly, 0.03); for (const f of ['left', 'right'] as const) p.px(f, 0, 5, belly, 17, 3); p.px('front', 0, 5, belly, 9, 3); } },
+    { name: 'head', size: [8, 7, 6], pivot: [0, -0.3, 9], from: [-4, -3.5, 0], base: back, noise: 0.05, parent: 'body', paint: (p) => { p.fill('bottom', belly, 0.03); for (const f of ['left', 'right'] as const) { p.px(f, 0, 5, belly, 6, 2); p.px(f, f === 'left' ? 2 : 3, 3, '#101418', 1, 1); } } },
+    { name: 'nose', size: [4, 3, 5], pivot: [0, -1.5, 5.5], from: [-2, -1.5, 0], base: back, noise: 0.05, parent: 'head', paint: (p) => { p.fill('bottom', belly, 0.03); for (const f of ['left', 'right'] as const) p.px(f, 0, 2, '#3a5068', 5, 1); } },
+    { name: 'fin', size: [1, 5, 4], pivot: [0, 3.5, 0], from: [-0.5, 0, -3], base: fin, parent: 'body' },
+    { name: 'flipL', size: [7, 1, 3], pivot: [4, -2, 4], from: [0, -0.5, -2], base: fin, parent: 'body' }, { name: 'flipR', size: [7, 1, 3], pivot: [-4, -2, 4], from: [-7, -0.5, -2], base: fin, parent: 'body' },
+    { name: 'tail', size: [4, 4, 9], pivot: [0, 0.5, -7.5], from: [-2, -2, -9], base: back, noise: 0.05, parent: 'body' },
+    { name: 'fluke', size: [13, 1, 4], pivot: [0, 0, -8.5], from: [-6.5, -0.5, -3], base: fin, parent: 'tail' },
+  ];
+}
 /** 2.19: Pinecub, a round woodland cub with a back of pine needles. ORIGINAL design. */
 function pinecub(): PartDef[] {
   const fur = '#8a6a48', face = '#e6d3ae', needle = '#4f7a3c', needleLt = '#7fa957', cone = '#6b4a2e', dark = '#3b2a1c';
@@ -1229,7 +1276,7 @@ export function mobModel(type: MobType): BuiltModel {
   if (type === 'parrot') return parrotModel(false);
   if (type === 'axolotl') return axolotlModel('pink');
   if (type === 'dragon') return buildModel([], 64, 64, 808); // placeholder; Dragon class builds its own model
-  const parts = { bogfrog, grovebear, deepwatcher, gravewight, pig, cow, chicken, shambler, skeleton, goat, rabbit, crawler, dustwalker, sentinel, cinderling, smoulderer, ashboar, drifter, snowpal, horse, lavastrider, sporecap, powderbug, gloommoth, squid, guardian, emberling, mossback, stormkit, shellsnap, pinecub, lanternling }[type as Exclude<MobType, 'claus' | 'parrot' | 'villager' | 'trader' | 'hound' | 'hollowdrake' | 'sheep' | 'fox' | 'hootlet' | 'axolotl' | 'dragon' | 'dragontrader'>]();
+  const parts = { bee, penguin, turtle, dolphin, bogfrog, grovebear, deepwatcher, gravewight, pig, cow, chicken, shambler, skeleton, goat, rabbit, crawler, dustwalker, sentinel, cinderling, smoulderer, ashboar, drifter, snowpal, horse, lavastrider, sporecap, powderbug, gloommoth, squid, guardian, emberling, mossback, stormkit, shellsnap, pinecub, lanternling }[type as Exclude<MobType, 'claus' | 'parrot' | 'villager' | 'trader' | 'hound' | 'hollowdrake' | 'sheep' | 'fox' | 'hootlet' | 'axolotl' | 'dragon' | 'dragontrader'>]();
   m = buildModel(parts, 64, 64, type.length * 13);
   if (type === 'ashboar' || type === 'lavastrider') glowSeams(m);
   if (type === 'gloommoth') { m.material.emissiveMap = m.texture; m.material.emissive.setRGB(1, 1, 1); m.material.emissiveIntensity = 0.25; }

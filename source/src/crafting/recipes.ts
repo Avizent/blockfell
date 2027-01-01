@@ -297,6 +297,31 @@ shaped(['S', 'C'], { S: 'stick', C: 'cobblestone' }, 'lever');
 shapeless(['stone'], 'stone_button');
 shaped(['SS'], { S: 'stone' }, 'pressure_plate');
 shaped(['CCC', 'CBC', 'CRC'], { C: 'cobblestone', B: 'bow', R: 'redstone' }, 'launcher');
+// ---- 2.43: hives, honey, turtles
+shaped(['PPP', 'HHH', 'PPP'], { P: 'planks', H: 'honeycomb' }, 'bee_hive');
+shaped(['S', 'H'], { S: 'string', H: 'honeycomb' }, 'wax_candle', 2);
+shapeless(['pusher', 'honeycomb'], 'sticky_pusher');
+shapeless(['honey', 'wheat', 'wheat'], 'honey_cake', 2);
+shaped(['SSS', 'S S'], { S: 'turtle_scale' }, 'shell_cap');
+// ---- 2.41: a Race Post: a chequered flag
+shaped(['SWB', 'S  ', 'C  '], { S: 'stick', W: 'wool', B: woolKey('black'), C: 'cobblestone' }, 'race_post');
+// ---- 2.40: Wildling battles
+shaped(['SR', 'SW', 'S '], { S: 'stick', R: woolKey('red'), W: 'wool' }, 'battle_flag');
+// ---- 2.39: more for signals
+shaped(['II', 'II', 'II'], { I: 'iron_ingot' }, 'iron_door', 3);
+shaped([' R ', 'RGR', ' R '], { R: 'redstone', G: 'glass' }, 'signal_lamp', 2);
+shaped(['TRT', 'SSS'], { T: 'torch', R: 'redstone', S: 'stone' }, 'delay_block', 2);
+shaped(['PPP', 'CIC', 'CRC'], { P: 'planks', C: 'cobblestone', I: 'iron_ingot', R: 'redstone' }, 'pusher');
+shapeless(['pusher', 'string', 'string'], 'sticky_pusher');
+shaped(['I I', 'ICI', ' I '], { I: 'iron_ingot', C: 'chest' }, 'collector');
+// ---- 2.38: the garden
+shapeless(['pumpkin'], 'pumpkin_seeds', 4);
+shapeless(['melon_slice'], 'melon_seeds');
+shaped(['MMM', 'MMM', 'MMM'], { M: 'melon_slice' }, 'melon');
+shaped(['P', 'T'], { P: 'pumpkin', T: 'torch' }, 'pumpkin_lantern');
+shapeless(['pumpkin', 'wheat', 'apple'], 'pumpkin_pie');
+shapeless(['berries', 'berries', 'berries', 'wheat'], 'berry_tart');
+shapeless(['berries', 'berries', 'stick'], 'berry_bush');
 // ---- 2.36: the Air Orb, dragon training and armour
 shapeless(['capture_orb', 'feather'], 'air_orb');
 shapeless(['dragon_treat', 'rune_shard'], 'training_treat');

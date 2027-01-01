@@ -2,7 +2,13 @@ import { Store } from '../core/store';
 import type { CloudUi } from '../systems/CloudSync';
 
 export type Screen = 'title' | 'worlds' | 'create' | 'edit' | 'loading' | 'game' | 'quit' | 'options' | 'import' | 'cloud';
-export type Overlay = null | 'pause' | 'inventory' | 'crafting' | 'furnace' | 'brewing' | 'chest' | 'creative' | 'death' | 'options' | 'advancements' | 'stats' | 'sleep' | 'runes' | 'trade' | 'sign' | 'map' | 'theend' | 'nametag' | 'bag' | 'launcher' | 'tune' | 'ledger' | 'tree';
+/** 2.40: a Wildling battle on screen. */
+export interface BattleFighter { name: string; kind: string; element: string; level: number; hp: number; max: number; braced: boolean; sharp: boolean }
+export interface BattleView {
+  mine: BattleFighter; foe: BattleFighter; foesLeft: number; move: string; log: string[]; turn: boolean; over: string | null; orb: string | null; wild: boolean;
+  team: { i: number; name: string; level: number; hp: number; max: number; element: string; out: boolean }[];
+}
+export type Overlay = null | 'quest' | 'quests' | 'race' | 'battle' | 'collector' | 'pause' | 'inventory' | 'crafting' | 'furnace' | 'brewing' | 'chest' | 'creative' | 'death' | 'options' | 'advancements' | 'stats' | 'sleep' | 'runes' | 'trade' | 'sign' | 'map' | 'theend' | 'nametag' | 'bag' | 'launcher' | 'tune' | 'ledger' | 'tree';
 
 /** 1.8: the card shown when looking at a villager (or a Sentinel). */
 export interface VillagerCard {
@@ -98,6 +104,14 @@ export interface UIState {
   boss: { name: string; hp: number; shield: boolean; bells: number } | null;
   /** On-screen touch controls are on. */
   touch: boolean;
+  /** 2.38: a game controller is in use (hides the on-screen buttons). */
+  pad: boolean;
+  battle: BattleView | null;
+  /** 2.42: the villager's quest on screen, and the quests in hand. */
+  quest: { name: string; state: 'offer' | 'doing' | 'ready'; text: string; progress: string; reward: string; trade: boolean } | null;
+  quests: { id: number; giver: string; place: string; line: string; ready: boolean; ask: string; reward: string }[];
+  /** 2.41: the Race Post on screen. */
+  race: { best: Record<string, { time: string; medal: string } | null>; set: string | null } | null;
   /** Dropbox sync (1.9). */
   cloud: CloudUi;
   /** A world that can't be opened until the player decides (changed on two devices, or saved by a newer version). */
@@ -144,6 +158,11 @@ export const ui = new Store<UIState>({
   raid: null,
   boss: null,
   touch: false,
+  pad: false,
+  battle: null,
+  quest: null,
+  quests: [],
+  race: null,
   cloud: {
     available: false, why: '', hasKey: false, builtInKey: false, linked: false, account: '', busy: false, offline: false,
     relink: false, lastSync: 0, message: '', worlds: {}, remoteOnly: [],

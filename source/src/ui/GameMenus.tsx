@@ -22,6 +22,9 @@ const CONTROLS: [string, string][] = [
   ['E', 'Inventory'], ['Q (Ctrl+Q)', 'Drop item (whole stack)'], ['F', 'Swap item to off-hand'],
   ['Esc', 'Pause menu'], ['M', 'Sound on / off'], ['F1', 'Hide HUD'], ['F3', 'Debug / performance overlay'],
   ['In inventories', 'Shift-click moves, right-click splits, drag spreads, double-click collects, 1-9 swaps'],
+  ['Controller: sticks', 'Left walks (press in to sprint), right looks; in menus the left one moves the pointer'],
+  ['Controller: triggers', 'Right mines and attacks, left uses and places; bumpers change hotbar slot'],
+  ['Controller: buttons', 'Bottom: jump (click in menus). Right: sneak on/off (back in menus). Left: swap off-hand. Top: inventory'],
   ['Touch: left thumb', 'Joystick - walk; push past the rim to sprint'],
   ['Touch: right thumb', 'Drag to look; tap to use or place (tap a creature to attack it, or to use the food, dye, shears or Name Tag you hold on it); hold to mine'],
   ['Touch: buttons', 'Jump (double-tap: fly), Sneak on/off, Inventory, Pause; tap a hotbar slot, hold to drop'],
@@ -140,7 +143,10 @@ export function PauseMenu() {
           <Button size="half" onClick={() => ui.set({ overlay: 'advancements' })}>Advancements</Button>
           <Button size="half" onClick={() => ui.set({ overlay: 'stats' })}>Statistics</Button>
         </div>
-        <Button size="wide" testId="btn-ledger" onClick={() => ui.set({ overlay: 'ledger' })}>Creature Ledger</Button>
+        <div className="row">
+          <Button size="half" testId="btn-quests" onClick={() => { engine.game?.quests.show(); ui.set({ overlay: 'quests' }); }}>Quests</Button>
+          <Button size="half" testId="btn-ledger" onClick={() => ui.set({ overlay: 'ledger' })}>Creature Ledger</Button>
+        </div>
         <div className="row">
           <Button size="half" onClick={() => ui.set({ overlay: 'options', optionsReturn: 'pause' })}>Options...</Button>
           <SoundButton />
@@ -368,6 +374,7 @@ export function LedgerScreen() {
           );
         })}
         <div className="shadow" style={{ textAlign: 'center', fontSize: 16 }}>Craft Capture Orbs from Amber and a Tide Shard. Throw one at a Wildling: it works best on a creature that is hurt, or one you creep up on.</div>
+        <div className="shadow" style={{ textAlign: 'center', fontSize: 16 }}>Hold out a Battle Flag to a wild Wildling or a villager for a friendly battle. Winners grow stronger.</div>
       </div>
       <div style={{ flex: 1 }} />
       <div className="menu-footer" style={{ position: 'relative' }}><Button onClick={() => engine.closeOverlay()}>Done</Button></div>

@@ -75,12 +75,13 @@ void main() {
   gl_Position = projectionMatrix * mv;
   vUv = aUv / 16.0;
   int face = int(mod(aData.y, 8.0) + 0.5);
-  int ao = int(floor(aData.y / 8.0) + 0.5);
+  int ao = int(mod(floor(aData.y / 8.0), 4.0) + 0.5);
+  float layer = aData.x + floor(aData.y / 32.0) * 256.0;   // 2.38: more than 256 textures
 #ifdef WATER
-  vLayer = aData.x + uWaterFrame;
+  vLayer = layer + uWaterFrame;
 #else
   // lava surfaces carry the first lava frame; animate them
-  vLayer = abs(aData.x - LAVA_LAYER) < 0.5 ? aData.x + uLavaFrame : aData.x;
+  vLayer = abs(layer - LAVA_LAYER) < 0.5 ? layer + uLavaFrame : layer;
 #endif
   float sun = face < 6 ? max(dot(NORMALS[face], uSunDir), 0.0) : 0.5;
   vShade = FACE_SHADE[face] * AO_CURVE[ao] * (0.93 + 0.1 * sun * uSunStrength);

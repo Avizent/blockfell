@@ -120,6 +120,30 @@ export const ADVANCEMENTS: AdvancementDef[] = [
   { id: 'dye_sheep', title: 'Woolly Rainbow', description: 'Dye a sheep', icon: 'pink_dye', parent: 'dye' },
   { id: 'rocket_shot', title: 'Rocket Science', description: 'Fire a Sky Rocket from a crossbow', icon: 'sky_rocket', parent: 'crossbow' },
   { id: 'launcher', title: 'Mission Control', description: 'Send up a rocket from a Launcher', icon: 'launcher', parent: 'rocket_shot' },
+  // 2.43: new animals
+  { id: 'honey', title: 'Sweet and Easy', description: 'Take honey from a hive without being stung', icon: 'honey', parent: 'harvest' },
+  { id: 'penguin', title: 'Well Dressed', description: 'Help penguins have a chick', icon: 'raw_trout', parent: 'farm_baby' },
+  { id: 'turtle', title: 'Slow and Steady', description: 'See a turtle hatch', icon: 'turtle_scale', parent: 'farm_baby' },
+  { id: 'dolphin', title: 'So Long, and Thanks', description: 'Let a dolphin show you the way', icon: 'tide_shard', parent: 'boat' },
+  // 2.42: quests
+  { id: 'quest', title: 'At Your Service', description: 'Finish a quest for a villager', icon: 'parcel', parent: 'trade' },
+  { id: 'quest_ten', title: 'Pillar of the Village', description: 'Finish ten quests', icon: 'amber', parent: 'quest' },
+  // 2.41: dragon races and breeding
+  { id: 'race', title: 'Through the Hoops', description: 'Finish a dragon race', icon: 'race_post', parent: 'dragon_flight' },
+  { id: 'race_gold', title: 'Fastest Wings', description: 'Win a gold medal in a dragon race', icon: 'gold_ingot', parent: 'race' },
+  { id: 'dragon_breed', title: 'A Little Spark', description: 'Get an egg from two of your dragons', icon: 'dragon_egg_ice', parent: 'dragon_friend' },
+  // 2.40: Wildling battles
+  { id: 'battle_win', title: 'Good Sport', description: 'Win a Wildling battle', icon: 'battle_flag', parent: 'catch' },
+  { id: 'battle_trainer', title: 'Village Champion', description: 'Beat a villager in a Wildling battle', icon: 'amber', parent: 'battle_win' },
+  { id: 'wild_five', title: 'Growing Up', description: 'Raise a Wildling to level 5', icon: 'creature_ledger', parent: 'battle_win' },
+  // 2.39: more for signals
+  { id: 'pusher', title: 'Shove Off', description: 'Move a block with a Pusher', icon: 'pusher', parent: 'launcher' },
+  { id: 'iron_door', title: 'Open Sesame', description: 'Open an Iron Door with a signal', icon: 'iron_door', parent: 'launcher' },
+  { id: 'collector', title: 'Hands Free', description: 'Let a Collector fill a chest', icon: 'collector', parent: 'launcher' },
+  // 2.38: the garden
+  { id: 'replant', title: 'Put It Back', description: 'Grow a tree from a sapling', icon: 'sapling_oak', parent: 'harvest' },
+  { id: 'patch', title: 'Patch Work', description: 'Gather a pumpkin or a melon', icon: 'pumpkin', parent: 'harvest' },
+  { id: 'berries', title: 'Berry Good', description: 'Pick berries from a bush', icon: 'berries', parent: 'harvest' },
   // 2.36: dragons
   { id: 'dragon_friend', title: 'Fire and Friends', description: 'Tame a dragon, or hatch one from an egg', icon: 'dragon_treat' },
   { id: 'dragon_flight', title: 'Up, Up and Away', description: 'Fly on the back of a dragon', icon: 'dragon_saddle', parent: 'dragon_friend' },

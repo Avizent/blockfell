@@ -52,5 +52,5 @@ r = await ev(() => { const g = window.__bf.game; const k = `${window.X},${window
 check('a Launcher is saved with its things, and spills them when broken', r.live === true && r.n === 2 && r.it.includes('launcher') && r.it.includes('sky_rocket'), r);
 await ev(() => { window.wipe(); window.clearMobs(); window.put(0, 0, 0, 'stone'); window.put(0, 1, 0, 'redstone_wire'); window.put(1, 0, 0, 'stone'); window.put(1, 1, 0, 'lever'); window.put(0, 0, 0, 'air'); window.put(1, 0, 0, 'air'); });
 check('dust and levers drop when the ground goes', await waitFor(() => window.K(0, 1, 0) === 'air' && window.K(1, 1, 0) === 'air' && window.items('redstone') === 1 && window.items('lever') === 1, 4000));
-r = await ev(async () => { const { TEXTURE_NAMES } = await import('/src/meshing/textureNames.ts'); return TEXTURE_NAMES.length; }); check('the texture list still fits (under 255)', r < 255, r);
+r = await ev(async () => { const { TEXTURE_NAMES } = await import('/src/meshing/textureNames.ts'); return TEXTURE_NAMES.length; }); check('the texture list still fits (11 bits since 2.38)', r < 2048, r);
 const ok = await T.end(); process.exit(ok ? 0 : 1);

@@ -4,6 +4,8 @@ import { DYE_COLORS, DYE_RGB } from '../world/dyes';
 import { starstone, starstoneBricks, starbloom, stargate, stormBell, stormBellMount, roost, drakeTrophy, drakeTrophyBase } from './starTextures';
 import { brewingStand, brewingBase } from './potionTextures';
 import { potatoes } from './spudTextures';
+import { addGreen } from './greenTextures';
+import { addSignal } from './signalTextures';
 import { springPadTop, springPadSide, jarTex, jarLid } from './jarTextures';
 import { rodSide, rodTip, tuneBoxTop, tuneBoxSide, jukeboxTop, jukeboxSide, noteBlockTex } from './musicTextures';
 import { FISH } from '../inventory/fish';
@@ -1740,6 +1742,8 @@ export function generateBlockTextures(): Map<string, PixelTex> {
     for (const [x, y] of [[2, 2], [13, 2], [2, 13], [13, 13]]) { front.set(x, y, [168, 168, 174]); top.set(x, y, [168, 168, 174]); }
     m.set('wire_plate', plate); m.set('launcher_front', front); m.set('launcher_top', top);
   }
+  addGreen(m, R);
+  addSignal(m, R);
   for (const n of TEXTURE_NAMES) if (!m.has(n)) m.set(n, missing());
   return m;
 }

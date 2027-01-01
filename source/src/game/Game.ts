@@ -42,7 +42,15 @@ import { Boat, BOAT_HEIGHT, BOAT_WIDTH, BOAT_DRAFT, waterSurfaceAt } from '../en
 import { Bobber, rollCatch } from '../entities/Fishing';
 import { WanderingTrader } from '../entities/WanderingTrader';
 import { CLAUS_EVERY } from '../entities/Claus';
-import { Signals, isSignalPart } from './Signals';
+import { Signals, isLauncher, isSender, isSignalPart } from './Signals';
+import { Machines } from './Machines';
+import { Battles } from './Battles';
+import { Races } from './Races';
+import { Quests } from './Quests';
+import { Bee, HIVE_BEES, flowerNear } from '../entities/Bee';
+import { Dolphin } from '../entities/Shore';
+import { xpFor, MAX_LEVEL as WILD_MAX_LEVEL } from './Battle';
+import { SAPLING_KIND, growTree } from '../world/Trees';
 import { DragonTrader } from '../entities/DragonTrader';
 import { findRoost } from '../world/Roost';
 import { Hootlet, HOOTLET_FOOD } from '../entities/Hootlet';
@@ -65,8 +73,8 @@ import { Sentinel } from '../entities/Sentinel';
 import { MAP_ITEMS } from '../inventory/ItemRegistry';
 import { compassName } from '../render/mapImage';
 import { Hound, HOUND_FOOD, HOUND_TAMING_FOOD } from '../entities/Hound';
-import { ELEMENT_NAME, type Element } from '../entities/Elements';
-import { Dragon, DRAGON_ARMOUR, DRAGON_ASK_LEVEL, DRAGON_LEVEL_XP, DRAGON_MAX_LEVEL, type DragonArmour, DRAGON_ELEMENTS, DRAGON_FOOD, DRAGON_TAMING_FOOD } from '../entities/Dragon';
+import { ELEMENT_NAME, type Element, WILD_ELEMENT } from '../entities/Elements';
+import { Dragon, DRAGON_ARMOUR, DRAGON_ASK_LEVEL, DRAGON_LEVEL_XP, DRAGON_MAX_LEVEL, type DragonArmour, DRAGON_ELEMENTS, DRAGON_FOOD, DRAGON_TAMING_FOOD, YOUNG_TICKS } from '../entities/Dragon';
 import { ArmourStand, STAND_HAND, STAND_HEIGHT, STAND_WIDTH } from '../entities/ArmourStand';
 import { Ashboar, ASHBOAR_FOOD } from '../entities/Ashboar';
 import { FarmAnimal, Sheep, Sporecap, FARM_FOOD, FARM_TYPES } from '../entities/FarmAnimal';
@@ -170,7 +178,7 @@ export class Game implements EntityHost, PrecipSource {
   private forwardTap = 0;
   private stepDist = 0;
   private scheduled = new Map<string, number>();
-  private furnaces = new Set<string>();
+  furnaces = new Set<string>();
   /** 2.5: brewing stands with something to do. */
   private stands = new Set<string>();
   /** 2.5: the player's potion effects. */
@@ -252,7 +260,7 @@ export class Game implements EntityHost, PrecipSource {
   /** 2.2: ticks spent gliding (Starwings wear by one every second). */
   private glideTicks = 0;
 
-  constructor(private engine: EngineServices, record: WorldRecord, deltas: Map<string, Map<number, number>>, extra: WorldExtra | undefined, dim: DimId = OVERWORLD, arrival: Arrival | null = null) {
+  constructor(readonly engine: EngineServices, record: WorldRecord, deltas: Map<string, Map<number, number>>, extra: WorldExtra | undefined, dim: DimId = OVERWORLD, arrival: Arrival | null = null) {
     this.record = record;
     this.dim = dim;
     this.arrival = arrival;
@@ -277,7 +285,7 @@ export class Game implements EntityHost, PrecipSource {
     this.villages.load(extra?.villages);
     this.star = dim === 'starhollow' ? new StarhollowSystem(this) : null;
     // water the player changed keeps flowing when its chunk is loaded again; villages get their people
-    this.chunks.onChunkLoaded = (c) => { this.wakeWater(c); this.villages.onChunkLoaded(c); this.spawners.scanChunk(c); };
+    this.chunks.onChunkLoaded = (c) => { this.wakeWater(c); this.wakeSwitches(c); this.villages.onChunkLoaded(c); this.spawners.scanChunk(c); };
     this.chunks.greedy = engine.options.greedyMeshing;
     r.scene.add(this.chunks.group);
     r.scene.add(this.entities.group);
@@ -305,7 +313,12 @@ export class Game implements EntityHost, PrecipSource {
     this.entities.simulationDistance = engine.options.simulationDistance * 16;
     this.entities.mobSpawning = this.rules.doMobSpawning;
 
-    this.signals = new Signals(this.world, (x, y, z, live) => this.signalLauncher(x, y, z, live));
+    this.machines = new Machines(this);
+    this.battles = new Battles(this);
+    this.races = new Races(this);
+    this.quests = new Quests(this);
+    r.scene.add(this.races.group);
+    this.signals = new Signals(this.world, (x, y, z, live, self) => { if (isLauncher(this.world.getBlock(x, y, z))) this.signalLauncher(x, y, z, live); else this.machines.onSignal(x, y, z, live, self); });
     this.world.events.on('blockChanged', (e) => this.onBlockChanged(e.x, e.y, e.z, e.old, e.id, e.cause));
 
     // ---- player state
@@ -327,6 +340,8 @@ export class Game implements EntityHost, PrecipSource {
       p.spawnX = s.spawn.x; p.spawnY = s.spawn.y; p.spawnZ = s.spawn.z;
       p.bed = s.bed ?? null;
       this.graves = (s.graves ?? []).slice(-GRAVE_MAX).map((g) => ({ x: g.x, y: g.y, z: g.z, dim: g.dim ?? OVERWORLD }));
+      this.races.load(s.races);
+      this.quests.load(s.quests);
       this.inventory.load(s.inventory);
       this.inventory.selected = s.selected;
       this.rideOnLoad = s.riding === true;
@@ -397,6 +412,7 @@ export class Game implements EntityHost, PrecipSource {
   onMobKilled(type: string, byPlayer: boolean, mob?: Mob): void {
     if (!byPlayer) return;
     this.progress.add('mobs_killed');
+    this.quests.killed(type);
     const m = type as MobType;
     if (MOB_SPECS[m]?.hostile) {
       this.progress.grant('kill');
@@ -472,6 +488,7 @@ export class Game implements EntityHost, PrecipSource {
     this.progress.add('animals_bred');
     if (type === 'ashboar') this.progress.grant('ashboar_breed');
     if ((FARM_TYPES as string[]).includes(type)) this.progress.grant('farm_baby');
+    if (type === 'penguin') this.progress.grant('penguin');
   }
 
   // ---- 2.3
@@ -540,6 +557,7 @@ export class Game implements EntityHost, PrecipSource {
     const p = this.player;
     if (source.mob && !p.creative && !p.dead) this.lastHurtBy = { mob: source.mob, tick: this.tickCount };
     if (p.creative || p.dead || p.invulnerable > 0 || amount <= 0) return;
+    this.battles.interrupt();   // 2.40
     // 2.30: while the halo is up, or with a credit to spend, the blow is turned aside (the void and starvation still count)
     if (source.kind !== 'void' && source.kind !== 'starve') {
       if (this.churchHalo > 0) return;
@@ -662,6 +680,8 @@ export class Game implements EntityHost, PrecipSource {
   }
 
   dispose(): void {
+    this.races.dispose();
+    this.quests.dispose();
     this.chunks.dispose();
     this.entities.clear();
     this.entities.group.removeFromParent();
@@ -720,6 +740,8 @@ export class Game implements EntityHost, PrecipSource {
         spawn: { x: p.spawnX, y: p.spawnY, z: p.spawnZ },
         bed: p.bed,
         graves: this.graves.map((g) => ({ ...g })),
+        races: this.races.best,
+        quests: this.quests.save(),
         inventory: invCopy.toJSON(), selected: this.inventory.selected,
         riding: !!this.riding,
         effects: this.potions.save(),
@@ -828,7 +850,7 @@ export class Game implements EntityHost, PrecipSource {
     ui.set({ overlay: this.openKind });
   }
 
-  openBlockUI(x: number, y: number, z: number, kind: 'crafting' | 'furnace' | 'chest' | 'runes' | 'brewing' | 'tree' | 'launcher'): void {
+  openBlockUI(x: number, y: number, z: number, kind: 'crafting' | 'furnace' | 'chest' | 'runes' | 'brewing' | 'tree' | 'launcher' | 'collector'): void {
     const h = this.makeHandler();
     const key = posKey(x, y, z);
     if (kind === 'runes') {
@@ -857,6 +879,11 @@ export class Game implements EntityHost, PrecipSource {
       c.slots = this.launcherAt(x, y, z).items;
       h.addGroup('chest', c, 0, 9);
       this.sound('chest_open', x + 0.5, y + 0.5, z + 0.5, 0.4, 1.4);
+    } else if (kind === 'collector') {
+      const c = new Container(5);
+      c.slots = this.machines.collectorAt(x, y, z).items;
+      h.addGroup('chest', c, 0, 5);
+      this.sound('chest_open', x + 0.5, y + 0.5, z + 0.5, 0.4, 1.2);
     } else if (kind === 'tree') {
       // 2.27: a Christmas Tree's 28 ornament slots
       let be = this.world.blockEntities.get(key) as TreeEntity | undefined;
@@ -957,11 +984,19 @@ export class Game implements EntityHost, PrecipSource {
           ? { name: m.name, title: m.title, activity: m.activity, village, standing: st.name, standingKey: st.key, rep, home: !!m.home, child: m.isChild }
           : { name: 'Sentinel', title: vid ? `Guardian of ${village}` : 'Guardian', activity: m.angry > 0 ? 'Angry with you' : 'On guard', village, standing: st.name, standingKey: st.key, rep, home: true, child: false };
       } else if (m instanceof Dragon) {   // 2.36
-        const el = ELEMENT_NAME[m.element];
+        const el = m.elementName;
         card = {
           name: m.nameTag ?? `${el} Dragon`,
           title: m.tamed ? `Level ${m.trainLevel} ${el}${m.trainLevel < DRAGON_MAX_LEVEL ? ` (${Math.floor(m.trainXp)}/${DRAGON_LEVEL_XP[m.trainLevel]})` : ' (master)'}` : m.anger > 0 ? 'Wild and angry!' : 'Wild',
-          activity: `Health ${Math.ceil(m.health)}/${m.maxHealth}${m.armour ? `, ${m.armour} armour` : ''}${m.tamed ? m.sitting ? ', sitting' : ', following' : ''}`,
+          activity: `${m.isBaby ? 'Young. ' : ''}Health ${Math.ceil(m.health)}/${m.maxHealth}${m.armour ? `, ${m.armour} armour` : ''}${m.tamed ? m.sitting ? ', sitting' : ', following' : ''}`,
+          village: '', standing: '', standingKey: 'neutral', rep: 0, home: true, child: false,
+        };
+      } else if (m instanceof Wildling) {   // 2.40
+        const el = ELEMENT_NAME[WILD_ELEMENT[m.kind]];
+        card = {
+          name: m.nameTag ?? m.spec.name,
+          title: `Level ${m.level} ${el}${!m.caught ? ', wild' : m.level < WILD_MAX_LEVEL ? ` (${m.xp}/${xpFor(m.level)})` : ' (champion)'}`,
+          activity: `Health ${Math.ceil(m.health)}/${m.maxHealth}${m.caught ? (m.sitting ? ', staying' : ', following') : m.daze > 0 ? ', worn out' : ''}`,
           village: '', standing: '', standingKey: 'neutral', rep: 0, home: true, child: false,
         };
       }
@@ -1025,6 +1060,8 @@ export class Game implements EntityHost, PrecipSource {
         }
       }
     }
+    const rc = this.races.hud();   // 2.41
+    if (rc) mh = { label: rc.label, text: rc.text, arrow: Math.round((((p.yaw - Math.atan2(-(rc.x - p.x), -(rc.z - p.z))) * 180) / Math.PI % 360 + 720) % 360), found: false };
     const curM = ui.get().mapHud;
     if (JSON.stringify(curM) !== JSON.stringify(mh)) ui.set({ mapHud: mh });
   }
@@ -1369,7 +1406,7 @@ export class Game implements EntityHost, PrecipSource {
     return this.entities.spawnItem(stack, ex + dx * 0.3, ey - 0.3, ez + dz * 0.3, [dx * 0.3 + (Math.random() - 0.5) * 0.02, dy * 0.3 + 0.1, dz * 0.3 + (Math.random() - 0.5) * 0.02], 40);
   }
 
-  private scatter(stack: ItemStack, x: number, y: number, z: number): void {
+  scatter(stack: ItemStack, x: number, y: number, z: number): void {
     this.entities.spawnItem(stack, x, y, z, [(Math.random() - 0.5) * 0.4, 0.2 + Math.random() * 0.2, (Math.random() - 0.5) * 0.4], 40);
   }
 
@@ -1392,7 +1429,9 @@ export class Game implements EntityHost, PrecipSource {
     this.schedule(x, y, z + 1, 2); this.schedule(x, y, z - 1, 2);
     this.fluids.onBlockChanged(x, y, z, this.tickCount);
     if (id === B.SPONGE || id === B.WET_SPONGE || B.IS_WATER[id]) this.checkSponges(x, y, z, id);
-    if (isSignalPart(old) || isSignalPart(id)) this.signals.update(x, y, z);
+    if (isSignalPart(old) || isSignalPart(id)) this.signals.update(x, y, z, isSender(old) || isSender(id));
+    if (old === B.RACE_POST && id !== old) this.races.postGone(x, y, z);
+    if (B.COLLECTOR_DIR.has(id)) this.machines.collectorAt(x, y, z);
     if (id === B.SAND || id === B.GRAVEL) this.schedule(x, y, z, 2);
     if (id !== B.DEEPGATE && id !== B.STARGATE) this.checkGatesAround(x, y, z);
     if (B.GATE_RING.includes(id) && cause === 'player') this.lightWaitingTorch(x, y, z);
@@ -1403,7 +1442,63 @@ export class Game implements EntityHost, PrecipSource {
   }
 
   // ======================================================================= signals (2.37)
-  private signals!: Signals;
+  signals!: Signals;
+  machines!: Machines;
+  battles!: Battles;
+  races!: Races;
+  quests!: Quests;
+  // ---- 2.43: bees and dolphins
+  raining(): boolean { return this.weather.rain > 0.3; }
+  inBoat(): boolean { return this.riding instanceof Boat; }
+  hiveFilled(x: number, y: number, z: number): void {
+    const s = B.HIVE_STAGE[this.world.getBlock(x, y, z)];
+    if (s >= 0 && s < 3) this.world.setBlock(x, y, z, B.BEE_HIVE[s + 1], 'growth');
+  }
+  private useHive(x: number, y: number, z: number): void {
+    const p = this.player, s = B.HIVE_STAGE[this.world.getBlock(x, y, z)], slot = this.inventory.selected, held = this.inventory.selectedStack?.id, take = held === 'glass_bottle' || held === 'shears';
+    if (!take) { pushChat(s === 3 ? 'The hive is full! Use a Glass Bottle for honey or Shears for honeycomb. Sneak, or the bees will mind.' : `The hive is ${['empty', 'a little full', 'more than half full'][s]}. Bees fill it when there are flowers near.`); return; }
+    if (s < 3) { pushChat('There is not enough honey in there yet.'); return; }
+    this.world.setBlock(x, y, z, B.BEE_HIVE[0], 'player');
+    if (held === 'shears') { this.scatter(makeStack('honeycomb', 3), x + 0.5, y + 0.2, z + 0.5); if (!p.creative) this.inventory.damageItem(slot, 1); this.sound('place:wool', x + 0.5, y + 0.5, z + 0.5, 0.8, 1.4); }
+    else { if (!p.creative) this.consume(slot); const h = makeStack('honey'), left = this.giveItem(h); if (left) this.scatter(h, x + 0.5, y + 0.2, z + 0.5); this.sound('bucket_fill', x + 0.5, y + 0.5, z + 0.5, 0.5, 0.8); }
+    this.effect('drip', x + 0.5, y, z + 0.5, 8);
+    if (p.sneaking) { this.progress.grant('honey'); return; }
+    let n = 0;
+    for (const m of this.entities.mobsNear(x + 0.5, y + 0.5, z + 0.5, 14)) if (m instanceof Bee) { m.enrage(); n++; }
+    if (n && !p.creative) pushChat('The bees are cross! Sneak next time.');
+  }
+  /** A hive with flowers about it draws bees, up to three. */
+  private tickHive(x: number, y: number, z: number): void {
+    if (!this.isDay() || this.raining()) return;
+    let n = 0;
+    for (const e of this.entities.list) if (e instanceof Bee && !e.removed && e.home && e.home.x === x && e.home.y === y && e.home.z === z) n++;
+    if (n >= HIVE_BEES || !flowerNear(this, { x, y, z }, 120)) return;
+    const spot = [[0, -1, 0], [0, 1, 0], [1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1]].find(([a, b, c]) => !B.IS_SOLID[this.world.getBlock(x + a, y + b, z + c)]);
+    if (spot) (this.entities.spawnMob('bee', x + 0.5 + spot[0], y + 0.3 + spot[1], z + 0.5 + spot[2], this) as Bee).home = { x, y, z };
+  }
+  private tickEggs(x: number, y: number, z: number, id: number): void {
+    if (Math.random() > 0.5) return;
+    const s = B.TURTLE_EGGS.indexOf(id);
+    if (s < 2) { this.world.setBlock(x, y, z, B.TURTLE_EGGS[s + 1], 'growth'); this.sound('break:glass', x + 0.5, y + 0.3, z + 0.5, 0.25, 1.8); return; }
+    this.world.setBlock(x, y, z, B.AIR, 'growth');
+    for (let i = 0; i < 2; i++) { const t = this.entities.spawnMob('turtle', x + 0.35 + i * 0.3, y + 0.05, z + 0.5, this) as FarmAnimal; t.makeBaby(); t.persistent = true; }
+    this.effect('happy', x + 0.5, y + 0.4, z + 0.5, 10);
+    if (Math.hypot(this.player.x - x, this.player.z - z) < 24) this.progress.grant('turtle');
+  }
+  private feedDolphin(m: Dolphin): void {
+    const p = this.player, t = this.world.genVersion >= 8 && this.dim === OVERWORLD ? this.villages.findMapTarget('treasure', p.x, p.z, null) : null;
+    if (t && Math.hypot(t.x - p.x, t.z - p.z) < 500) { m.guide = { x: t.x, z: t.z, left: 3600 }; pushChat('The dolphin chatters and turns its nose: follow it! Something is buried that way.'); return; }
+    this.entities.spawnItem(makeStack(Math.random() < 0.6 ? 'tide_shard' : 'amber'), m.x, m.y + 0.6, m.z);
+    pushChat('The dolphin dives, and comes up with something for you.');
+  }
+  dolphinThere(): void { this.progress.grant('dolphin'); this.sound('dolphin', this.player.x, this.player.y, this.player.z, 0.8, 1.3); pushChat('The dolphin circles: the treasure is close by, on the land or under the sand.'); }
+  dragonEgg(first: string, second: string | null): void {
+    this.progress.grant('dragon_breed');
+    const n = (e: string) => e[0].toUpperCase() + e.slice(1);
+    pushChat(second ? `Your dragons have laid an egg: part ${n(first)}, part ${n(second)}! Use it on the ground to hatch it.` : `Your dragons have laid a ${n(first)} Dragon Egg! Use it on the ground to hatch it.`);
+  }
+  holding(id: string): boolean { return this.inventory.selectedStack?.id === id; }
+  solidAt(x: number, y: number, z: number): boolean { return B.IS_SOLID[this.world.getBlock(x, y, z)] === 1; }
   /** Buttons and plates that are down: when to look at them again. */
   private pressed = new Map<string, number>();
 
@@ -1439,7 +1534,7 @@ export class Game implements EntityHost, PrecipSource {
   }
 
   /** A Launcher's nine slots (kept as a small chest, so it saves and spills like one). */
-  private launcherAt(x: number, y: number, z: number): ChestEntity {
+  launcherAt(x: number, y: number, z: number): ChestEntity {
     const k = posKey(x, y, z);
     let be = this.world.blockEntities.get(k) as ChestEntity | undefined;
     if (!be || be.type !== 'chest') { be = { type: 'chest', items: new Array(9).fill(null) }; this.world.blockEntities.set(k, be); }
@@ -1610,6 +1705,18 @@ export class Game implements EntityHost, PrecipSource {
     }
   }
 
+  /** 2.39: buttons and plates left down, and Delay Blocks caught half way, when the world was last saved. */
+  private wakeSwitches(c: Chunk): void {
+    const d = this.world.deltas.get(chunkKey(c.cx, c.cz));
+    if (!d) return;
+    for (const [i, id] of d) {
+      if (c.blocks[i] !== id) continue;
+      const x = c.cx * 16 + (i & 15), z = c.cz * 16 + ((i >> 4) & 15), y = i >> 8;
+      if (id === B.STONE_BUTTON_ON || id === B.PRESSURE_PLATE_ON) this.pressed.set(posKey(x, y, z), this.tickCount + 20);
+      else if (B.DELAY_INFO.has(id)) this.machines.recheck(x, y, z);
+    }
+  }
+
   /** Re-schedules flowing water saved in a chunk's changes when the chunk loads. */
   private wakeWater(c: Chunk): void {
     const d = this.world.deltas.get(chunkKey(c.cx, c.cz));
@@ -1623,14 +1730,14 @@ export class Game implements EntityHost, PrecipSource {
   }
 
   // ======================================================================= doors and beds
-  toggleDoor(x: number, y: number, z: number): void {
+  toggleDoor(x: number, y: number, z: number, bySignal = false): void {
     const id = this.world.getBlock(x, y, z);
     const d = B.getBlock(id);
-    if (d.shape !== 'door' || !d.facing || !d.hinge) return;
+    if (d.shape !== 'door' || !d.facing || !d.hinge || (d.variantOf === 'iron_door' && !bySignal)) return;
     const open = !d.open;
     const lowerY = d.half === 'lower' ? y : y - 1;
-    this.world.setBlock(x, lowerY, z, B.doorId('lower', d.facing, open, d.hinge), 'player');
-    if (B.getBlock(this.world.getBlock(x, lowerY + 1, z)).shape === 'door') this.world.setBlock(x, lowerY + 1, z, B.doorId('upper', d.facing, open, d.hinge), 'player');
+    this.world.setBlock(x, lowerY, z, B.doorId('lower', d.facing, open, d.hinge, d.variantOf!), 'player');
+    if (B.getBlock(this.world.getBlock(x, lowerY + 1, z)).shape === 'door') this.world.setBlock(x, lowerY + 1, z, B.doorId('upper', d.facing, open, d.hinge, d.variantOf!), 'player');
     this.sound(open ? 'door_open' : 'door_close', x + 0.5, y + 0.5, z + 0.5, 0.7, 0.9 + Math.random() * 0.2);
   }
 
@@ -1831,6 +1938,10 @@ export class Game implements EntityHost, PrecipSource {
     if (this.sleepTicks > 0) this.tickSleep();
     this.fireworks.tick();
     this.tickSwitches();
+    this.machines.tick();
+    this.battles.tick();
+    this.races.tick();
+    this.quests.tick();
     this.particles.tick((x, y, z) => B.IS_SOLID[this.world.getBlock(x, y, z)] === 1 && this.world.getBlock(x, y, z) !== UNLOADED);
     this.hand.tick(this.inventory.selectedStack);
     this.progress.add('play_time');
@@ -1988,6 +2099,7 @@ export class Game implements EntityHost, PrecipSource {
       }
     } else { p.regenTimer = 0; p.starveTimer = 0; }
     // air / drowning
+    if (p.eyeInWater && this.tickCount % 20 === 0 && this.inventory.get(ARMOR_START)?.id === 'shell_cap') this.potions.add('deep_breath', 60);   // 2.43
     if (p.eyeInWater && !this.potions.has('deep_breath')) {
       p.air--;
       if (p.air <= -20) {
@@ -2774,6 +2886,11 @@ export class Game implements EntityHost, PrecipSource {
     if (rmbPress && p.sneaking && this.targetMob instanceof Villager && this.targetMob.alive && this.inventory.selectedStack?.id === 'candy_cane') { this.hand.swing(); this.useDelay = 4; this.villagerElfTap(this.targetMob); return; }
     if (rmbPress && p.sneaking && this.targetMob instanceof Villager && this.targetMob.alive && !this.inventory.selectedStack) { this.hand.swing(); this.useDelay = 4; this.villagerCompanionTap(this.targetMob); return; }
     if (rmbPress && p.sneaking && this.targetMob?.alive && !this.inventory.selectedStack && this.canPiggyback(this.targetMob)) { this.hand.swing(); this.pickUp(this.targetMob); this.useDelay = 4; return; }
+    // 2.40: a Battle Flag is seen from further off than an arm's reach
+    if (rmbPress && !this.targetMob && this.holding('battle_flag')) {
+      const far = this.entities.rayHitMob(ex, ey, ez, dx, dy, dz, 7);
+      if (far && (!hit || far.t < hit.dist) && this.useOnMob(far.mob, false)) { this.hand.swing(); this.useDelay = 4; return; }
+    }
     if (rmbPress && this.targetMob?.alive && this.useOnMob(this.targetMob, false)) {
       this.hand.swing();
       this.useDelay = 4;
@@ -2818,6 +2935,7 @@ export class Game implements EntityHost, PrecipSource {
         this.useDelay = 4;
         const st = this.villages.standing(v.villageId);
         const eyes = v.y + v.height * 0.82;
+        if (!v.isChild && this.quests.talk(v, !!v.job && v.trades.length > 0)) return;
         if (v.isChild) { this.sound('villager', v.x, eyes, v.z, 0.6, 1.5); pushChat(`${v.name} is too young to trade.`); }
         else if (st.key === 'distrustful' || st.key === 'hostile') { this.sound('villager_no', v.x, eyes, v.z, 0.6, 1); pushChat(`${v.name} won't trade with you. (Your standing in ${this.villages.name(v.villageId)}: ${st.name})`); }
         else if ((v.job || v instanceof WanderingTrader) && v.trades.length) this.engine.openTrade(v);
@@ -2836,6 +2954,9 @@ export class Game implements EntityHost, PrecipSource {
     }
 
     // ---- functional blocks take priority over item use (bow, food...)
+    if (rmbPress && this.target && p.sneaking && B.HIVE_STAGE[this.target.block] === 3 && (this.holding('glass_bottle') || this.holding('shears'))) {   // 2.43: gently
+      this.useHive(this.target.x, this.target.y, this.target.z); this.hand.swing(); this.useDelay = 4; return;
+    }
     if (rmbPress && this.target && !p.sneaking && B.getBlock(this.target.block).interact) {
       const t = this.target;
       this.hand.swing();
@@ -2911,6 +3032,7 @@ export class Game implements EntityHost, PrecipSource {
         if (!food || !DRAGON_TAMING_FOOD.includes(food)) return false;
       }
       if (dry) return true;
+      if (id === 'dragon_saddle' && m.isBaby) { pushChat(`${who} is too small for a saddle yet.`); return true; }
       if (id === 'dragon_saddle' && !m.saddled) {
         m.saddled = true;
         if (!p.creative) this.consume(slot);
@@ -2945,13 +3067,16 @@ export class Game implements EntityHost, PrecipSource {
       }
       const r = food ? m.feed(this, food) : 'no';
       if ((r === 'tamed' || r === 'failed' || r === 'healed') && !p.creative) this.consume(slot);
-      if (r === 'tamed') {
+      if ((r === 'love' || r === 'grew') && !p.creative) this.consume(slot);
+      if (r === 'love') pushChat(`${who} is looking for a mate. Give another of your dragons a Dragon Treat too, and they will lay an egg.`);
+      else if (r === 'grew') pushChat(m.young ? `${who} is growing: about ${Math.max(1, Math.ceil(m.young / 1200))} minutes to go.` : `${who} is all grown up!`);
+      else if (r === 'tamed') {
         this.progress.grant('tame');
         this.progress.grant('dragon_friend');
         pushChat('The dragon is yours! Use it to make it sit or follow. Put a Dragon Saddle on it to fly.');
       } else if (r === 'angry') pushChat('The dragon is too angry to eat.');
       else if (r === 'no' || r === 'full') {
-        if (m.saddled && !p.sneaking) { if (!m.rider && !this.riding) this.mount(m); }
+        if (m.saddled && !p.sneaking && !m.isBaby) { if (!m.rider && !this.riding) this.mount(m); }
         else { m.toggleSit(this); pushChat(m.sitting ? `${who} sits and stays.` : `${who} follows you.`); }
       }
       return true;
@@ -3050,6 +3175,11 @@ export class Game implements EntityHost, PrecipSource {
       }
       return true;
     }
+    // 2.40: a Battle Flag held out to a wild Wildling or a villager
+    if (id === 'battle_flag' && ((m instanceof Wildling && !m.caught) || (m instanceof Villager && !(m instanceof WanderingTrader)))) {
+      if (!dry) this.battles.start(m);
+      return true;
+    }
     if (m instanceof Wildling) {
       if (!m.caught) return false;
       const food = id && WILD_FOOD[id] ? id : null;
@@ -3077,6 +3207,12 @@ export class Game implements EntityHost, PrecipSource {
         m.toggleSit(this);
         pushChat(m.sitting ? `${who} stays here.` : `${who} flutters after you.`);
       }
+      return true;
+    }
+    if (m instanceof Dolphin) {   // 2.43
+      if (!isFishItem(id)) return false;
+      if (dry) return true;
+      if (m.feed(this)) { if (!p.creative) this.consume(slot); this.feedDolphin(m); }
       return true;
     }
     if (m instanceof Axolotl) {
@@ -3279,6 +3415,7 @@ export class Game implements EntityHost, PrecipSource {
       this.progress.add('blocks_mined');
       if (id === B.WHEAT[7] || id === B.CARROTS[3] || id === B.POTATOES[3]) this.progress.grant('harvest');
       p.addExhaustion(0.005);
+      if (id === B.PUMPKIN || id === B.MELON) this.progress.grant('patch');
       if (id === B.STONE && harvest) this.progress.grant('stone');
       if (id === B.SPAWNER) { this.progress.grant('spawner'); this.progress.add('spawners_broken'); }
       if (id === B.EMBER_ORE && harvest) this.progress.grant('ember');
@@ -3355,13 +3492,16 @@ export class Game implements EntityHost, PrecipSource {
         const el = held.id.slice('dragon_egg_'.length) as Element;
         if (!DRAGON_ELEMENTS.includes(el)) return;
         const dr = this.entities.spawnMob('dragon', t.px + 0.5, t.py, t.pz + 0.5, this) as Dragon;
-        dr.setElement(el);
+        const mix = (DRAGON_ELEMENTS as string[]).includes(held.mix ?? '') ? held.mix as Element : null;
+        dr.setElement(el, mix);
         dr.tame();
+        if (held.mix !== undefined) dr.young = YOUNG_TICKS;
         this.progress.grant('dragon_friend');
         if (!p.creative) this.consume(slotIndex);
         this.effect('poof', dr.x, dr.y + 0.6, dr.z, 20);
         this.sound('drake_wings', dr.x, dr.y + 1, dr.z, 0.8, 1.5);
-        pushChat(`${el === 'ice' || el === 'electric' ? 'An' : 'A'} ${el} dragon hatches, and it is yours! Use it to make it sit or follow. Put a Dragon Saddle on it to fly.`);
+        if (dr.young) pushChat(`A little ${dr.elementName} dragon hatches! It will be big enough to ride in about 10 minutes, or sooner if you feed it Dragon Treats.`);
+        else pushChat(`${el === 'ice' || el === 'electric' ? 'An' : 'A'} ${el} dragon hatches, and it is yours! Use it to make it sit or follow. Put a Dragon Saddle on it to fly.`);
         this.hand.swing(); return;
       }
       // 2.10: Fireworks
@@ -3421,7 +3561,7 @@ export class Game implements EntityHost, PrecipSource {
       if (def.block !== undefined && t) {
         const boxes: AABB[] = [];
         for (const e of this.entities.list) if ((e instanceof Mob && e.alive) || (e instanceof ArmourStand && !e.removed)) boxes.push(e.box);
-        const place = resolvePlacement(this.world, t, def.block, p.box, p.yaw, boxes);
+        const place = resolvePlacement(this.world, t, def.block, p.box, p.yaw, boxes, p.pitch);
         if (!place) continue;
         const [ex, ey, ez] = this.eye();
         if (Math.hypot(place.x + 0.5 - ex, place.y + 0.5 - ey, place.z + 0.5 - ez) > this.reach() + 1) return;
@@ -3499,6 +3639,10 @@ export class Game implements EntityHost, PrecipSource {
     else if (kind === 'tunebox') this.openTuneBox(x, y, z);
     else if (kind === 'lever') this.throwLever(x, y, z);
     else if (kind === 'button') this.pressSwitch(x, y, z, B.STONE_BUTTON, B.STONE_BUTTON_ON);
+    else if (kind === 'bush') this.pickBerries(x, y, z);
+    else if (kind === 'race') this.races.open(x, y, z);
+    else if (kind === 'hive') this.useHive(x, y, z);
+    else if (kind === 'delay') this.machines.setDelay(x, y, z);
     else if (kind === 'jukebox') this.useJukebox(x, y, z);
     else if (kind === 'note') this.tuneNote(x, y, z);
     else if (kind === 'storm_bell') { if (this.star) this.star.ringBell(x, y, z); else pushChat('The Storm Bell is silent here.'); }
@@ -4816,7 +4960,7 @@ export class Game implements EntityHost, PrecipSource {
     if (t.face !== 2) return false;
     const above = this.world.getBlock(t.x, t.y + 1, t.z);
     if (above !== B.AIR && B.RENDER[above] !== B.RENDER_CROSS) return false;
-    if (B.CROP_STAGE[above] >= 0) return false;
+    if (B.CROP_STAGE[above] >= 0 || B.STEM_STAGE[above] >= 0 || SAPLING_KIND.has(above) || B.BERRY_BUSH.includes(above)) return false;
     let to = -1;
     if (tool === 'hoe' && (t.block === B.GRASS || t.block === B.DIRT || t.block === B.PATH)) to = B.FARMLAND;
     if (tool === 'shovel' && t.block === B.GRASS) to = B.PATH;
@@ -4836,6 +4980,20 @@ export class Game implements EntityHost, PrecipSource {
     if (id === B.POTTED_SPRUCE) {
       this.world.setBlock(x, y, z, B.CHRISTMAS_TREE, 'player');
       this.effect('happy', x + 0.5, y + 0.8, z + 0.5, 10);
+      return true;
+    }
+    if (SAPLING_KIND.has(id)) {
+      this.effect('happy', x + 0.5, y + 0.5, z + 0.5, 8);
+      if (Math.random() < 0.45) this.growSapling(x, y, z, id);
+      return true;
+    }
+    const bush = B.BERRY_BUSH.indexOf(id);
+    if (bush >= 0 && bush < 3) { this.world.setBlock(x, y, z, B.BERRY_BUSH[bush + 1], 'player'); this.effect('happy', x + 0.5, y + 0.5, z + 0.5, 8); return true; }
+    const stem = B.STEM_STAGE[id];
+    if (stem >= 0) {
+      if (stem < 3) this.world.setBlock(x, y, z, B.stemStages(id)[Math.min(3, stem + 1 + Math.floor(Math.random() * 2))], 'player');
+      else if (!this.setFruit(x, y, z, id)) return false;
+      this.effect('happy', x + 0.5, y + 0.4, z + 0.5, 8);
       return true;
     }
     const stages = B.cropStages(id);
@@ -4895,7 +5053,47 @@ export class Game implements EntityHost, PrecipSource {
     }
   }
 
+  /** 2.38: a sapling becomes a tree if there is room above it (and nobody is standing in the way). */
+  private growSapling(x: number, y: number, z: number, id: number): boolean {
+    const p = this.player;
+    if (Math.abs(p.x - x - 0.5) < 0.9 && Math.abs(p.z - z - 0.5) < 0.9 && p.y > y - 2 && p.y < y + 10) return false;
+    if (!growTree(this.world, x, y, z, SAPLING_KIND.get(id)!)) return false;
+    this.sound('place:grass', x + 0.5, y + 1, z + 0.5, 0.9, 0.7);
+    if (Math.hypot(p.x - x, p.z - z) < 24) this.progress.grant('replant');
+    return true;
+  }
+
+  /** A grown stem sets one fruit on soil beside it; no more until that one is taken. */
+  private setFruit(x: number, y: number, z: number, stem: number): boolean {
+    const fruit = B.PUMPKIN_STEM.includes(stem) ? B.PUMPKIN : B.MELON, w = this.world;
+    const sides = ([[1, 0], [-1, 0], [0, 1], [0, -1]] as const).map(([dx, dz]) => [x + dx, z + dz] as const);
+    if (sides.some(([a, c]) => w.getBlock(a, y, c) === fruit)) return false;
+    const room = sides.filter(([a, c]) => { const g = w.getBlock(a, y - 1, c); return (w.getBlock(a, y, c) === B.AIR || w.getBlock(a, y, c) === B.TALL_GRASS) && (g === B.GRASS || g === B.DIRT || g === B.MUD || B.IS_FARMLAND(g)) && !(Math.abs(this.player.x - a - 0.5) < 0.8 && Math.abs(this.player.z - c - 0.5) < 0.8 && Math.abs(this.player.y - y) < 1.9); });
+    if (!room.length) return false;
+    const [a, c] = room[Math.floor(Math.random() * room.length)];
+    w.setBlock(a, y, c, fruit, 'growth');
+    return true;
+  }
+
+  private pickBerries(x: number, y: number, z: number): void {
+    this.world.setBlock(x, y, z, B.BERRY_BUSH[1], 'player');
+    const s = makeStack('berries', 2 + Math.floor(Math.random() * 2)), left = this.giveItem(s);
+    if (left) this.scatter(s, x + 0.5, y + 0.6, z + 0.5);
+    this.sound('break:grass', x + 0.5, y + 0.5, z + 0.5, 0.7, 1.3);
+    this.progress.grant('berries');
+  }
+
   randomTick(x: number, y: number, z: number, id: number): void {
+    const light = () => { const l = this.world.getLight(x, y, z); return Math.max(l >> 4, l & 15) >= 9; };
+    if (SAPLING_KIND.has(id)) { if (Math.random() < 0.16 && light()) this.growSapling(x, y, z, id); return; }
+    const bush = B.BERRY_BUSH.indexOf(id);
+    if (bush >= 0) { if (bush < 3 && Math.random() < 0.3 && light()) this.world.setBlock(x, y, z, B.BERRY_BUSH[bush + 1], 'growth'); return; }
+    if (B.HIVE_STAGE[id] >= 0) { this.tickHive(x, y, z); return; }
+    if (B.TURTLE_EGGS.includes(id)) { this.tickEggs(x, y, z, id); return; }
+    if (B.STEM_STAGE[id] >= 0) {
+      if (Math.random() < 0.35 && light()) { if (B.STEM_STAGE[id] < 3) this.world.setBlock(x, y, z, B.stemStages(id)[B.STEM_STAGE[id] + 1], 'growth'); else this.setFruit(x, y, z, id); }
+      return;
+    }
     if (B.CROP_STAGE[id] >= 0) {
       const below = this.world.getBlock(x, y - 1, z);
       if (!B.IS_FARMLAND(below)) return;
@@ -4913,7 +5111,7 @@ export class Game implements EntityHost, PrecipSource {
       const above = this.world.getBlock(x, y + 1, z);
       if (wet && id === B.FARMLAND) this.world.setBlock(x, y, z, B.FARMLAND_MOIST, 'growth');
       else if (!wet && id === B.FARMLAND_MOIST) this.world.setBlock(x, y, z, B.FARMLAND, 'growth');
-      else if (!wet && B.CROP_STAGE[above] < 0 && Math.random() < 0.15) this.world.setBlock(x, y, z, B.DIRT, 'growth');
+      else if (!wet && B.CROP_STAGE[above] < 0 && B.STEM_STAGE[above] < 0 && Math.random() < 0.15) this.world.setBlock(x, y, z, B.DIRT, 'growth');
     }
   }
 
@@ -5306,6 +5504,7 @@ export class Game implements EntityHost, PrecipSource {
     this.spawnerFigures.update(this.spawners, cam.position, (x, y, z) => this.brightnessAt(x, y, z), this.paused ? 0 : dt);
     const handLight = this.brightnessAt(p.x, p.eyeY, p.z);
     this.hand.root.visible = this.sleepTicks === 0 && !third;   // no hand while lying in bed
+    this.races.render(a);
     this.hand.update(a, walk, bobAmt * 2.2, handLight, this.fovCurrent);
     this.drawFishLine(cam, a);
 
@@ -5313,7 +5512,7 @@ export class Game implements EntityHost, PrecipSource {
     const al = eng.audio.listener;
     al.x = cam.position.x; al.y = cam.position.y; al.z = cam.position.z; al.yaw = p.yaw;
 
-    r.render(!ui.get().hideHud && !p.dead);
+    r.render(!ui.get().hideHud && !p.dead && !this.battles.active);
 
     // ---- debug overlay (4 Hz)
     this.debugTimer += dt;
@@ -5324,6 +5523,9 @@ export class Game implements EntityHost, PrecipSource {
   }
 
   // ======================================================================= HUD
+  /** Something put things into, or took them out of, the container on screen. */
+  refreshScreen(): void { if (this.screen) this.pushHud(true); }
+
   pushHud(force: boolean): void {
     const p = this.player;
     const hud = {

@@ -287,7 +287,7 @@ export function meshChunk(chunks: Uint16Array[], greedy: boolean, prevLight: (Ui
               const merge = faceCorners(pi, f);
               if (merge !== 0 && greedy) {
                 const a = cornerAo, sk = cornerSky, bl = cornerBlk;
-                maskA[m] = 1 | (layer << 1) | ((a[0] | (a[1] << 2) | (a[2] << 4) | (a[3] << 6)) << 9) | (merge << 19);
+                maskA[m] = 1 | ((layer & 255) << 1) | ((layer >> 8) << 23) | ((a[0] | (a[1] << 2) | (a[2] << 4) | (a[3] << 6)) << 9) | (merge << 19);
                 maskB[m] = sk[0] | (sk[1] << 6) | (sk[2] << 12) | (sk[3] << 18);
                 maskC[m] = bl[0] | (bl[1] << 6) | (bl[2] << 12) | (bl[3] << 18);
                 any = true;
@@ -307,7 +307,7 @@ export function meshChunk(chunks: Uint16Array[], greedy: boolean, prevLight: (Ui
               const s4 = sky[front] * 4, b4 = lava ? 60 : blk[front] * 4;
               const layer = lava ? LAVA_LAYER : WATER_LAYER;
               if (greedy) {
-                maskA[m] = 1 | (layer << 1) | (0xff << 9) | (3 << 19) | ((lava ? 0 : 1) << 21) | (lowered << 22);
+                maskA[m] = 1 | ((layer & 255) << 1) | ((layer >> 8) << 23) | (0xff << 9) | (3 << 19) | ((lava ? 0 : 1) << 21) | (lowered << 22);
                 maskB[m] = s4 | (s4 << 6) | (s4 << 12) | (s4 << 18);
                 maskC[m] = b4 | (b4 << 6) | (b4 << 12) | (b4 << 18);
                 any = true;
@@ -342,7 +342,7 @@ export function meshChunk(chunks: Uint16Array[], greedy: boolean, prevLight: (Ui
               }
             }
             for (let hh = 0; hh < h; hh++) maskA.fill(0, m + hh * dimU, m + hh * dimU + w);
-            const layer = (ka >> 1) & 255;
+            const layer = ((ka >> 1) & 255) | (((ka >> 23) & 7) << 8);
             const aoBits = (ka >> 9) & 255;
             const isWater = (ka >> 21) & 1;
             const lowered = ((ka >> 22) & 1) === 1;

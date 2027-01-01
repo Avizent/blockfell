@@ -13,7 +13,7 @@ export const FARM_FOOD: Partial<Record<MobType, string[]>> = {
   chicken: ['wheat_seeds'],
   sporecap: ['sporecap'],
 };
-export const FARM_TYPES: MobType[] = ['pig', 'cow', 'sheep', 'chicken', 'sporecap'];
+export const FARM_TYPES: MobType[] = ['pig', 'cow', 'sheep', 'chicken', 'sporecap', 'penguin', 'turtle'];
 /** A young one grows up in 10 minutes (its food makes it quicker). */
 export const FARM_GROW_TICKS = 12000;
 const LOVE_TICKS = 600;
@@ -172,7 +172,8 @@ export class FarmAnimal extends Mob {
     const q = this.partner!;
     const dist = this.moveTo(host, q.x, q.z, 1.0, 1.0);
     if (dist < 1.4 + this.width / 2 && Math.abs(q.y - this.y) < 1.5 && this.id < q.id) {
-      const baby = host.spawnMob?.(this.mobType, (this.x + q.x) / 2, Math.max(this.y, q.y), (this.z + q.z) / 2);
+      const laid = this.bear(host);
+      const baby = laid ? null : host.spawnMob?.(this.mobType, (this.x + q.x) / 2, Math.max(this.y, q.y), (this.z + q.z) / 2);
       if (baby instanceof FarmAnimal) {
         baby.makeBaby();
         baby.yaw = this.yaw;
@@ -188,6 +189,9 @@ export class FarmAnimal extends Mob {
     }
     this.swimAndMove(host);
   }
+
+  /** 2.43: turtles lay eggs instead; true if that is what happened. */
+  protected bear(_host: EntityHost): boolean { return false; }
 
   /** What the young one gets from its parents (sheep: the colour of their wool). */
   protected inherit(_baby: FarmAnimal, _other: FarmAnimal): void {}

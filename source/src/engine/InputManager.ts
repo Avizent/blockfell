@@ -21,6 +21,8 @@ export class InputManager {
   gameFocus = false;
   /** On-screen touch controls are in use (no pointer lock; see ui/TouchControls). */
   touchMode = false;
+  /** 2.38: a game controller is in use (no pointer lock either; see engine/Gamepad). */
+  padMode = false;
   /** Analog movement from the on-screen joystick, or null when it isn't held. */
   stick: { forward: number; strafe: number; sprint: boolean } | null = null;
   /** The on-screen Sneak button is switched on. */
@@ -44,7 +46,7 @@ export class InputManager {
   }
 
   requestLock(): void {
-    if (this.touchMode) return;   // fingers, not a captured mouse
+    if (this.touchMode || this.padMode) return;   // fingers or a controller, not a captured mouse
     if (document.pointerLockElement === this.target) return;
     try {
       const r = (this.target.requestPointerLock as unknown as (o?: object) => Promise<void> | void).call(this.target, { unadjustedMovement: false });

@@ -32,7 +32,7 @@ export function needsSupport(id: number): boolean {
   if (id === B.CACTUS) return true;
   const d = B.getBlock(id);
   return d.shape === 'door' || d.shape === 'bed' || d.shape === 'ladder' || d.shape === 'sign' || d.shape === 'wall_sign' || d.shape === 'lantern'
-    || d.shape === 'rail' || d.shape === 'bunting' || d.shape === 'cake' || d.shape === 'carpet' || d.shape === 'banner' || id === B.BALLOONS;
+    || d.shape === 'rail' || d.shape === 'bunting' || d.shape === 'cake' || d.shape === 'carpet' || d.shape === 'delay' || d.shape === 'banner' || id === B.BALLOONS;
 }
 
 /** Facing that points out of a clicked side face (east, west, south, north), or null for top/bottom. */
@@ -44,6 +44,8 @@ export function faceFacing(face: number): B.Facing | null {
 export function partnerOf(id: number, x: number, y: number, z: number): [number, number, number] | null {
   const d = B.getBlock(id);
   if (d.shape === 'door') return d.half === 'lower' ? [x, y + 1, z] : [x, y - 1, z];
+  const push = B.PUSHER_INFO.get(id);
+  if (push) { const [dx, dy, dz] = B.DIR6[push.d], s = push.part === 'out' ? 1 : push.part === 'head' ? -1 : 0; return s ? [x + dx * s, y + dy * s, z + dz * s] : null; }
   if (d.shape === 'bed' && d.facing) {
     const [fx, fz] = B.FACING_VEC[d.facing];
     return d.half === 'foot' ? [x + fx, y, z + fz] : [x - fx, y, z - fz];
@@ -55,7 +57,7 @@ export function supportOk(world: World, id: number, x: number, y: number, z: num
   const below = world.getBlock(x, y - 1, z);
   const d = B.getBlock(id);
   if (id === B.DEAD_BUSH) return SAND_LIKE.has(below) || B.TERRACOTTA.includes(below);
-  if (B.CROP_STAGE[id] >= 0) return B.IS_FARMLAND(below);
+  if (B.CROP_STAGE[id] >= 0 || B.STEM_STAGE[id] >= 0) return B.IS_FARMLAND(below);
   if (id === B.GLOWCAP || id === B.STARBLOOM || id === B.BALLOONS) return solidTop(below);   // 2.0/2.2/2.4: any solid floor
   if (d.shape === 'bunting') return B.IS_SOLID[world.getBlock(x, y + 1, z)] === 1;   // hangs from the block above
   if (id === B.STRING_LIGHTS) return B.IS_SOLID[world.getBlock(x, y + 1, z)] === 1;   // 2.27: string lights hang from a ceiling
@@ -102,7 +104,7 @@ function blocked(world: World, cellBlock: number, x: number, y: number, z: numbe
  * outside the world. Handles orientation (furnaces, stairs, doors, beds, wall
  * torches), slab halves and joining two slabs into a full block.
  */
-export function resolvePlacement(world: World, hit: RayHit, itemBlock: number, playerBox: AABB, yaw: number, entityBoxes: AABB[]): PlacementResult | null {
+export function resolvePlacement(world: World, hit: RayHit, itemBlock: number, playerBox: AABB, yaw: number, entityBoxes: AABB[], pitch = 0): PlacementResult | null {
   const itemDef = B.getBlock(itemBlock);
   const look = lookFacing(yaw);
   const hitFrac = hit.hy - Math.floor(hit.hy);
@@ -152,7 +154,7 @@ export function resolvePlacement(world: World, hit: RayHit, itemBlock: number, p
       if (ld.shape === 'door' && ld.facing === look && ld.hinge === 'l') hinge = 'r';        // make a double door
       else if (rd.shape === 'door' && rd.facing === look && rd.hinge === 'r') hinge = 'l';
       else hinge = (hit.hx - (x + 0.5)) * lx + (hit.hz - (z + 0.5)) * lz > 0 ? 'l' : 'r';
-      const lower = B.doorId('lower', look, false, hinge), upper = B.doorId('upper', look, false, hinge);
+      const lower = B.doorId('lower', look, false, hinge, itemDef.variantOf!), upper = B.doorId('upper', look, false, hinge, itemDef.variantOf!);
       if (blocked(world, lower, x, y, z, playerBox, entityBoxes) || blocked(world, upper, x, y + 1, z, playerBox, entityBoxes)) return null;
       return { x, y, z, block: lower, all: [{ x, y, z, block: lower }, { x, y: y + 1, z, block: upper }] };
     }
@@ -165,6 +167,13 @@ export function resolvePlacement(world: World, hit: RayHit, itemBlock: number, p
       if (blocked(world, foot, x, y, z, playerBox, entityBoxes) || blocked(world, head, hx, y, hz, playerBox, entityBoxes)) return null;
       return { x, y, z, block: foot, all: [{ x, y, z, block: foot }, { x: hx, y, z: hz, block: head }] };
     }
+    case 'delay': block = B.delayId(look, 0, false); break;      // sends the signal away from you
+    case 'pusher': {                                            // its face is towards you, or up or down if you look steeply
+      const d = pitch < -0.9 ? 2 : pitch > 0.9 ? 3 : B.FACE_OF[B.OPPOSITE[look]];
+      block = B.pusherId(B.PUSHER_INFO.get(itemBlock)!.sticky, 'in', d);
+      break;
+    }
+    case 'collector': block = B.collectorId(hit.face === 2 || hit.face === 3 ? 3 : B.opposite6(hit.face)); break;   // points into the block you clicked
     case 'ladder': {
       const f = faceFacing(hit.face) ?? B.OPPOSITE[look];
       block = B.LADDERS[f];

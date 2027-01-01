@@ -105,6 +105,9 @@ const TRADER_ALWAYS: O[] = [
   sell(2, 'milk_bucket', 1, undefined, 3),
   buy('feather', 12, 1, 6),
 ];
+const TRADER_GREEN: O[] = [   // 2.38: one thing for the garden, so older worlds can start too
+  sell(1, 'pumpkin_seeds', 3, undefined, 3), sell(1, 'melon_seeds', 3, undefined, 3), sell(2, 'berry_bush', 2, undefined, 3), sell(1, 'sapling_oak', 3, undefined, 3), sell(1, 'sapling_birch', 3, undefined, 3), sell(1, 'sapling_spruce', 3, undefined, 3),
+];
 const TRADER_RARE: O[] = [
   sell(12, 'treasure_map', 1, undefined, 1),
   sell(9, 'disc_jig', 1, undefined, 1),
@@ -128,7 +131,7 @@ const TRADER_RARE: O[] = [
 ];
 export function traderTrades(rng: () => number): Trade[] {
   const rare = [...TRADER_RARE].sort(() => rng() - 0.5).slice(0, 4);
-  return [...TRADER_ALWAYS, ...rare].map((o) => ({
+  return [...TRADER_ALWAYS, TRADER_GREEN[Math.floor(rng() * TRADER_GREEN.length)], ...rare].map((o) => ({
     cost: o.cost, cost2: o.cost2, result: o.result, ench: o.ench, uses: 0, maxUses: o.max ?? 4, xp: 2, tier: 1,
   }));
 }

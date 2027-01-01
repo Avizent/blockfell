@@ -19,7 +19,7 @@ import {
 /** 2.22: low ground this damp (humidity noise) becomes a swamp, at generator version 15 and later. */
 const SWAMP_HUMIDITY = 0.02;
 
-export const GEN_VERSION = 17;   // 17 = 2.36 Dragon Roosts in the mountains; 16 = 2.30 village chapels (flat stone chapel with a Chapel Altar); 15 = 2.22 swamp biome (mud, low wet ground); 14 = 2.21 villages in the Reedwood Thicket and the spore swamp (jungle and swamp villagers); 13 = 2.21 gold, redstone, lapis and diamond ore, and granite/diorite/andesite; 12 = 2.20 Reedwood Thicket (bamboo) and the Sunken Delve; 11 = 2.16 mine pit-heads (ladder shafts to the surface); 10 = 2.15 mineshafts; 9 = 2.14 Powder Snow pits; 8 = 2.11 buried treasure
+export const GEN_VERSION = 19;   // 19 = 2.43 bee hives under oak and birch trees; 18 = 2.38 wild pumpkins, melons and berry bushes; 17 = 2.36 Dragon Roosts in the mountains; 16 = 2.30 village chapels (flat stone chapel with a Chapel Altar); 15 = 2.22 swamp biome (mud, low wet ground); 14 = 2.21 villages in the Reedwood Thicket and the spore swamp (jungle and swamp villagers); 13 = 2.21 gold, redstone, lapis and diamond ore, and granite/diorite/andesite; 12 = 2.20 Reedwood Thicket (bamboo) and the Sunken Delve; 11 = 2.16 mine pit-heads (ladder shafts to the surface); 10 = 2.15 mineshafts; 9 = 2.14 Powder Snow pits; 8 = 2.11 buried treasure
 
 /** 2.19: the shape of an overworld: the usual one, a Flat plain, or an archipelago of Islands. */
 export type WorldType = 'default' | 'flat' | 'islands';
@@ -461,6 +461,8 @@ export class TerrainGenerator implements DimensionGenerator {
       const b = blocks[i];
       if (b === B.AIR || b === B.TALL_GRASS || b === B.FLOWER_RED || b === B.FLOWER_YELLOW || b === B.FLOWER_BLUE || b === B.FLOWER_WHITE) blocks[i] = LEAF;
     };
+    // 2.43: now and then a hive hangs beside the trunk, just under the leaves
+    if (this.version >= 19 && th >= 5 && (hsh >>> 11) % 40 === 0 && lx >= 1 && lx <= 14 && lz >= 0 && lz < 16 && blocks[localIndex(lx + 1, top - 3, lz)] === B.AIR) blocks[localIndex(lx + 1, top - 3, lz)] = B.BEE_HIVE[1];
     let bit = 0;
     for (let yy = top - 2; yy <= top + 1; yy++) {
       const r = yy <= top - 1 ? 2 : 1;
@@ -808,6 +810,17 @@ export class TerrainGenerator implements DimensionGenerator {
           blocks[j] = B.BAMBOO;
         }
         continue;
+      }
+      if (this.version >= 18 && r > 0.9 && col.height > SEA_LEVEL) {
+        // 2.38: now and then a small patch of pumpkins (plains, birch), melons (warm woods) or berry bushes (forest, taiga)
+        const px = Math.floor((cx * 16 + lx) / 9), pz = Math.floor((cz * 16 + lz) / 9), q = hashFloat(this.seed, px, pz, 0x38a);
+        if (q < 0.04 && r > 0.94) {
+          const b = col.biome;
+          if (b === BIOME_REEDWOOD || b === BIOME_SWAMP) blocks[i] = B.MELON;
+          else if (b === BIOME_PLAINS || b === BIOME_BIRCH) blocks[i] = q < 0.02 ? B.PUMPKIN : B.BERRY_BUSH[3];
+          else if (b === BIOME_FOREST || b === BIOME_TAIGA) blocks[i] = B.BERRY_BUSH[3];
+          if (blocks[i] !== B.AIR) continue;
+        }
       }
       if (r < biome.flowerChance) {
         const cluster = this.surfaceNoise.noise2((cx * 16 + lx) / 24, (cz * 16 + lz) / 24);

@@ -7,6 +7,9 @@ import { TuneEditor } from './ui/TuneEditor';
 import { OptionsScreen, PauseMenu, DeathScreen, AdvancementsScreen, StatsScreen, LedgerScreen, SleepScreen, SignEditor, MapScreen, NameTagScreen } from './ui/GameMenus';
 import { HUD, Toasts } from './ui/HUD';
 import { SurvivalInventory, CraftingTableScreen, ChestScreen, BagScreen, TreeScreen, FurnaceScreen, BrewingScreen, CreativeScreen, RuneTableScreen, TradeScreen } from './ui/InventoryUI';
+import { QuestLog, QuestScreen } from './ui/QuestScreen';
+import { RaceScreen } from './ui/RaceScreen';
+import { BattleScreen } from './ui/BattleScreen';
 import { engine } from './engine/Engine';
 import { TouchControls, RotateHint } from './ui/TouchControls';
 
@@ -49,6 +52,11 @@ export function App() {
           {overlay === 'chest' && <ChestScreen />}
           {overlay === 'bag' && <BagScreen />}
           {overlay === 'launcher' && <BagScreen title="Launcher" />}
+          {overlay === 'quest' && <QuestScreen />}
+          {overlay === 'quests' && <QuestLog />}
+          {overlay === 'race' && <RaceScreen />}
+          {overlay === 'battle' && <BattleScreen />}
+          {overlay === 'collector' && <BagScreen title="Collector" />}
           {overlay === 'tree' && <TreeScreen />}
           {overlay === 'furnace' && <FurnaceScreen />}
           {overlay === 'brewing' && <BrewingScreen />}

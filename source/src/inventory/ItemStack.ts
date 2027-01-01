@@ -17,6 +17,8 @@ export interface ItemStack {
   tune?: import('./tunes').Tune;
   /** 2.37: the Sky Rocket a crossbow is loaded with: its tier and its Burst Charge's item id. */
   rocket?: { tier: number; charge?: string };
+  /** 2.41: the second element of a Dragon Egg from mixed parents. */
+  mix?: string;
   /** 2.4: what a Party Bag holds (nine slots; null = empty). */
   bag?: Slot[];
 }
@@ -55,7 +57,7 @@ function sameRunes(a: ItemStack, b: ItemStack): boolean {
 
 /** Two stacks can merge if they are the same item with no per-item state. */
 export function stacksMatch(a: Slot, b: Slot): boolean {
-  return !!a && !!b && a.id === b.id && (a.damage ?? 0) === (b.damage ?? 0) && sameRunes(a, b) && !a.map && !b.map && a.color === b.color && !a.bag && !b.bag && !a.tune && !b.tune;
+  return !!a && !!b && a.id === b.id && (a.damage ?? 0) === (b.damage ?? 0) && sameRunes(a, b) && !a.map && !b.map && a.color === b.color && a.mix === b.mix && !a.bag && !b.bag && !a.tune && !b.tune;
 }
 
 /**

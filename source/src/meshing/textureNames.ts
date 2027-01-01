@@ -78,6 +78,15 @@ const base = [
   'dragon_nest', 'sponge', 'wet_sponge',
   // 2.37: redstone dust, dark and live; a pressed plate; the Launcher
   'wire_off', 'wire_on', 'wire_plate', 'launcher_front', 'launcher_top',
+  // 2.38: saplings, pumpkins, melons, berries
+  'sapling_oak', 'sapling_birch', 'sapling_spruce', 'stem_0', 'stem_1', 'stem_2', 'stem_3', 'pumpkin_side', 'pumpkin_top', 'pumpkin_face', 'melon_side', 'melon_top',
+  'berry_0', 'berry_1', 'berry_2', 'berry_3',
+  // 2.39: more signal parts
+  'iron_door_lower', 'iron_door_upper', 'lamp_off', 'lamp_on', 'delay_off', 'delay_on', 'pusher_face', 'pusher_sticky', 'pusher_side', 'pusher_back', 'pusher_rod', 'collector_side', 'collector_top',
+  // 2.41
+  'race_flag',
+  // 2.43
+  'hive_side', 'hive_full', 'hive_top', 'turtle_egg_0', 'turtle_egg_1', 'turtle_egg_2', 'wax', 'wax_flame',
 ];
 
 export const TEXTURE_NAMES: string[] = [

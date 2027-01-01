@@ -576,3 +576,22 @@ html.touch .map-compass { left: calc(62px + env(safe-area-inset-left)); top: cal
 .recent-card.short .pic { height: 18rem; }
 .recent-card .nm { font-size: 9rem; line-height: 11rem; margin-top: 2rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .recent-card .when { font-size: 7rem; line-height: 9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* 2.38: the pointer a game controller moves in menus */
+#pad-pointer { position: fixed; left: 0; top: 0; width: 0; height: 0; z-index: 9999; pointer-events: none; }
+#pad-pointer::before { content: ''; position: absolute; left: -13px; top: -13px; width: 20px; height: 20px; border: 3px solid #fff; border-radius: 50%; background: rgba(90, 190, 255, .45); box-shadow: 0 0 0 2px rgba(0, 0, 0, .65), 0 2px 8px rgba(0, 0, 0, .5); }
+/* 2.40: Wildling battles */
+.screen.battle { align-items: stretch; padding: 6rem; }
+.battle-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 6rem; }
+.battle-card { width: 124rem; padding: 4rem 5rem; background: rgba(16, 14, 24, .78); border: 1rem solid rgba(255, 255, 255, .28); border-radius: 2rem; }
+.battle-row { display: flex; justify-content: space-between; align-items: center; gap: 4rem; white-space: pre; } .battle-row.small { margin-top: 2rem; }
+.battle-bar { height: 5rem; margin-top: 2rem; background: #1a1a1f; border: 1rem solid #000; } .battle-bar > div { height: 100%; transition: width .35s; }
+.battle-el { padding: 0 3rem; border-radius: 2rem; color: #fff; text-shadow: 1rem 1rem 0 rgba(0, 0, 0, .55); }
+.battle-left { align-self: flex-end; margin-top: 2rem; }
+.battle-box { width: 100%; max-width: 380rem; align-self: center; padding: 5rem; background: rgba(16, 14, 24, .84); border: 1rem solid rgba(255, 255, 255, .28); border-radius: 2rem; }
+.battle-log { min-height: 30rem; margin-bottom: 4rem; display: flex; flex-direction: column; justify-content: flex-end; gap: 1rem; overflow-wrap: anywhere; }
+.battle-moves { display: grid; grid-template-columns: repeat(auto-fit, minmax(108rem, 1fr)); gap: 3rem; } .battle-moves .btn { width: 100%; }
+/* 2.42: quests */
+.quest-page { margin: auto; gap: 5rem; align-items: center; } .quest-text { max-width: 250rem; text-align: center; } .quest-reward { color: #e8d9a0; max-width: 280rem; text-align: center; }
+.quest-row { width: 300rem; max-width: 100%; padding: 5rem; display: flex; flex-direction: column; gap: 2rem; background: rgba(0, 0, 0, .38); } .quest-row .quest-reward { text-align: left; }
+.quest-track { position: absolute; left: 6rem; max-width: 150rem; padding: 2rem 4rem; background: rgba(0, 0, 0, .34); color: #e6e6e6; text-shadow: 1rem 1rem 0 rgba(0, 0, 0, .6); pointer-events: none; } .quest-track .ready { color: #ffd23c; }

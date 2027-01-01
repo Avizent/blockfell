@@ -1,5 +1,6 @@
 import { Renderer } from './Renderer';
 import { InputManager } from './InputManager';
+import { GamepadInput } from './Gamepad';
 import { GameLoop } from './GameLoop';
 import { MenuPanorama } from './MenuPanorama';
 import type { EngineServices } from './services';
@@ -96,6 +97,16 @@ export class Engine implements EngineServices {
     window.addEventListener('resize', () => this.applyGuiScale());
     this.input.onLockChange = (locked) => this.onLockChange(locked);
     this.input.onKey = (code, e) => this.onKey(code, e);
+    this.gamepad = new GamepadInput(this.input, {
+      key: (code) => {
+        if (this.onKey(code, { repeat: false } as KeyboardEvent) || code !== 'Escape') return;
+        // title screens: the button that goes back
+        const b = [...document.querySelectorAll<HTMLElement>('.ui-root button, .ui-root .btn')].find((q) => /^(back|cancel|done)/i.test(q.textContent?.trim() ?? ''));
+        b?.click();
+      },
+      mode: (on) => this.setPadMode(on),
+      pause: () => { const s = ui.get(); if (s.screen === 'game' && s.overlay === null && this.game && !this.game.player.dead) this.openOverlay('pause'); },
+    });
     this.renderer.canvas.addEventListener('mousedown', () => {
       this.audio.unlock();
       const s = ui.get();
@@ -147,6 +158,19 @@ export class Engine implements EngineServices {
 
   // ------------------------------------------------------------------ gui scale
   /** Turns the on-screen touch controls on or off (Options, or automatically on phones and tablets). */
+  gamepad!: GamepadInput;
+  private unlockedBefore = false;
+  /** 2.38: a controller was picked up (or put down for the mouse, keys or a finger). */
+  private setPadMode(on: boolean): void {
+    if (this.input.padMode === on) return;
+    if (on) { this.unlockedBefore = this.input.allowUnlocked; this.input.allowUnlocked = true; }
+    this.input.padMode = on;
+    if (on) this.input.exitLock();
+    else { this.input.allowUnlocked = this.unlockedBefore; if (!this.input.touchMode) this.input.sneakLatch = false; }
+    ui.set({ pad: on });
+    this.updateFocus();
+  }
+
   applyTouchMode(): void {
     const on = wantsTouch(this.options.touchControls);
     const was = this.input.touchMode;
@@ -228,7 +252,7 @@ export class Engine implements EngineServices {
       return;
     }
     if (this.game && s.screen === 'game') {
-      this.game.paused = s.overlay === 'pause' || s.overlay === 'options' || s.overlay === 'advancements' || s.overlay === 'stats';
+      this.game.paused = s.overlay === 'pause' || s.overlay === 'options' || s.overlay === 'advancements' || s.overlay === 'stats' || s.overlay === 'quests';
       this.game.frame(dt, alpha);
       return;
     }
@@ -522,7 +546,9 @@ export class Engine implements EngineServices {
   closeOverlay(): void {
     const s = ui.get();
     if (s.overlay === 'theend') { this.finishTheEnd(); return; }
-    if (this.game && (s.overlay === 'inventory' || s.overlay === 'creative' || s.overlay === 'crafting' || s.overlay === 'furnace' || s.overlay === 'brewing' || s.overlay === 'chest' || s.overlay === 'bag' || s.overlay === 'tree' || s.overlay === 'launcher' || s.overlay === 'runes' || s.overlay === 'trade')) {
+    if (s.overlay === 'battle') this.game?.battles.finish();
+    if (s.overlay === 'quest') this.game?.quests.close();
+    if (this.game && (s.overlay === 'inventory' || s.overlay === 'creative' || s.overlay === 'crafting' || s.overlay === 'furnace' || s.overlay === 'brewing' || s.overlay === 'chest' || s.overlay === 'bag' || s.overlay === 'tree' || s.overlay === 'launcher' || s.overlay === 'collector' || s.overlay === 'runes' || s.overlay === 'trade')) {
       this.game.closeScreen();
     }
     if (this.game && s.overlay === 'sleep') { ui.set({ overlay: null }); this.game.wake(false); }
@@ -535,7 +561,7 @@ export class Engine implements EngineServices {
     this.updateFocus();
   }
 
-  openBlockScreen(x: number, y: number, z: number, kind: 'crafting' | 'furnace' | 'chest' | 'runes' | 'brewing' | 'tree' | 'launcher'): void {
+  openBlockScreen(x: number, y: number, z: number, kind: 'crafting' | 'furnace' | 'chest' | 'runes' | 'brewing' | 'tree' | 'launcher' | 'collector'): void {
     if (!this.game) return;
     this.game.openBlockUI(x, y, z, kind);
     this.input.exitLock();
@@ -581,12 +607,12 @@ export class Engine implements EngineServices {
     if (s.screen !== 'game' || !this.game) return false;
     if (e.repeat && code !== 'F3') return false;
     const o = s.overlay;
-    const containerOpen = o === 'inventory' || o === 'creative' || o === 'crafting' || o === 'furnace' || o === 'brewing' || o === 'chest' || o === 'bag' || o === 'tree' || o === 'launcher' || o === 'runes' || o === 'trade' || o === 'map';
+    const containerOpen = o === 'inventory' || o === 'creative' || o === 'crafting' || o === 'furnace' || o === 'brewing' || o === 'chest' || o === 'bag' || o === 'tree' || o === 'launcher' || o === 'collector' || o === 'runes' || o === 'trade' || o === 'map';
     if (code === 'Escape') {
       if (o === 'death') return true;
       // the Esc press that released pointer lock already opened the pause menu
       if (o === 'pause' && performance.now() - this.lastLockChange < 250) return true;
-      if (o === 'options' || o === 'advancements' || o === 'stats') { ui.set({ overlay: 'pause' }); return true; }
+      if (o === 'options' || o === 'advancements' || o === 'stats' || o === 'quests') { ui.set({ overlay: 'pause' }); return true; }
       if (o !== null) { this.closeOverlay(); return true; }
       this.openOverlay('pause');
       return true;

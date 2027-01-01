@@ -13,7 +13,7 @@ import type { Slot } from '../inventory/ItemStack';
 /** The colour plain (undyed) leather is tinted with. */
 export const LEATHER_TINT = 0xa66a3e;
 
-type Mat = 'leather' | 'iron' | 'wings' | 'moth' | 'party' | 'santa';
+type Mat = 'leather' | 'iron' | 'wings' | 'moth' | 'party' | 'santa' | 'shell';
 /** The colour a Party Hat is tinted with when it hasn't been dyed. */
 export const PARTY_TINT = 0xa862e8;
 /** One box of a piece: which humanoid part it sits on, its box, and how much bigger than the part it is drawn. */
@@ -72,7 +72,14 @@ function santaShells(): Shell[] {
   ];
 }
 
+/** 2.43: the Shell Cap - a low teal dome with a pale rim. */
+function shellCap(): Shell[] {
+  const part = (name: string, size: [number, number, number], from: [number, number, number], base: string): Shell => ({ on: 'head', grow: 1, def: { name, size, pivot: [0, 0, 0], from, base, noise: 0.07, paint: (p) => { p.px('top', 1, 1, '#5cc0a0', 2, 2); p.px('top', size[0] - 3, 1, '#5cc0a0', 2, 2); p.px('top', 3, size[2] - 4, '#5cc0a0', 2, 2); } } });
+  return [part('a_shell_rim', [10, 1, 10], [-5, 6, -5], '#d8c48a'), part('a_shell1', [9, 2, 9], [-4.5, 7, -4.5], '#2f8a78'), part('a_shell2', [6, 1, 6], [-3, 9, -3], '#2f8a78')];
+}
+
 function shells(mat: Mat, slot: number): Shell[] {
+  if (mat === 'shell') return shellCap();
   if (mat === 'santa') return santaShells();
   if (mat === 'wings') return wingShells();
   if (mat === 'moth') return wingShells(true);
@@ -183,6 +190,7 @@ function materialOf(id: string): Mat | null {
   if (id === 'moth_wings') return 'moth';
   if (id === 'party_hat') return 'party';
   if (id === 'santa_hat') return 'santa';
+  if (id === 'shell_cap') return 'shell';
   if (id.startsWith('leather_')) return 'leather';
   if (id.startsWith('iron_')) return 'iron';
   return null;

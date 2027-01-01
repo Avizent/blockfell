@@ -40,6 +40,15 @@ export type WildFeed = 'healed' | 'full' | 'no';
 export class Wildling extends Mob {
   caught = false;
   sitting = false;
+  /** 2.40: battles. A wild one is found at level 1 to 5, mostly low; a caught one grows by winning. */
+  level = 1 + Math.floor(Math.random() * Math.random() * 4.6);
+  xp = 0;
+  /** In a battle: it stands where it is put. */
+  battling = false;
+  /** Belongs to a villager for the length of a battle; never saved. */
+  trainer = false;
+  /** Ticks a beaten wild one is too tired to run. */
+  daze = 0;
   private power = 120 + Math.floor(Math.random() * 120);
   private noticed = false;
   private chirp = 300 + Math.floor(Math.random() * 500);
@@ -50,7 +59,7 @@ export class Wildling extends Mob {
   }
 
   get kind(): WildKind { return this.mobType as WildKind; }
-  get maxHealth(): number { return this.caught ? this.spec.health + CAUGHT_BONUS : this.spec.health; }
+  get maxHealth(): number { return this.caught ? this.spec.health + CAUGHT_BONUS + (this.level - 1) * 2 : this.spec.health; }
 
   /** Chance (0..1) that a Capture Orb holds this creature: better the more hurt it is. */
   /** 2.29: `bonus` is the typed-orb change (see Elements.orbCatchBonus). */
@@ -144,7 +153,7 @@ export class Wildling extends Mob {
         const m = this.nearestHostile(host, 8);
         if (!m) return;
         // 2.29: a zap hits harder against a creature it beats, softer against one that resists it
-        const zap = Math.max(1, Math.round(3 * damageMultiplier(WILD_ELEMENT.stormkit, mobElement(m.mobType))));
+        const zap = Math.max(1, Math.round((3 + Math.floor(this.level / 3)) * damageMultiplier(WILD_ELEMENT.stormkit, mobElement(m.mobType))));
         m.hurt(zap, host, m.x - this.x, m.z - this.z, false, this);
         host.effect('crit', m.x, m.y + m.height / 2, m.z, 8);
         host.sound('stormkit', this.x, this.y + 0.3, this.z, 0.8, 1.6);
@@ -195,12 +204,20 @@ export class Wildling extends Mob {
     const p = host.player;
     const dP = this.distanceTo(p.x, p.y, p.z);
     if (this.deathTime > 0) { super.tick(host); return; }
+    if (this.battling || this.daze > 0) {
+      if (this.daze > 0) { this.daze--; if (this.age % 30 === 0) host.effect('star', this.x, this.y + this.height + 0.2, this.z, 2); }
+      if (!this.tickCommon(host)) return;
+      this.vx *= 0.7; this.vz *= 0.7;
+      this.physics(host.world, 0.08, 0.98, 0.546);
+      this.animateLimbs();
+      return;
+    }
 
     if (!this.caught) {
       // the Ledger notices a creature once you have properly seen it
       if (!this.noticed && this.age % 20 === 0 && dP < 14 && !p.dead) { this.noticed = true; host.wildSeen?.(this.kind); }
       // shy: bolts from a player who isn't creeping
-      if (this.age % 10 === 0 && !p.dead && !p.creative && !p.sneaking && dP < 5 && this.panic < 20) this.panic = 50;
+      if (this.age % 10 === 0 && !p.dead && !p.creative && !p.sneaking && dP < 5 && this.panic < 20 && !host.holding?.('battle_flag')) this.panic = 50;
       super.tick(host);
       return;
     }
@@ -227,8 +244,9 @@ export class Wildling extends Mob {
   }
 
   serialize(): Record<string, unknown> | null {
+    if (this.trainer) return null;
     const s = super.serialize();
-    if (s && this.caught) s.d = { c: 1, s: this.sitting ? 1 : 0 };
+    if (s && this.caught) s.d = { c: 1, s: this.sitting ? 1 : 0, l: this.level, x: this.xp };
     return s;
   }
 
@@ -238,6 +256,8 @@ export class Wildling extends Mob {
       this.petOfPlayer = true;
       this.persistent = true;
       this.sitting = d.s === 1;
+      this.level = Math.max(1, Math.min(10, Number(d.l) || 1));
+      this.xp = Math.max(0, Number(d.x) || 0);
       this.noticed = true;
     }
   }

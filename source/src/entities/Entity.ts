@@ -114,6 +114,15 @@ export interface EntityHost {
   hootletWarn?(owl: Mob, danger: Mob): void;
   /** 2.17: a wild Wildling has been properly seen / caught / got away from a Capture Orb. */
   wildSeen?(kind: string): void;
+  /** 2.43: a bee brought its hive some nectar; is it raining; is the player in a boat; a dolphin has led them there. */
+  hiveFilled?(x: number, y: number, z: number): void;
+  raining?(): boolean;
+  inBoat?(): boolean;
+  dolphinThere?(): void;
+  /** 2.41: two of the player's dragons have laid an egg. */
+  dragonEgg?(first: string, second: string | null): void;
+  /** 2.40: is the player holding this item? */
+  holding?(id: string): boolean;
   orbCaught?(m: Mob): void;
   orbFailed?(m: Mob): void;
   /** 2.19: a companion (Pinecub, Lanternling) lends the player a potion effect for a few seconds. */

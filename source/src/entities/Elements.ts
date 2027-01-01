@@ -60,7 +60,7 @@ const MOB_ELEMENT: Partial<Record<MobType, Element>> = {
   hound: 'fire', cinderling: 'fire', smoulderer: 'fire', ashboar: 'fire', lavastrider: 'fire',
   powderbug: 'ice', dustwalker: 'stone', sentinel: 'stone', hollowdrake: 'stone',
   guardian: 'water', deepwatcher: 'water', sporecap: 'grass', grovebear: 'grass',
-  gloommoth: 'air', drifter: 'air',
+  gloommoth: 'air', drifter: 'air', bee: 'air', penguin: 'ice', turtle: 'water', dolphin: 'water',
 };
 export function mobElement(type: string): Element | null {
   return MOB_ELEMENT[type as MobType] ?? null;

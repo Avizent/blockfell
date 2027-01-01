@@ -66,6 +66,8 @@ export class Villager extends Mob {
   tradingWith = false;
   /** 2.24: a companion follows the player and defends them; it can be told to stay (sitting). */
   companion = false;
+  /** 2.40: the day of this villager's last Wildling battle (-1 = never). */
+  battledDay = -1;
   sitting = false;
   private guardCool = 0;
   /** 2.25: ticks a companion has made no progress toward its owner; after 60, it catches up. */
@@ -819,7 +821,7 @@ export class Villager extends Mob {
     if (!base) return null;
     return {
       ...base, p: true,
-      v: { vr: this.variant, job: this.job, level: this.level, xp: this.tradeXp, trades: this.trades, home: this.home, work: this.work, village: this.villageId, seed: this.seed, sleeping: this.sleeping, ...(this.childAge > 0 ? { child: this.childAge } : {}), ...(this.companion ? { comp: 1, sit: this.sitting ? 1 : 0 } : {}) },
+      v: { vr: this.variant, job: this.job, level: this.level, xp: this.tradeXp, trades: this.trades, home: this.home, work: this.work, village: this.villageId, seed: this.seed, sleeping: this.sleeping, ...(this.childAge > 0 ? { child: this.childAge } : {}), ...(this.battledDay >= 0 ? { bd: this.battledDay } : {}), ...(this.companion ? { comp: 1, sit: this.sitting ? 1 : 0 } : {}) },
     };
   }
 
@@ -851,6 +853,7 @@ export class Villager extends Mob {
     if (typeof v.seed === 'number') this.seed = v.seed;
     this.sleeping = v.sleeping === true;
     if (typeof v.child === 'number' && v.child > 0) this.makeChild(v.child);
+    if (typeof v.bd === 'number') this.battledDay = v.bd;
     if (v.comp === 1) { this.becomeCompanion(); this.sitting = v.sit === 1; }
   }
 }

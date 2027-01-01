@@ -6,7 +6,7 @@
  *              at 14/16 height and torch models are exact)
  *   aUv      : Int16 x2  texture coordinates in 1/16 block units. Large greedy quads
  *              get UVs > 1 and tile via hardware REPEAT on the texture array.
- *   aData    : Uint8 x4  [texture layer, face | ao << 3, sky light * 4, block light * 4]
+ *   aData    : Uint8 x4  [texture layer (low 8 bits), face | ao << 3 | layer's high bits << 5 (2.38), sky light * 4, block light * 4]
  */
 export interface MeshBuffers {
   position: Int16Array;
@@ -50,7 +50,7 @@ export class MeshBuilder {
     const p3 = v * 3, p2 = v * 2, p4 = v * 4;
     this.pos[p3] = x; this.pos[p3 + 1] = y; this.pos[p3 + 2] = z;
     this.uv[p2] = s; this.uv[p2 + 1] = t;
-    this.data[p4] = layer; this.data[p4 + 1] = faceAo; this.data[p4 + 2] = sky; this.data[p4 + 3] = blk;
+    this.data[p4] = layer & 255; this.data[p4 + 1] = faceAo | ((layer >> 8) << 5); this.data[p4 + 2] = sky; this.data[p4 + 3] = blk;
     return v;
   }
 

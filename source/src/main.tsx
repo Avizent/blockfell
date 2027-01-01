@@ -4,6 +4,7 @@ import { App } from './App';
 import { engine } from './engine/Engine';
 import { buildUiAssets } from './ui/uiAssets';
 import { exposeTestApi } from './testApi';
+import { stopGhostClicks } from './ui/ghostClick';
 import { setupOffline } from './engine/offline';
 
 /** Icon used when Blockfell is added to a phone's or tablet's Home Screen: a grass block. */
@@ -36,6 +37,7 @@ async function boot(): Promise<void> {
   exposeTestApi();
   createRoot(root).render(<App />);
   setupOffline();
+  stopGhostClicks();
   let benchStarted = false;
   const maybeBench = async () => {
     if (benchStarted || location.hash !== '#bench') return;

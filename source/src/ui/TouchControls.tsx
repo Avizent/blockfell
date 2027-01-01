@@ -20,7 +20,7 @@ import type { Game } from '../game/Game';
  *  - Tap a hotbar slot to select it; hold it to drop one item.
  * All of it feeds the same input state as the keyboard and mouse (InputManager).
  */
-const CONTAINERS = new Set(['inventory', 'creative', 'crafting', 'furnace', 'brewing', 'chest', 'bag', 'tree', 'launcher', 'runes', 'trade', 'map']);
+const CONTAINERS = new Set(['inventory', 'creative', 'crafting', 'furnace', 'brewing', 'chest', 'bag', 'tree', 'launcher', 'collector', 'runes', 'trade', 'map']);
 /** Finger pixels -> mouse-movement units for turning. */
 const LOOK_SPEED = 1.6;
 /** A touch held this long without moving mines instead of tapping. */
@@ -312,7 +312,7 @@ function CloseButton() {
 }
 
 export function TouchControls() {
-  const touch = useStore(ui, (s) => s.touch);
+  const touch = useStore(ui, (s) => s.touch && !s.pad);
   const screen = useStore(ui, (s) => s.screen);
   const overlay = useStore(ui, (s) => s.overlay);
   if (!touch || screen !== 'game') return null;

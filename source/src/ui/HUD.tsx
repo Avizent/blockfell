@@ -1,3 +1,4 @@
+import { QuestTrack } from './QuestScreen';
 import { useEffect, useState } from 'react';
 import { engine } from '../engine/Engine';
 import { useStore } from '../core/store';
@@ -214,7 +215,7 @@ function EffectsList() {
 }
 
 export function HUD() {
-  const hide = useStore(ui, (s) => s.hideHud);
+  const hide = useStore(ui, (s) => s.hideHud || s.overlay === 'battle');
   const debug = useStore(ui, (s) => s.showDebug);
   const overlay = useStore(ui, (s) => s.overlay);
   const locked = useStore(ui, (s) => s.locked);
@@ -247,6 +248,7 @@ export function HUD() {
           <RaidBar />
           <BossBar />
           {overlay === null && <VillagerCardView />}
+          {overlay === null && <QuestTrack />}
           {overlay === null && <MapCompass />}
         </>
       )}

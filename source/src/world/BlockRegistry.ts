@@ -21,9 +21,9 @@ export const RENDER_RAIL = 7;       // 2.4: flat track whose shape comes from th
 export type ToolType = 'pickaxe' | 'axe' | 'shovel' | 'sword' | null;
 export type SoundType = 'stone' | 'wood' | 'grass' | 'gravel' | 'sand' | 'glass' | 'wool' | 'snow';
 export type Facing = 'n' | 'e' | 's' | 'w';
-export type Interaction = 'crafting' | 'furnace' | 'chest' | 'runes' | 'door' | 'bed' | 'gate' | 'trapdoor' | 'sign' | 'pot' | 'bell' | 'storm_bell' | 'cake' | 'brewing' | 'tunebox' | 'jukebox' | 'note' | 'tree' | 'lever' | 'button' | 'launcher' | null;
+export type Interaction = 'crafting' | 'furnace' | 'chest' | 'runes' | 'door' | 'bed' | 'gate' | 'trapdoor' | 'sign' | 'pot' | 'bell' | 'storm_bell' | 'cake' | 'brewing' | 'tunebox' | 'jukebox' | 'note' | 'tree' | 'lever' | 'button' | 'launcher' | 'bush' | 'delay' | 'collector' | 'race' | 'hive' | null;
 export type Shape = 'slab' | 'stairs' | 'door' | 'bed' | 'wall_torch'
-  | 'fence' | 'pane' | 'gate' | 'ladder' | 'trapdoor' | 'sign' | 'wall_sign' | 'lantern' | 'pot' | 'rail' | 'bunting' | 'cake' | 'carpet' | 'banner' | null;
+  | 'fence' | 'pane' | 'gate' | 'ladder' | 'trapdoor' | 'sign' | 'wall_sign' | 'lantern' | 'pot' | 'rail' | 'bunting' | 'cake' | 'carpet' | 'banner' | 'delay' | 'pusher' | 'collector' | null;
 
 /** Face index (E, W, U, D, S, N) that points in a facing direction. */
 export const FACE_OF: Record<Facing, number> = { e: 0, w: 1, s: 4, n: 5 };
@@ -202,7 +202,7 @@ export const LOG = reg('log', 'Oak Log', {
 }).id;
 export const LEAVES = reg('leaves', 'Oak Leaves', {
   tex: 'leaves', opaque: false, cutout: true, lightOpacity: 1, hardness: 0.2, tool: null,
-  drops: [{ item: 'apple', min: 1, max: 1, chance: 0.05 }, { item: 'stick', min: 1, max: 2, chance: 0.04 }],
+  drops: [{ item: 'sapling_oak', min: 1, max: 1, chance: 0.08 }, { item: 'apple', min: 1, max: 1, chance: 0.05 }, { item: 'stick', min: 1, max: 2, chance: 0.04 }],
   sound: 'grass',
 }).id;
 export const COAL_ORE = reg('coal_ore', 'Coal Ore', {
@@ -231,7 +231,7 @@ export const GLASS = reg('glass', 'Glass', {
 }).id;
 export const TALL_GRASS = reg('tall_grass', 'Tall Grass', {
   render: RENDER_CROSS, tex: 'tall_grass', opaque: false, solid: false, cutout: true, replaceable: true,
-  lightOpacity: 0, hardness: 0, drops: [{ item: 'wheat_seeds', min: 1, max: 1, chance: 0.125 }], sound: 'grass', item: 'tall_grass',
+  lightOpacity: 0, hardness: 0, drops: [{ item: 'wheat_seeds', min: 1, max: 1, chance: 0.125 }, { item: 'pumpkin_seeds', min: 1, max: 1, chance: 0.02 }, { item: 'melon_seeds', min: 1, max: 1, chance: 0.02 }, { item: 'berry_bush', min: 1, max: 1, chance: 0.02 }], sound: 'grass', item: 'tall_grass',
   selection: [0.1, 0, 0.1, 0.9, 0.8, 0.9],
 }).id;
 export const FLOWER_RED = reg('flower_red', 'Ember Poppy', {
@@ -402,8 +402,8 @@ for (const half of ['lower', 'upper'] as const) {
     }
   }
 }
-export function doorId(half: 'lower' | 'upper', f: Facing, open: boolean, hinge: 'l' | 'r'): number {
-  return DOORS[`oak_door:${half}:${f}:${open ? 'o' : 'c'}:${hinge}`];
+export function doorId(half: 'lower' | 'upper', f: Facing, open: boolean, hinge: 'l' | 'r', kind = 'oak_door'): number {
+  return DOORS[`${kind}:${half}:${f}:${open ? 'o' : 'c'}:${hinge}`];
 }
 
 // ---- beds: facing = direction from the foot to the head
@@ -435,12 +435,12 @@ export function bedId(part: 'foot' | 'head', f: Facing): number {
 export const BIRCH_LOG = reg('birch_log', 'Birch Log', { side: 'birch_log_side', top: 'birch_log_top', hardness: 2, tool: 'axe', sound: 'wood' }).id;
 export const BIRCH_LEAVES = reg('birch_leaves', 'Birch Leaves', {
   tex: 'birch_leaves', opaque: false, cutout: true, lightOpacity: 1, hardness: 0.2, sound: 'grass',
-  drops: [{ item: 'stick', min: 1, max: 2, chance: 0.04 }],
+  drops: [{ item: 'sapling_birch', min: 1, max: 1, chance: 0.08 }, { item: 'stick', min: 1, max: 2, chance: 0.04 }],
 }).id;
 export const SPRUCE_LOG = reg('spruce_log', 'Spruce Log', { side: 'spruce_log_side', top: 'spruce_log_top', hardness: 2, tool: 'axe', sound: 'wood' }).id;
 export const SPRUCE_LEAVES = reg('spruce_leaves', 'Spruce Needles', {
   tex: 'spruce_leaves', opaque: false, cutout: true, lightOpacity: 1, hardness: 0.2, sound: 'grass',
-  drops: [{ item: 'stick', min: 1, max: 2, chance: 0.05 }],
+  drops: [{ item: 'sapling_spruce', min: 1, max: 1, chance: 0.08 }, { item: 'stick', min: 1, max: 2, chance: 0.05 }],
 }).id;
 export const RED_SAND = reg('red_sand', 'Red Sand', { tex: 'red_sand', hardness: 0.5, tool: 'shovel', sound: 'sand' }).id;
 export const TERRACOTTA = [
@@ -1141,6 +1141,93 @@ export const LAUNCHER = orientable('launcher', 'Launcher', {
   requiresTool: true, interact: 'launcher', drops: [{ item: 'launcher', min: 1, max: 1 }],
 });
 
+// ======================================================================
+// Version 2.38: saplings, pumpkins, melons and berry bushes. Appended only.
+// ======================================================================
+const PLANT: Opts = { render: RENDER_CROSS, opaque: false, solid: false, cutout: true, lightOpacity: 0, hardness: 0, sound: 'grass' };
+export const SAPLING_OAK = reg('sapling_oak', 'Oak Sapling', { ...PLANT, tex: 'sapling_oak', selection: [0.15, 0, 0.15, 0.85, 0.9, 0.85] }).id;
+export const SAPLING_BIRCH = reg('sapling_birch', 'Birch Sapling', { ...PLANT, tex: 'sapling_birch', selection: [0.15, 0, 0.15, 0.85, 0.9, 0.85] }).id;
+export const SAPLING_SPRUCE = reg('sapling_spruce', 'Spruce Sapling', { ...PLANT, tex: 'sapling_spruce', selection: [0.15, 0, 0.15, 0.85, 0.9, 0.85] }).id;
+export const PUMPKIN = reg('pumpkin', 'Pumpkin', { side: 'pumpkin_side', top: 'pumpkin_top', hardness: 1, tool: 'axe', sound: 'wood' }).id;
+export const MELON = reg('melon', 'Melon', { side: 'melon_side', top: 'melon_top', hardness: 1, tool: 'axe', sound: 'wood', drops: [{ item: 'melon_slice', min: 3, max: 6 }] }).id;
+export const PUMPKIN_LANTERN = orientable('pumpkin_lantern', 'Pumpkin Lantern', { front: 'pumpkin_face', side: 'pumpkin_side', top: 'pumpkin_top', hardness: 1, tool: 'axe', sound: 'wood', lightEmission: 15, drops: [{ item: 'pumpkin_lantern', min: 1, max: 1 }] });
+/** Stems: four stages on farmland; a grown one sets a fruit on the ground beside it. */
+export const PUMPKIN_STEM: number[] = [], MELON_STEM: number[] = [], BERRY_BUSH: number[] = [];
+for (const [list, k, n] of [[PUMPKIN_STEM, 'pumpkin', 'Pumpkin'], [MELON_STEM, 'melon', 'Melon']] as const) for (let s = 0; s < 4; s++) {
+  list.push(reg(`${k}_stem:${s}`, `${n} Stem`, { ...PLANT, tex: `stem_${s}`, item: `${k}_seeds`, variantOf: `${k}_stem`, drops: [{ item: `${k}_seeds`, min: 1, max: s === 3 ? 2 : 1 }], selection: [0.2, 0, 0.2, 0.8, (s + 1) * 0.22, 0.8] }).id);
+}
+/** Berry Bush: pick the ripe berries by hand and it grows more. */
+for (let s = 0; s < 4; s++) BERRY_BUSH.push(reg(`berry_bush:${s}`, 'Berry Bush', { ...PLANT, tex: `berry_${s}`, item: 'berry_bush', variantOf: 'berry_bush', interact: s === 3 ? 'bush' : null, drops: [{ item: 'berry_bush', min: 1, max: 1 }, ...(s === 3 ? [{ item: 'berries', min: 2, max: 3 }] : [])], selection: [0.1, 0, 0.1, 0.9, [0.45, 0.7, 0.9, 0.9][s], 0.9] }).id);
+
+// ======================================================================
+// Version 2.39: more for signals (game/Signals.ts). Appended only.
+// ======================================================================
+/** Iron Door: opens and closes only by signal. */
+for (const half of ['lower', 'upper'] as const) for (const f of FACINGS) for (const open of [false, true]) for (const hinge of ['l', 'r'] as const) {
+  const side: Facing = !open ? OPPOSITE[f] : hinge === 'l' ? LEFT_OF[f] : RIGHT_OF[f], key = `iron_door:${half}:${f}:${open ? 'o' : 'c'}:${hinge}`;
+  DOORS[key] = reg(key, 'Iron Door', { tex: half === 'lower' ? 'iron_door_lower' : 'iron_door_upper', render: RENDER_MODEL, opaque: false, cutout: true, lightOpacity: 0, hardness: 5, tool: 'pickaxe', requiresTool: true, shape: 'door', facing: f, half, open, hinge, variantOf: 'iron_door', item: 'iron_door', drops: half === 'lower' ? [{ item: 'iron_door', min: 1, max: 1 }] : [], model: PANEL[side] }).id;
+}
+export const SIGNAL_LAMP = reg('signal_lamp', 'Signal Lamp', { tex: 'lamp_off', hardness: 0.3, sound: 'glass' }).id;
+export const SIGNAL_LAMP_ON = reg('signal_lamp_on', 'Signal Lamp', { tex: 'lamp_on', hardness: 0.3, sound: 'glass', lightEmission: 15, variantOf: 'signal_lamp', item: 'signal_lamp', drops: [{ item: 'signal_lamp', min: 1, max: 1 }] }).id;
+/** Delay Block: passes a signal on, one way, after a pause. The little post slides along as the pause gets longer. */
+export const DELAY_TICKS = [4, 10, 20, 40];
+export interface DelayInfo { f: Facing; s: number; on: boolean }
+export const DELAY_INFO = new Map<number, DelayInfo>();
+const DELAY_IDS: Record<string, number> = {};
+const POST: Record<Facing, (d: number) => number[]> = { n: (d) => [6, 2, 12 - d, 10, 6, 14 - d], s: (d) => [6, 2, 2 + d, 10, 6, 4 + d], w: (d) => [12 - d, 2, 6, 14 - d, 6, 10], e: (d) => [2 + d, 2, 6, 4 + d, 6, 10] };
+for (const f of FACINGS) for (let s = 0; s < 4; s++) for (const on of [false, true]) {
+  const id = reg(`delay_block:${f}:${s}:${on ? 'on' : 'off'}`, 'Delay Block', { ...FLOOR, shape: 'delay', hardness: 0.3, tex: 'stone', top: on ? 'delay_on' : 'delay_off', bottom: 'stone', side: 'stone', topRot: BED_ROT[f], facing: f, variantOf: 'delay_block', item: 'delay_block', interact: 'delay', lightEmission: on ? 5 : 0,
+    drops: [{ item: 'delay_block', min: 1, max: 1 }], model: [0, 0, 0, 16, 2, 16, ...POST[f](s * 3)], modelFaces: [null, same6(on ? 'wire_on' : 'planks')], selection: [0, 0, 0, 1, 0.38, 1] }).id;
+  DELAY_IDS[`${f}${s}${on}`] = id; DELAY_INFO.set(id, { f, s, on });
+}
+export const delayId = (f: Facing, s: number, on: boolean): number => DELAY_IDS[`${f}${s}${on}`];
+/** Pusher and Sticky Pusher: six ways round (numbered like the faces: E W U D S N), pulled in or pushed out, and the head. */
+export const DIR6: [number, number, number][] = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
+export const opposite6 = (d: number): number => d ^ 1;
+export interface PusherInfo { d: number; sticky: boolean; part: 'in' | 'out' | 'head' }
+export const PUSHER_INFO = new Map<number, PusherInfo>();
+const PUSHER_IDS: Record<string, number> = {};
+/** A box given along the axis of `d` (a0..a1 from the back to the front, b0..b1 across). */
+const along = (d: number, a0: number, a1: number, b0: number, b1: number): number[] => {
+  const ax = [0, 0, 1, 1, 2, 2][d], neg = d === 1 || d === 3 || d === 5, lo = [b0, b0, b0], hi = [b1, b1, b1];
+  lo[ax] = neg ? 16 - a1 : a0; hi[ax] = neg ? 16 - a0 : a1;
+  return [...lo, ...hi];
+};
+for (const sticky of [false, true]) for (const part of ['in', 'out', 'head'] as const) for (let d = 0; d < 6; d++) {
+  const key = sticky ? 'sticky_pusher' : 'pusher', name = sticky ? 'Sticky Pusher' : 'Pusher', face = sticky ? 'pusher_sticky' : 'pusher_face';
+  const faces = Array(6).fill('pusher_side'); faces[d] = part === 'in' ? face : 'pusher_back'; faces[opposite6(d)] = 'pusher_back';
+  const o: Opts = { tex: 'pusher_side', hardness: 1.5, tool: 'pickaxe', shape: 'pusher', variantOf: key, item: key, drops: part === 'head' ? [] : [{ item: key, min: 1, max: 1 }], half: part === 'out' ? 'lower' : part === 'head' ? 'upper' : null };
+  if (part === 'out') Object.assign(o, { render: RENDER_MODEL, opaque: false, lightOpacity: 0, model: along(d, 0, 12, 0, 16), modelFaces: [faces] });
+  if (part === 'head') { const plate = Array(6).fill('pusher_face'); plate[d] = face; Object.assign(o, { render: RENDER_MODEL, opaque: false, lightOpacity: 0, model: [...along(d, 12, 16, 0, 16), ...along(d, 0, 12, 6, 10)], modelFaces: [plate, same6('pusher_rod')] }); }
+  const def = reg(`${key}:${part}:${d}`, name, o);
+  def.faces = faces.map(textureLayer);
+  PUSHER_IDS[`${sticky}${part}${d}`] = def.id; PUSHER_INFO.set(def.id, { d, sticky, part });
+}
+export const pusherId = (sticky: boolean, part: PusherInfo['part'], d: number): number => PUSHER_IDS[`${sticky}${part}${d}`];
+/** Collector: gathers what lands on it and passes it on, down or to one side (numbered like the faces; 3 = down). */
+export const COLLECTOR_DIR = new Map<number, number>();
+const COLLECTOR_IDS: Record<number, number> = {};
+for (const d of [3, 0, 1, 4, 5]) {
+  const spout = d === 3 ? [6, 0, 6, 10, 4, 10] : [[10, 4, 6, 16, 8, 10], [0, 4, 6, 6, 8, 10], [], [], [6, 4, 10, 10, 8, 16], [6, 4, 0, 10, 8, 6]][d];
+  const id = reg(`collector:${d}`, 'Collector', { render: RENDER_MODEL, opaque: false, lightOpacity: 0, tex: 'collector_side', top: 'collector_top', side: 'collector_side', bottom: 'collector_side', hardness: 3, tool: 'pickaxe', requiresTool: true, shape: 'collector', interact: 'collector', variantOf: 'collector', item: 'collector',
+    drops: [{ item: 'collector', min: 1, max: 1 }], model: [0, 10, 0, 16, 16, 16, 4, 4, 4, 12, 10, 12, ...spout], selection: [0, 0, 0, 1, 1, 1] }).id;
+  COLLECTOR_IDS[d] = id; COLLECTOR_DIR.set(id, d);
+}
+export const collectorId = (d: number): number => COLLECTOR_IDS[d] ?? COLLECTOR_IDS[3];
+
+// ---- 2.41: the Race Post (game/Races.ts)
+export const RACE_POST = reg('race_post', 'Race Post', {
+  ...FLOOR, solid: true, collision: [6, 0, 6, 10, 24, 10], tex: 'planks', hardness: 1, tool: 'axe', sound: 'wood', interact: 'race', drops: [{ item: 'race_post', min: 1, max: 1 }], item: 'race_post',
+  model: [4, 0, 4, 12, 2, 12, 7, 2, 7, 9, 16, 9, 9, 8, 7, 16, 15, 8], modelFaces: [same6('stone'), null, same6('race_flag')], selection: [0.2, 0, 0.2, 1, 1, 0.8],
+}).id;
+
+// ---- 2.43: hives (four steps of fullness), turtle eggs (three steps) and the Wax Candle
+export const BEE_HIVE: number[] = [];
+for (let s = 0; s < 4; s++) BEE_HIVE.push(reg(`bee_hive:${s}`, 'Bee Hive', { side: s === 3 ? 'hive_full' : 'hive_side', top: 'hive_top', hardness: 0.6, tool: 'axe', sound: 'wood', interact: 'hive', variantOf: 'bee_hive', item: 'bee_hive', drops: [{ item: 'bee_hive', min: 1, max: 1 }] }).id);
+export const TURTLE_EGGS: number[] = [];
+for (let s = 0; s < 3; s++) TURTLE_EGGS.push(reg(`turtle_eggs:${s}`, 'Turtle Eggs', { ...FLOOR, tex: `turtle_egg_${s}`, hardness: 0.3, variantOf: 'turtle_eggs', item: 'turtle_eggs', drops: [], model: [3, 0, 4, 7, 5, 8, 9, 0, 3, 12, 4, 6, 8, 0, 9, 12, 5, 13], selection: [0.15, 0, 0.15, 0.85, 0.35, 0.85] }).id);
+export const WAX_CANDLE = reg('wax_candle', 'Wax Candle', { ...FLOOR, tex: 'wax', hardness: 0.1, lightEmission: 12, sound: 'wool', drops: [{ item: 'wax_candle', min: 1, max: 1 }], item: 'wax_candle', model: [6, 0, 6, 10, 7, 10, 7.5, 7, 7.5, 8.5, 9, 8.5], modelFaces: [null, same6('wax_flame')] }).id;
+
 // 2.28 fix: the lookup tables are filled after every block is defined (2.21 ores and 2.26/2.27 blocks were missing from them)
 // ---- dense lookup tables for hot loops (meshing, lighting, physics, raycasting) ----
 export const IS_WATER = new Uint8Array(BLOCK_LIMIT);
@@ -1162,7 +1249,7 @@ export const LIGHT_OPACITY = new Uint8Array(BLOCK_LIMIT);
 export const LIGHT_EMISSION = new Uint8Array(BLOCK_LIMIT);
 export const IS_CUTOUT = new Uint8Array(BLOCK_LIMIT);
 export const CULL_SAME = new Uint8Array(BLOCK_LIMIT);
-export const FACE_LAYER = new Uint8Array(BLOCK_LIMIT * 6);
+export const FACE_LAYER = new Uint16Array(BLOCK_LIMIT * 6);
 for (const d of defs) {
   IS_OPAQUE[d.id] = d.opaque ? 1 : 0;
   IS_SOLID[d.id] = d.solid ? 1 : 0;
@@ -1198,6 +1285,15 @@ export const RANDOM_TICK = new Uint8Array(BLOCK_LIMIT);
 WHEAT.forEach((id, s) => { CROP_STAGE[id] = s; CROP_MAX[id] = 7; RANDOM_TICK[id] = 1; });
 CARROTS.forEach((id, s) => { CROP_STAGE[id] = s; CROP_MAX[id] = 3; RANDOM_TICK[id] = 1; });
 POTATOES.forEach((id, s) => { CROP_STAGE[id] = s; CROP_MAX[id] = 3; RANDOM_TICK[id] = 1; });
+/** 2.38: growth stage of a pumpkin or melon stem (-1 = not one), and the fruit it bears. */
+export const STEM_STAGE = new Int8Array(BLOCK_LIMIT).fill(-1);
+for (const list of [PUMPKIN_STEM, MELON_STEM]) list.forEach((id, s) => { STEM_STAGE[id] = s; RANDOM_TICK[id] = 1; });
+export const stemStages = (id: number): number[] => (PUMPKIN_STEM.includes(id) ? PUMPKIN_STEM : MELON_STEM);
+for (const id of [SAPLING_OAK, SAPLING_BIRCH, SAPLING_SPRUCE, ...BERRY_BUSH.slice(0, 3)]) RANDOM_TICK[id] = 1;
+/** 2.43: how full a hive is (-1 = not a hive). */
+export const HIVE_STAGE = new Int8Array(BLOCK_LIMIT).fill(-1);
+BEE_HIVE.forEach((id, s) => { HIVE_STAGE[id] = s; RANDOM_TICK[id] = 1; });
+for (const id of TURTLE_EGGS) RANDOM_TICK[id] = 1;
 RANDOM_TICK[FARMLAND] = 1;
 RANDOM_TICK[FARMLAND_MOIST] = 1;
 export function cropStages(id: number): number[] | null {

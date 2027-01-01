@@ -19,8 +19,9 @@ const PALETTES: Record<Element, { body: string; belly: string; wing: string; glo
   air:      { body: '#d8d4ea', belly: '#ffffff', wing: '#a8b4e4', glow: '#ffe9a8', horn: '#8a84b0' },
 };
 
-function dragonParts(element: Element): PartDef[] {
-  const c = PALETTES[element];
+function dragonParts(element: Element, second: Element | null): PartDef[] {
+  // 2.41: a mixed dragon has its first element's hide and its second's wings, crest, eyes and horns
+  const c = second ? { ...PALETTES[element], wing: PALETTES[second].wing, glow: PALETTES[second].glow, horn: PALETTES[second].horn } : PALETTES[element];
   const parts: PartDef[] = [
     { name: 'body', size: [10, 8, 18], pivot: [0, 12, 0], from: [-5, -4, -9], base: c.body, noise: 0.08 },
     { name: 'belly', size: [8, 1, 16], pivot: [0, -4, 0], from: [-4, -0.6, -8], base: c.belly, parent: 'body' },
@@ -62,15 +63,16 @@ function dragonParts(element: Element): PartDef[] {
   return parts;
 }
 
-const built = new Map<Element, BuiltModel>();
+const built = new Map<string, BuiltModel>();
 /** The model of a dragon of this element (built once each). */
-export function dragonModel(element: Element): BuiltModel {
-  let m = built.get(element);
+export function dragonModel(element: Element, second: Element | null = null): BuiltModel {
+  const key = `${element}+${second ?? ''}`;
+  let m = built.get(key);
   if (!m) {
-    m = buildModel(dragonParts(element), 128, 128, 808);
+    m = buildModel(dragonParts(element, second), 128, 128, 808);
     m.parts.get('hornL')!.rotation.x = m.parts.get('hornR')!.rotation.x = -0.8;
     m.root.scale.setScalar(DRAGON_SCALE);
-    built.set(element, m);
+    built.set(key, m);
   }
   return m;
 }

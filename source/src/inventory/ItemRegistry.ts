@@ -357,6 +357,7 @@ const MOBS: [string, string][] = [
   ['cinderling', 'Cinderling'], ['smoulderer', 'Smoulderer'], ['ashboar', 'Ashboar'], ['drifter', 'Drifter'],
   ['fox', NAMES.fox], ['snowpal', NAMES.snowpal], ['horse', 'Horse'], ['lavastrider', 'Lavastrider'], ['sporecap', 'Sporecap'],
   ['emberling', 'Emberling'], ['mossback', 'Mossback'], ['stormkit', 'Stormkit'], ['shellsnap', 'Shellsnap'], ['pinecub', 'Pinecub'], ['lanternling', 'Lanternling'], ['bogfrog', 'Bogfrog'], ['parrot', 'Parrot'], ['powderbug', 'Powderbug'], ['gloommoth', 'Gloommoth'], ['hootlet', 'Hootlet'], ['axolotl', 'Axolotl'], ['squid', 'Squid'], ['guardian', 'Guardian'],
+  ['bee', 'Bee'], ['penguin', 'Penguin'], ['turtle', 'Turtle'], ['dolphin', 'Dolphin'],
 ];
 for (const [mob, name] of MOBS) {
   add({ id: `spawn_${mob}`, name: `${name} Spawn Egg`, kind: 'spawn', category: 'spawn', spawn: mob });
@@ -486,6 +487,40 @@ add({ id: 'charge_burst', name: 'Spark Burst Charge', category: 'ingredients', m
 add({ id: 'charge_ring', name: 'Ring Burst Charge', category: 'ingredients', maxStack: 32 });
 add({ id: 'charge_willow', name: 'Willow Burst Charge', category: 'ingredients', maxStack: 32 });
 for (const k of ['lever', 'stone_button', 'pressure_plate', 'launcher']) blockItem(k, 'functional');
+// ---- 2.43: bees, turtles
+familyItem('bee_hive', B.BEE_HIVE[0], 'natural');
+familyItem('turtle_eggs', B.TURTLE_EGGS[0], 'natural');
+blockItem('wax_candle', 'decoration');
+add({ id: 'honey', name: 'Honey', kind: 'food', category: 'food', maxStack: 16, food: { hunger: 6, saturation: 4.8 } });
+add({ id: 'honey_cake', name: 'Honey Cake', kind: 'food', category: 'food', food: { hunger: 7, saturation: 8.4 } });
+add({ id: 'honeycomb', name: 'Honeycomb', category: 'ingredients' });
+add({ id: 'turtle_scale', name: 'Turtle Scale', category: 'ingredients' });
+add({ id: 'shell_cap', name: 'Shell Cap', kind: 'armor', maxStack: 1, category: 'combat', armor: { slot: 0, points: 2 }, durability: 275 });
+// ---- 2.42: what a villager asks you to carry to a neighbour
+add({ id: 'parcel', name: 'Parcel', category: 'ingredients', maxStack: 4 });
+// ---- 2.41
+blockItem('race_post', 'functional');
+// ---- 2.40: held out to a wild Wildling or a villager, it starts a friendly battle. Never used up.
+add({ id: 'battle_flag', name: 'Battle Flag', category: 'tools', maxStack: 1 });
+// ---- 2.39: more for signals
+familyItem('iron_door', B.doorId('lower', 'n', false, 'l', 'iron_door'), 'functional', true, { maxStack: 16 });
+blockItem('signal_lamp', 'functional');
+familyItem('delay_block', B.delayId('n', 0, false), 'functional');
+familyItem('pusher', B.pusherId(false, 'in', 4), 'functional');
+familyItem('sticky_pusher', B.pusherId(true, 'in', 4), 'functional');
+familyItem('collector', B.collectorId(3), 'functional');
+// ---- 2.38: saplings, pumpkins, melons and berries
+for (const k of ['sapling_oak', 'sapling_birch', 'sapling_spruce']) blockItem(k, 'natural', { fuel: 100 });
+blockItem('pumpkin', 'natural');
+blockItem('melon', 'natural');
+blockItem('pumpkin_lantern', 'decoration');
+add({ id: 'pumpkin_seeds', name: 'Pumpkin Seeds', category: 'natural', block: B.PUMPKIN_STEM[0] });
+add({ id: 'melon_seeds', name: 'Melon Seeds', category: 'natural', block: B.MELON_STEM[0] });
+add({ id: 'berry_bush', name: 'Berry Bush', category: 'natural', block: B.BERRY_BUSH[0] });
+add({ id: 'berries', name: 'Berries', kind: 'food', category: 'food', food: { hunger: 2, saturation: 1.2 } });
+add({ id: 'melon_slice', name: 'Melon Slice', kind: 'food', category: 'food', food: { hunger: 2, saturation: 1.2 } });
+add({ id: 'pumpkin_pie', name: 'Pumpkin Pie', kind: 'food', category: 'food', food: { hunger: 8, saturation: 9.6 } });
+add({ id: 'berry_tart', name: 'Berry Tart', kind: 'food', category: 'food', food: { hunger: 6, saturation: 7.2 } });
 // ---- 2.37: higher Sky Rockets, and charges that trail and twinkle
 add({ id: 'sky_rocket_2', name: 'High Sky Rocket', category: 'tools', maxStack: 32 });
 add({ id: 'sky_rocket_3', name: 'Sky-High Rocket', category: 'tools', maxStack: 32 });

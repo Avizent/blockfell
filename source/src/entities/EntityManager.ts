@@ -27,6 +27,8 @@ import { SnowPal } from './SnowPal';
 import { Snowball } from './Snowball';
 import { OrbShot } from './OrbShot';
 import { Wildling, isWildKind } from './Wildling';
+import { Bee } from './Bee';
+import { Dolphin, Penguin, Turtle } from './Shore';
 import { SplashPotion } from './SplashPotion';
 import { Sledge } from './Sledge';
 import { Horse } from './Horse';
@@ -41,7 +43,7 @@ import type { MobType } from './mobModels';
 import type { ItemStack } from '../inventory/ItemStack';
 import { rayBox } from '../interaction/VoxelRaycaster';
 import { IS_WATER, GRASS, IS_FLUID, IS_LAVA, IS_SOLID, AIR, SNOWY_GRASS, SAND, RED_SAND, STONE, SNOW, SPAWN_FLOOR, EMBER_LAMP, SPORELOAM, MUD } from '../world/BlockRegistry';
-import { BIOME_REEDWOOD, BIOME_BADLANDS, BIOME_DESERT, BIOME_MOUNTAINS, BIOME_SNOWY, BIOME_TAIGA, BIOME_FOREST, BIOME_BIRCH, BIOME_SPORE, BIOME_SWAMP, BIOME_BEACH, BIOME_PLAINS } from '../world/BiomeSystem';
+import { BIOME_REEDWOOD, BIOME_BADLANDS, BIOME_DESERT, BIOME_MOUNTAINS, BIOME_SNOWY, BIOME_TAIGA, BIOME_FOREST, BIOME_BIRCH, BIOME_SPORE, BIOME_SWAMP, BIOME_BEACH, BIOME_OCEAN, BIOME_PLAINS } from '../world/BiomeSystem';
 import { UNLOADED } from '../world/World';
 import { WORLD_HEIGHT } from '../world/constants';
 import { LAVA_SEA } from '../world/Cinderdeep';
@@ -59,10 +61,10 @@ function passiveFor(biome: number, ground: number): MobType | null {
   if (biome === BIOME_SPORE) return ground === SPORELOAM ? (Math.random() < 0.14 ? 'lanternling' : 'sporecap') : null;
   if (biome === BIOME_SWAMP) return ground === MUD || ground === GRASS ? (Math.random() < 0.3 ? 'bogfrog' : null) : null;
   if (biome === BIOME_DESERT || biome === BIOME_BADLANDS) return ground === SAND || ground === RED_SAND ? (Math.random() < 0.18 ? 'emberling' : 'rabbit') : null;
-  if (biome === BIOME_SNOWY) return pick<MobType>([['goat', 42], ['rabbit', 14], ['sheep', 14], ['hound', 16], ['fox', 14], ['stormkit', 9], ['pinecub', 7]]);
+  if (biome === BIOME_SNOWY) return pick<MobType>([['goat', 42], ['penguin', 26], ['rabbit', 14], ['sheep', 14], ['hound', 16], ['fox', 14], ['stormkit', 9], ['pinecub', 7]]);
   if (biome === BIOME_REEDWOOD && ground !== STONE) return pick<MobType>([['grovebear', 70], ['parrot', 12], ['pig', 18]]);
   if (biome === BIOME_MOUNTAINS) return Math.random() < 0.012 ? 'dragon' : pick<MobType>([['goat', 65], ['rabbit', 15], ['sheep', 20], ['stormkit', 12]]);
-  if (biome === BIOME_BEACH && ground === SAND && Math.random() < 0.3) return 'shellsnap';
+  if (biome === BIOME_BEACH && ground === SAND && Math.random() < 0.55) return Math.random() < 0.5 ? 'turtle' : 'shellsnap';
   if (ground === STONE || ground === SNOW) return null;
   if (biome === BIOME_TAIGA) return pick<MobType>([['rabbit', 24], ['sheep', 20], ['pig', 12], ['cow', 12], ['goat', 9], ['hound', 13], ['fox', 10], ['hootlet', 6], ['pinecub', 8]]);
   if (biome === BIOME_FOREST && Math.random() < 0.08) return 'hound';
@@ -107,7 +109,7 @@ export class EntityManager implements EntityQueries {
   spawnMob(type: MobType, x: number, y: number, z: number, host: EntityHost): Mob {
     const m = type === 'villager' ? new Villager(host) : type === 'trader' ? new WanderingTrader(host) : type === 'claus' ? new Claus(host) : type === 'dragontrader' ? new DragonTrader(host) : type === 'sentinel' ? new Sentinel(host) : type === 'deepwatcher' ? new Deepwatcher(host) : type === 'hound' ? new Hound(host)
       : type === 'ashboar' ? new Ashboar(host) : type === 'hollowdrake' ? new Hollowdrake(host) : type === 'drifter' ? new Drifter(host) : type === 'powderbug' ? new Powderbug(host) : type === 'gloommoth' ? new Gloommoth(host) : type === 'hootlet' || type === 'parrot' ? new Hootlet(host, type) : type === 'axolotl' ? new Axolotl(host) : type === 'squid' ? new Squid(host) : type === 'guardian' ? new Guardian(host)
-      : type === 'sheep' ? new Sheep(host) : type === 'sporecap' ? new Sporecap(host) : FARM_TYPES.includes(type) ? new FarmAnimal(type, host)
+      : type === 'sheep' ? new Sheep(host) : type === 'sporecap' ? new Sporecap(host) : type === 'penguin' ? new Penguin(host) : type === 'turtle' ? new Turtle(host) : type === 'dolphin' ? new Dolphin(host) : type === 'bee' ? new Bee(host) : FARM_TYPES.includes(type) ? new FarmAnimal(type, host)
       : type === 'horse' ? new Horse(host) : type === 'dragon' ? new Dragon(host) : type === 'fox' ? new Fox(host) : type === 'snowpal' ? new SnowPal(host) : isWildKind(type) ? new Wildling(type, host) : new Mob(type, host);
     m.setPos(x, y, z);
     // 2.3: snowy-white foxes in the snowy lands
@@ -426,6 +428,13 @@ export class EntityManager implements EntityQueries {
       if (!(e instanceof Mob) || Math.hypot(e.x - p.x, e.z - p.z) > 80) continue;
       if (e instanceof Squid) squid++; else if (e instanceof Axolotl) axo++; else if (e instanceof Guardian) guard++;
     }
+    // 2.43: dolphins in the open sea
+    if (Math.random() < 0.12) {
+      let n = 0;
+      for (const e of this.list) if (e instanceof Dolphin && Math.hypot(e.x - p.x, e.z - p.z) < 96) n++;
+      const w = n < 2 ? this.findWater(host, 6) : null;
+      if (w && host.world.generator.column(w.x, w.z).biome === BIOME_OCEAN) for (let i = 0; i < 2 + Math.floor(Math.random() * 2); i++) this.spawnMob('dolphin', w.x + 0.5 + i * 0.8, w.floor + w.depth - 2.5, w.z + 0.5, host);
+    }
     const r = Math.random();
     if (r < 0.22 && squid < 5) {
       const w = this.findWater(host, 3);
@@ -660,6 +669,7 @@ export class EntityManager implements EntityQueries {
         if (m instanceof SnowPal && d.sp && typeof d.sp === 'object') m.restore(d.sp as Record<string, unknown>);
         if (d.sd === 1) { m.saddled = true; m.persistent = true; }
         if (m instanceof Horse && typeof d.cv === 'number') m.setCoat(d.cv);
+        if (m instanceof Bee && d.be && typeof d.be === 'object') m.restore(d.be as Record<string, unknown>);
         if (m instanceof Dragon && d.dr && typeof d.dr === 'object') m.restore(d.dr as Record<string, unknown>);
         if (typeof d.n === 'string' && d.n.trim()) m.nameTag = d.n.trim().slice(0, NAME_TAG_MAX);
       } else if (d.t === 'painting' && typeof d.m === 'string') {

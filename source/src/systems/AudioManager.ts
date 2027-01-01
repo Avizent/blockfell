@@ -317,6 +317,10 @@ export class AudioManager {
       case 'guardian': this.tone(dest, t, 0.5, (hurt ? 260 : death ? 140 : 190) * pitch, (hurt ? 200 : 150) * pitch, 'triangle', 0.13, 0.1); this.noiseBurst(dest, t, 0.4, 600, 2, 'bandpass', 0.15); break;
       case 'guardian_charge': this.tone(dest, t, 1.1, 220 * pitch, 880 * pitch, 'sine', 0.12, 0.3); break;
       case 'guardian_beam': this.tone(dest, t, 0.35, 1200 * pitch, 300 * pitch, 'sawtooth', 0.12, 0.03); this.noiseBurst(dest, t, 0.25, 2400, 2, 'bandpass', 0.25); break;
+      case 'bee': for (let i = 0; i < 3; i++) this.tone(dest, t + i * 0.12, 0.12, (210 + i * 14) * p, (232 - i * 10) * p, 'sawtooth', 0.045, 0.02); break;
+      case 'penguin': this.tone(dest, t, hurt ? 0.12 : 0.22, (hurt ? 700 : 430) * p, (hurt ? 480 : 620) * p, 'sawtooth', 0.07, 0.03); if (!hurt && !death) this.tone(dest, t + 0.24, 0.16, 600 * p, 420 * p, 'sawtooth', 0.06, 0.03); break;
+      case 'turtle': this.noiseBurst(dest, t, 0.3, 480 * p, 0.8, 'lowpass', 0.25); this.tone(dest, t, 0.25, 150 * p, 110 * p, 'sine', 0.1); break;
+      case 'dolphin': for (let i = 0; i < 4; i++) this.tone(dest, t + i * 0.07, 0.06, (1700 + (i % 2) * 700) * p, (2500 - (i % 2) * 500) * p, 'sine', 0.09); break;
       case 'hootlet': this.tone(dest, t, hurt ? 0.12 : 0.3, (hurt ? 900 : 420) * pitch, (hurt ? 600 : 360) * pitch, 'sine', 0.14, 0.04); if (!hurt && !death) this.tone(dest, t + 0.26, 0.4, 360 * pitch, 300 * pitch, 'sine', 0.12, 0.04); break;
       case 'gloommoth': this.tone(dest, t, 0.35, (hurt ? 900 : death ? 300 : 620) * pitch, (hurt ? 500 : death ? 120 : 780) * pitch, 'triangle', 0.1, 0.1); this.noiseBurst(dest, t, 0.25, 1500, 0.8, 'bandpass', 0.15); break;
       case 'sporecap': for (let i = 0; i < 3; i++) this.tone(dest, t + i * 0.06, 0.07, (520 + i * 90) * p, (600 + i * 60) * p, 'sine', 0.1); break;

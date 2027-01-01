@@ -134,7 +134,7 @@ if (run('names')) {
   check('looking at a villager shows a card: name, level and job, village and standing', card.el && card.name === worker.name && /Novice|Apprentice|Journeyman|Expert/.test(card.title ?? '') && /: Neutral \(0\)$/.test(card.standing ?? ''), card);
   await page.screenshot({ path: `${SHOTS}/v18_card.png` });
   // the trade screen title
-  await ev(() => { const g = window.__bf.game; g.setGameMode('survival'); g.player.flying = true; });
+  await ev(() => { const g = window.__bf.game; g.quests.offer = () => null; /* 2.42: a quest would come first */ g.setGameMode('survival'); g.player.flying = true; });
   await rclick();
   const title = await ev(() => document.querySelector('[data-testid=trade-title]')?.textContent);
   check('the trade screen is headed with the villager\'s name', !!title && title.startsWith(worker.name + ','), title);

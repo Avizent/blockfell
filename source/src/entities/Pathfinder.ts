@@ -18,7 +18,7 @@ function passable(id: number): boolean {
   if (id === UNLOADED || B.IS_LAVA[id]) return false;
   if (B.IS_WATER[id]) return true;
   const d = B.getBlock(id);
-  if (d.shape === 'door') return !closedDoorsBlock || !!d.open;
+  if (d.shape === 'door') return d.open || (!closedDoorsBlock && d.variantOf !== 'iron_door');
   return !B.IS_SOLID[id];
 }
 

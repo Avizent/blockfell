@@ -823,6 +823,7 @@ for (const c of DYE_COLORS) {
 export const EGG_COLORS: Record<string, [RGBA, RGBA]> = {
   pig: [[236, 160, 160], [196, 110, 116]],
   cow: [[84, 62, 44], [220, 220, 214]],
+  bee: [[240, 185, 58], [58, 42, 28]], penguin: [[51, 70, 94], [245, 239, 224]], turtle: [[47, 138, 120], [143, 184, 106]], dolphin: [[95, 134, 168], [228, 238, 242]],
   sheep: [[232, 232, 228], [250, 196, 180]],
   chicken: [[240, 240, 236], [214, 60, 50]],
   parrot: [[214, 54, 46], [47, 111, 208]],
@@ -1584,3 +1585,63 @@ for (const k of Object.keys(CHARGE_MARKS)) for (const [suffix, trail, twinkle] o
   if (twinkle) for (const [x, y] of [[2, 3], [1, 4], [2, 4], [3, 4], [2, 5], [14, 8], [13, 9], [14, 9], [15, 9], [14, 10], [4, 1]]) rows[y][x] = 'Z';
   SPRITES[`charge_${k}_${suffix}`] = { map: rows.map((r) => r.join('')), pal: { ...base.pal, Z: [255, 255, 255] } };
 }
+
+// ---- 2.38: the garden. ORIGINAL pictures.
+SPRITES.pumpkin_seeds = {
+  map: ['................', '................', '................', '.....oo.........', '....oSSo........', '....oSsSo..oo...', '.....oSso.oSSo..', '......oo..oSsSo.', '...oo......oSso.', '..oSSo......oo..', '..oSsSo..oo.....', '...oSso.oSSo....', '....oo..oSsSo...', '.........oSso...', '..........oo....', '................'],
+  pal: { o: [134, 112, 70], S: [238, 226, 186], s: [208, 190, 142] },
+};
+SPRITES.melon_seeds = { map: SPRITES.pumpkin_seeds.map, pal: { o: [26, 20, 18], S: [84, 66, 54], s: [54, 42, 36] } };
+SPRITES.berries = {
+  map: ['................', '................', '.......gg.......', '......gGGg......', '.....g.g.g......', '....oo.g.ooo....', '...oRRog.oRRo...', '..oRrRRooRrRRo..', '..oRRRDooRRRDo..', '...oRDo.ooRDo...', '....oo.oRRoo....', '......oRrRRo....', '......oRRRDo....', '.......oRDo.....', '........oo......', '................'],
+  pal: { o: [84, 10, 36], R: [206, 34, 84], r: [255, 150, 180], D: [152, 20, 60], g: [52, 104, 48], G: [92, 156, 72] },
+};
+SPRITES.melon_slice = {
+  map: ['................', '................', '................', '................', '..oooooooooooo..', '..oRRRRRRRRRRo..', '..oRRkRRRRkRRo..', '..wRRRRkRRRRRw..', '..gwRRRRRRRRwg..', '..ggwRRkRRkwgg..', '...ggwRRRRwgg...', '....ggwwwwgg....', '.....gggggg.....', '................', '................', '................'],
+  pal: { o: [150, 30, 36], R: [226, 66, 66], k: [44, 20, 20], w: [226, 236, 186], g: [66, 130, 46] },
+};
+SPRITES.pumpkin_pie = {
+  map: ['................', '................', '................', '................', '.....oooooo.....', '...ooPPPPPPoo...', '..oPPPpPPPPPPo..', '.oPPPPPPWWPPPPo.', '.oPpPPPWWWWPPPo.', '.ocPPPPPWWPPpco.', '.occPPPPPPPPcco.', '..occcccccccco..', '..oCcCcCcCcCco..', '...oooooooooo...', '................', '................'],
+  pal: { o: [106, 62, 24], P: [226, 130, 46], p: [246, 166, 84], W: [255, 250, 236], c: [224, 176, 104], C: [186, 134, 70] },
+};
+SPRITES.berry_tart = { map: SPRITES.pumpkin_pie.map, pal: { o: [96, 52, 34], P: [190, 34, 84], p: [255, 130, 168], W: [255, 226, 236], c: [224, 176, 104], C: [186, 134, 70] } };
+SPRITES.berry_bush = {
+  map: ['................', '................', '.....ooo........', '...ooGgGoo......', '..oGGRGGgGoo....', '..ogGGGGRRGGo...', '.oGGgRGGRrGgGo..', '.oGRRGGgGGGGGo..', '.oGRrGGGGRGgGo..', '.ogGGGgGGGGRGo..', '..oGGGGRRGGGo...', '...ooGgRrGoo....', '.....oobboo.....', '.......bb.......', '.......bb.......', '................'],
+  pal: { o: [24, 54, 28], G: [54, 112, 54], g: [84, 146, 72], R: [206, 34, 84], r: [255, 150, 180], b: [104, 74, 42] },
+};
+// ---- 2.39
+SPRITES.iron_door = {
+  map: ['....oooooooo....', '....oSSSSSSo....', '....oSooooSo....', '....oSo..oSo....', '....oSo..oSo....', '....oSooooSo....', '....oSSSSSSo....', '....oSsSSsSo....', '....oSSSSSko....', '....oSSSSSko....', '....oSsSSsSo....', '....oSSSSSSo....', '....oSSSSSSo....', '....oDDDDDDo....', '....oooooooo....', '................'],
+  pal: { o: [74, 78, 86], S: [204, 208, 216], s: [240, 242, 246], D: [160, 164, 172], k: [60, 62, 68] },
+};
+// ---- 2.40
+SPRITES.battle_flag = {
+  map: ['................', '...oo...........', '..obbooooooo....', '..obbRRRRRRRoo..', '..obbRRRRRRRRRo.', '..obbRRWWRRRRo..', '..obbRWWWWRRo...', '..obbRRWWRRRRo..', '..obbRRRRRRRRRo.', '..obbRRRRRRRoo..', '..obbooooooo....', '..obbo..........', '..obbo..........', '..obbo..........', '..obbo..........', '...oo...........'],
+  pal: { o: [60, 26, 22], b: [150, 112, 66], R: [214, 54, 48], W: [250, 244, 226] },
+};
+// ---- 2.42
+SPRITES.parcel = {
+  map: ['................', '................', '.......rr.......', '.....rr..rr.....', '......rrrr......', '..oooooRRooooo..', '..oBBBBRRBBBDo..', '..oBBBBRRBBBDo..', '..oRRRRRRRRRRo..', '..oRRRRRRRRRRo..', '..oBBBBRRBBBDo..', '..oBBBBRRBBBDo..', '..oDDDDRRDDDDo..', '..oooooooooooo..', '................', '................'],
+  pal: { o: [84, 56, 30], B: [206, 166, 110], D: [176, 136, 84], R: [60, 128, 190], r: [60, 128, 190] },
+};
+// ---- 2.43
+SPRITES.honey = {
+  map: ['................', '................', '.....oooooo.....', '.....oCCCCo.....', '.....oooooo.....', '....oGGGGGGo....', '...oGHHHHHHGo...', '...oGHhHHHHGo...', '...oGHhHHHHGo...', '...oGHHHHHHGo...', '...oGHHHHDDGo...', '...oGHHHDDDGo...', '....oGGGGGGo....', '.....oooooo.....', '................', '................'],
+  pal: { o: [72, 60, 50], C: [176, 124, 70], G: [214, 232, 236], H: [246, 176, 42], h: [255, 222, 120], D: [214, 136, 24] },
+};
+SPRITES.honeycomb = {
+  map: ['................', '................', '....oo....oo....', '...oYYo..oYYo...', '..oYhYYooYhYYo..', '..oYYYYooYYYYo..', '...oYYoYYoYYo...', '....ooYhYYoo....', '....ooYYYYoo....', '...oYYoYYoYYo...', '..oYhYYooYhYYo..', '..oYYYYooYYYYo..', '...oYYo..oYYo...', '....oo....oo....', '................', '................'],
+  pal: { o: [158, 96, 20], Y: [244, 180, 52], h: [255, 228, 130] },
+};
+SPRITES.honey_cake = {
+  map: ['................', '................', '................', '................', '.....oooooo.....', '...ooYYYYYYoo...', '..oYYYhYYYYYYo..', '..oYYYYYYWYYYo..', '..oHYYWYYYYYHo..', '..oBHHYYYYHHBo..', '..oBBBHHHHBBBo..', '..oBbBBBBBBbBo..', '...oooooooooo...', '................', '................', '................'],
+  pal: { o: [110, 66, 26], Y: [248, 190, 66], h: [255, 230, 140], H: [226, 148, 34], W: [255, 250, 236], B: [206, 150, 84], b: [176, 120, 62] },
+};
+SPRITES.turtle_scale = {
+  map: ['................', '................', '.....oooooo.....', '....oTTTTTTo....', '...oTttTTTTTo...', '..oTttTTTTTTDo..', '..oTtTTTTTTTDo..', '..oTTTTTTTTDDo..', '..oTTTTTTTTDDo..', '...oTTTTTTDDo...', '....oTTTTDDo....', '.....oTTDDo.....', '......oDDo......', '.......oo.......', '................', '................'],
+  pal: { o: [22, 66, 56], T: [64, 160, 138], t: [140, 216, 190], D: [40, 116, 100] },
+};
+SPRITES.shell_cap = {
+  map: ['................', '................', '................', '.....oooooo.....', '...ooTTttTToo...', '..oTTtTTTTtTTo..', '..oTTTTttTTTTo..', '.oTtTTtTTtTTtTo.', '.oTTTTTTTTTTTTo.', '.oRRRRRRRRRRRRo.', '.oRrrooooooorRo.', '.oRro......orRo.', '.oooo......oooo.', '................', '................', '................'],
+  pal: { o: [22, 60, 52], T: [56, 150, 130], t: [128, 210, 182], R: [216, 196, 138], r: [184, 162, 104] },
+};

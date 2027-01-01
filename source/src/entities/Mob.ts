@@ -100,6 +100,11 @@ export const MOB_SPECS: Record<MobType, MobSpec> = {
   grovebear: { name: 'Grovebear', hostile: false, health: 20, speed: 0.22, width: 1.0, height: 1.2, drops: [['grovebear_hide', 1, 2], ['raw_mutton', 0, 1]], xp: [1, 3], attack: 6, sound: 'grovebear' },
   deepwatcher: { name: 'Deepwatcher', hostile: false, health: 80, speed: 0.22, width: 1.2, height: 2.6, drops: [['rune_shard', 1, 2], ['glimmer_dust', 1, 3]], xp: [6, 8], attack: 9, sound: 'deepwatcher' },
   gravewight: { name: 'Gravewight', hostile: true, health: 260, speed: 0.28, width: 1.6, height: 2.8, drops: [['gravewight_crown', 1, 1], ['rune_shard', 2, 4]], xp: [30, 30], attack: 9, sound: 'gravewight', fireproof: true },
+  // 2.43
+  bee: { name: 'Bee', hostile: false, health: 6, speed: 0.1, width: 0.45, height: 0.4, drops: [], xp: [1, 2], attack: 2, sound: 'bee' },
+  penguin: { name: 'Penguin', hostile: false, health: 10, speed: 0.17, width: 0.55, height: 1.0, drops: [['feather', 0, 2]], xp: [1, 3], sound: 'penguin' },
+  turtle: { name: 'Turtle', hostile: false, health: 26, speed: 0.1, width: 1.0, height: 0.5, drops: [], xp: [1, 3], sound: 'turtle' },
+  dolphin: { name: 'Dolphin', hostile: false, health: 16, speed: 0.2, width: 0.9, height: 0.6, drops: [['raw_trout', 0, 1]], xp: [1, 3], sound: 'dolphin' },
   // 2.35: tameable elemental dragons (fly, ride, breath attacks)
   dragon: { name: 'Dragon', hostile: false, health: 60, speed: 0.3, width: 1.4, height: 1.6, drops: [], xp: [5, 10], attack: 6, sound: 'drake', fireproof: true, rideable: true, seat: 1.35 },
 };
